@@ -18,6 +18,7 @@ on:
       - '**-sales-discount'
       - '**-panel-phase-1'
       - '**-panel-phase-2'
+      - '**-info-page'
   pull_request:
     branches:
       - main

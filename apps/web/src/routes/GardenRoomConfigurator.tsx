@@ -10,7 +10,7 @@
  * URL EXAMPLES:
  *   /garden-rooms/configure/compact-15  -> The Compact (15 m2)
  *   /garden-rooms/configure/studio-25   -> The Studio (25 m2)
- *   /garden-rooms/configure/living-35   -> The Living (35 m2)
+ *   /garden-rooms/configure/living-32   -> The Living (32 m2)
  *   /garden-rooms/configure/grand-45    -> The Grand (45 m2)
  *
  * ARCHITECTURE:

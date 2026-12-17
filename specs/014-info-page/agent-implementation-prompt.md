@@ -99,9 +99,10 @@ Example: `git commit -m "fix(api): match quote email products to the site"`
   Done when: no customer-facing text describes The Living as 35 m².
   > note: the page description was repeated five times. It is now one constant that lists the catalogue
   > sizes.
-- [ ] **B3. Correct the outdated comments.**
+- [x] **B3. Correct the outdated comments.**
   Files: the price table in `configurator-products.ts`, and the old slug in `App.tsx` and
   `GardenRoomConfigurator.tsx`.
+  > note: also corrected the same size in a comment in `types/garden-room.ts`.
 - [x] **B4. Review the `PreOrder` status of the 32 m² and 45 m² offers.**
   It is based on pending legislation. Needs the planning rules.
   > note: the owner confirmed both models are in stock. Availability now follows each product's `inStock`

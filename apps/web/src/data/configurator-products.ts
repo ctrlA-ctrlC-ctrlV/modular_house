@@ -17,10 +17,10 @@
  * PRODUCTS (4 total):
  * | Slug        | Name         | Area  | Base (incl. VAT) | B&K Policy     | Available |
  * |-------------|--------------|-------|------------------|----------------|-----------|
- * | compact-15  | The Compact  | 15 m2 | EUR 29,500       | not-available  | Yes       |
- * | studio-25   | The Studio   | 25 m2 | EUR 39,500       | layout-bundled | Yes       |
- * | living-32   | The Living   | 32 m2 | EUR 68,500       | included       | Yes       |
- * | grand-45    | The Grand    | 45 m2 | EUR 83,500       | included       | Yes       |
+ * | compact-15  | The Compact  | 15 m2 | EUR 32,450       | not-available  | Yes       |
+ * | studio-25   | The Studio   | 25 m2 | EUR 43,450       | layout-bundled | Yes       |
+ * | living-32   | The Living   | 32 m2 | EUR 75,320       | included       | Yes       |
+ * | grand-45    | The Grand    | 45 m2 | EUR 91,850       | included       | Yes       |
  *
  * PRICING:
  * All monetary values are stored in euro cents inclusive of 23% VAT,

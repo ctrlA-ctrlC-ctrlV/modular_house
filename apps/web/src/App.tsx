@@ -432,7 +432,7 @@ function App() {
 
           {/*
             Garden Room Configurator — dynamic route with :slug parameter.
-            Each garden room product (compact-15, studio-25, living-35, grand-45)
+            Each garden room product (compact-15, studio-25, living-32, grand-45)
             has its own configurator page at /garden-rooms/configure/:slug.
             The slug is resolved to a ConfiguratorProduct inside the component.
           */}

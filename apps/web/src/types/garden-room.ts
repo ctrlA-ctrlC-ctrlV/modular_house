@@ -611,7 +611,7 @@ interface Addon {
 /**
  * A feature bundled into the base price of a product at no additional cost.
  *
- * Used for the 35 m2 and 45 m2 models where bathroom, kitchen, and
+ * Used for the 32 m2 and 45 m2 models where bathroom, kitchen, and
  * plumbing connections are part of the standard specification. Products
  * without pre-included features (15 m2, 25 m2) use an empty array.
  *

@@ -53,6 +53,7 @@ import type {
 } from '@modular-house/ui';
 import { CustomIcons } from '@modular-house/ui';
 import { CONFIGURATOR_PRODUCTS } from './configurator-products';
+import { GARDEN_ROOM_PLANNING_ANSWER } from './planning-rules';
 import type { HydratedProduct } from '../types/garden-room';
 
 
@@ -341,8 +342,7 @@ export const GARDEN_ROOM_FAQS: AccordionFAQItem[] = [
     id: 'faq-1',
     number: '01',
     title: 'Do I need planning permission for a garden room?',
-    description:
-      'Under current Irish planning legislation, garden rooms up to 25 square metres are generally exempt from planning permission, provided they comply with conditions such as maximum height (4 m for a pitched roof, 3 m for a flat roof), boundary setbacks, and aggregate floor area limits for exempted structures. Our 15 and 25 square metre models fall within these thresholds. The 32 and 45 square metre sizes are subject to pending legislation that may extend the exemption limit.',
+    description: GARDEN_ROOM_PLANNING_ANSWER,
   },
   {
     id: 'faq-2',

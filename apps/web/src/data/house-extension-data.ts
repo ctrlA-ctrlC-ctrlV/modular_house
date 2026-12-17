@@ -41,6 +41,7 @@ import type {
   FeatureShowcaseBadge,
   FooterCTAAction,
 } from '@modular-house/ui';
+import { HOUSE_EXTENSION_PLANNING_ANSWER } from './planning-rules';
 
 
 /* =============================================================================
@@ -297,8 +298,7 @@ export const HOUSE_EXTENSION_FAQS: AccordionFAQItem[] = [
     id: 'he-faq-1',
     number: '01',
     title: 'Do I need planning permission for a house extension in Dublin?',
-    description:
-      'In Ireland, certain house extensions may qualify as exempted development under the Planning and Development Act. Generally, single-storey rear extensions up to 40 square metres are exempt, subject to conditions on height, boundary setbacks, and site coverage. Our Dublin-based team assesses your property and handles the full planning process if a formal application is required.',
+    description: HOUSE_EXTENSION_PLANNING_ANSWER,
   },
   {
     id: 'he-faq-2',

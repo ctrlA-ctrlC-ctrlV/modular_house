@@ -24,6 +24,7 @@
 
 import { BUILD_TIMESTAMP } from './build-timestamp';
 import { CONFIGURATOR_PRODUCTS } from './data/configurator-products';
+import { GARDEN_ROOM_PLANNING_ANSWER, HOME_PLANNING_ANSWER } from './data/planning-rules';
 import { generatePageSchema, generateWebSiteSchema } from './utils/schema-generators';
 import { RouteMetadata } from './types/seo';
 
@@ -38,7 +39,7 @@ const GARDEN_ROOM_SIZES = CONFIGURATOR_PRODUCTS
  * entries. Search results truncate descriptions beyond about 160 characters.
  */
 const GARDEN_ROOM_DESCRIPTION =
-  `Premium steel-frame garden rooms in ${GARDEN_ROOM_SIZES} sizes. No planning permission needed up to 25m\u00B2. Built in Dublin. Free quote.`;
+  `Premium steel-frame garden rooms in ${GARDEN_ROOM_SIZES} sizes. Planning exemptions available, conditions apply. Built in Dublin. Free quote.`;
 
 /**
  * Schema.org offers for the garden room range, derived from the product
@@ -177,7 +178,8 @@ export const routesMetadata: RouteMetadata[] = [
         // ------------------------------------------------------------------
         // FAQPage schema
         // The question and answer text below is copied verbatim from the
-        // MiniFAQs component props in Landing.tsx. The schema text MUST be
+        // MiniFAQs component props in Landing.tsx, except for the planning
+        // answer, which both files import from data/planning-rules.ts. The schema text MUST be
         // identical to the visible page text — paraphrasing invalidates the
         // Google Rich Results eligibility for FAQ rich results.
         // ------------------------------------------------------------------
@@ -198,13 +200,7 @@ export const routesMetadata: RouteMetadata[] = [
                 name: 'Do I need planning permission?',
                 acceptedAnswer: {
                   '@type': 'Answer',
-                  // The quote characters and superscript-2 glyphs below are
-                  // intentionally copied verbatim from the Landing.tsx MiniFAQs
-                  // description prop. Google's FAQPage validator compares the
-                  // schema text against the visible rendered text byte-for-byte;
-                  // substituting typographic curly quotes or Unicode escapes for
-                  // the source characters would fail that validation check.
-                  text: 'Most of our projects are "Exempted Developments" and do not require planning permission. This typically applies to Garden Rooms under 25m² and single-story rear extensions under 40m², provided the roof height does not exceed 2.5m. We will confirm your specific compliance during our initial site survey.',
+                  text: HOME_PLANNING_ANSWER,
                 },
               },
               {
@@ -305,8 +301,9 @@ export const routesMetadata: RouteMetadata[] = [
         // visible page content rendered by the AccordionFAQ component.
         // Google's FAQPage Rich Results validator compares structured data
         // against the on-page text; any divergence invalidates eligibility.
-        // When updating FAQ content, change both garden-room-data.ts AND
-        // this inlined copy simultaneously.
+        // The planning answer is shared through data/planning-rules.ts. For
+        // the other questions, change both garden-room-data.ts AND this
+        // inlined copy simultaneously.
         // ------------------------------------------------------------------
         {
           type: 'FAQPage',
@@ -317,7 +314,7 @@ export const routesMetadata: RouteMetadata[] = [
                 name: 'Do I need planning permission for a garden room?',
                 acceptedAnswer: {
                   '@type': 'Answer',
-                  text: 'Under current Irish planning legislation, garden rooms up to 25 square metres are generally exempt from planning permission, provided they comply with conditions such as maximum height (4 m for a pitched roof, 3 m for a flat roof), boundary setbacks, and aggregate floor area limits for exempted structures. Our 15 and 25 square metre models fall within these thresholds. The 32 and 45 square metre sizes are subject to pending legislation that may extend the exemption limit.',
+                  text: GARDEN_ROOM_PLANNING_ANSWER,
                 },
               },
               {

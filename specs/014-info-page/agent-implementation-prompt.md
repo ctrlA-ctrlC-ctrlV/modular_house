@@ -16,9 +16,13 @@ Work only on the batch in the SESSION GOAL.
 Never guess a blank value. A blank input blocks only the tasks listed beside it.
 
 - **Planning rules, confirmed from an official source** (blocks Batches C and D, and B4):
-  - Exempt size limit: `____` m²
-  - Do 32-45 m² homes qualify, and on what conditions: `____`
-  - Source link and date checked: `____`
+  - Exempt size limit: `30` m² for garden rooms that are not lived in. Read from S.I. 338 of
+    2026, Class 3; the owner has not confirmed this figure
+  - Do 32-45 m² homes qualify, and on what conditions: `yes, confirmed by the owner; conditions in
+    S.I. 340 of 2026, Class 3A`
+  - Rear extension limit: `45` m², confirmed by the owner (S.I. 338 of 2026, Class 1)
+  - Source link and date checked: `the limits and sources are in apps/web/src/data/planning-rules.ts;
+    checked 2026-12-17`
 - **Info page topic and URL** (blocks Batch D): `____` (suggested: planning permission guide at
   `/planning-permission`)
 - **Branch for Batches A-C** (if blank, use the current branch): `____`
@@ -110,12 +114,17 @@ Example: `git commit -m "fix(api): match quote email products to the site"`
 
 ### Batch C: consistent planning advice (needs the planning rules)
 
-- [ ] **C1. Put the confirmed rules in one React-free file** and use it in `GardenRoom.tsx`, `Landing.tsx`,
+- [x] **C1. Put the confirmed rules in one React-free file** and use it in `GardenRoom.tsx`, `Landing.tsx`,
   `garden-room-data.ts`, `configurator-products.ts` and `routes-metadata.ts`. If `routes-metadata.ts`
   imports it, add it to `apps/web/tsconfig.node.json`.
   Done when: every page and schema gives the same limit, and FAQ schema text matches the page exactly.
+  > note: also raised the house extension limit from 40 to 45 m² at the owner's request, and removed the
+  > 2.5 m roof height from the home page answer because it contradicted the garden room answer and the
+  > regulations. The Studio layouts are unchanged by the owner's decision.
 
 ### Batch D: the info page (needs the planning rules, topic and URL)
+
+> note: out of the current scope by the owner's decision on 2026-12-17.
 
 - [ ] **D1. Test that every path in `routesMetadata` has its own component**, apart from `*`.
   Done when: removing an entry from `componentMap` makes the test fail.

@@ -168,7 +168,7 @@ Example: `git commit -m "fix(api): match quote email products to the site"`
   > note: added a 1200 x 630 JPEG crop at the address already published, because the PNG is 9 MB and too
   > large for social previews. The image description now matches the photo.
 - [x] **F4. Add FAQ schema for house extensions**, matching the page text exactly.
-- [ ] **F5. Remove the duplicate SEO tags from `Terms.tsx`.**
+- [x] **F5. Remove the duplicate SEO tags from `Terms.tsx`.**
 
 ## Rules
 

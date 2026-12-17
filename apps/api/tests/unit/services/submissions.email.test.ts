@@ -140,3 +140,59 @@ describe('configurator quote email', () => {
     expect(attachments.map((attachment) => attachment.filename)).toEqual([fileName]);
   });
 });
+
+describe('plain enquiry email', () => {
+  /** Markup covering all five characters that are significant in HTML. */
+  const MARKUP = `<b title="x" id='y'>A & B</b>`;
+  const ESCAPED_MARKUP = '&lt;b title=&quot;x&quot; id=&#39;y&#39;&gt;A &amp; B&lt;/b&gt;';
+
+  /**
+   * Text fields taken from the stored payload. Validation already restricts
+   * some of them, such as phone and Eircode, but the email must not rely on it.
+   */
+  const CUSTOMER_FIELDS = [
+    'firstName',
+    'lastName',
+    'email',
+    'phone',
+    'address',
+    'eircode',
+    'preferredProduct',
+    'message',
+  ] as const;
+
+  it.each(CUSTOMER_FIELDS)('renders HTML in %s as plain text', async (field) => {
+    const { html } = await captureInternalEmail(buildSubmission({ [field]: MARKUP }));
+
+    expect(html).toContain(ESCAPED_MARKUP);
+    expect(html).not.toContain(MARKUP);
+  });
+
+  it('renders HTML in the source page as plain text', async () => {
+    const { html } = await captureInternalEmail(buildSubmission({}, MARKUP));
+
+    expect(html).toContain(ESCAPED_MARKUP);
+    expect(html).not.toContain(MARKUP);
+  });
+
+  it('keeps line breaks in the message while escaping its markup', async () => {
+    const { html } = await captureInternalEmail(
+      buildSubmission({ message: 'First line\n<br>Second line' }),
+    );
+
+    expect(html).toContain('First line<br>&lt;br&gt;Second line');
+  });
+
+  it('leaves the plain text body unescaped', async () => {
+    const { text } = await captureInternalEmail(buildSubmission({ message: MARKUP }));
+
+    expect(text).toContain(MARKUP);
+  });
+
+  it('sends the email when the optional address fields are absent', async () => {
+    const { html } = await captureInternalEmail(buildSubmission({}));
+
+    expect(html).toContain('New Enquiry Submission');
+    expect(html).not.toContain('undefined');
+  });
+});

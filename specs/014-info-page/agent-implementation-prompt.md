@@ -79,10 +79,12 @@ Example: `git commit -m "fix(api): match quote email products to the site"`
   Done when: changing a price or slug on one side only makes the test fail.
   > note: the test lives in `apps/api/tests` because the web image contains only `apps/web` and
   > type-checks its tests, so importing API code there would break the production build.
-- [ ] **A3. Escape customer text in the plain enquiry email.**
+- [x] **A3. Escape customer text in the plain enquiry email.**
   File: `apps/api/src/services/submissions.ts`. The templates each have their own `escapeHtml`; move it
   to one shared helper and use it everywhere. Escape the message before converting line breaks.
   Done when: a test proves HTML in each customer field arrives as plain text.
+  > note: the source page is escaped too, because it can come from the Referer header. A missing address or
+  > Eircode is now blank in the HTML instead of "undefined".
 
 ### Batch B: correct the data given to Google
 

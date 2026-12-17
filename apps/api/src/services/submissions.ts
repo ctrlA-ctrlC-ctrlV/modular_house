@@ -15,6 +15,7 @@ import { buildConfiguratorExternalEmail } from '../templates/configurator-extern
 import { buildEnquiryConfirmationEmail } from '../templates/enquiry-confirmation.js';
 import { buildBespokeInternalEmail } from '../templates/bespoke-internal.js';
 import { buildBespokeExternalEmail } from '../templates/bespoke-external.js';
+import { escapeHtml } from '../templates/escape-html.js';
 
 // Initialize Prisma client
 const prisma = new PrismaClient();
@@ -532,6 +533,10 @@ export class SubmissionsService {
         Consent: ${submission.consentFlag ? 'Yes' : 'No'}
             `.trim();
 
+        // Every value below that originates from the request is escaped, including
+        // the source page, which can be derived from the Referer header. The
+        // message is escaped before its line breaks become <br> tags so that only
+        // the generated tags are interpreted as markup.
         htmlContent = `
         <!DOCTYPE html>
         <html>
@@ -556,39 +561,39 @@ export class SubmissionsService {
             <div class="content">
             <div class="field">
                 <div class="label">Name:</div>
-                <div class="value">${payload.firstName} ${payload.lastName || ''}</div>
+                <div class="value">${escapeHtml(payload.firstName)} ${escapeHtml(payload.lastName ?? '')}</div>
             </div>
             <div class="field">
                 <div class="label">Email:</div>
-                <div class="value"><a href="mailto:${payload.email}">${payload.email}</a></div>
+                <div class="value"><a href="mailto:${escapeHtml(payload.email)}">${escapeHtml(payload.email)}</a></div>
             </div>
             <div class="field">
                 <div class="label">Phone:</div>
-                <div class="value"><a href="tel:${payload.phone}">${payload.phone}</a></div>
+                <div class="value"><a href="tel:${escapeHtml(payload.phone)}">${escapeHtml(payload.phone)}</a></div>
             </div>
             <div class="field">
                 <div class="label">Address:</div>
-                <div class="value">${payload.address}</div>
+                <div class="value">${escapeHtml(payload.address ?? '')}</div>
             </div>
             <div class="field">
                 <div class="label">Eircode:</div>
-                <div class="value">${payload.eircode}</div>
+                <div class="value">${escapeHtml(payload.eircode ?? '')}</div>
             </div>
             ${payload.preferredProduct ? `
             <div class="field">
                 <div class="label">Preferred Product:</div>
-                <div class="value">${payload.preferredProduct}</div>
+                <div class="value">${escapeHtml(payload.preferredProduct)}</div>
             </div>
             ` : ''}
             ${payload.message ? `
             <div class="field">
                 <div class="label">Message:</div>
-                <div class="value">${payload.message.replace(/\n/g, '<br>')}</div>
+                <div class="value">${escapeHtml(payload.message).replace(/\n/g, '<br>')}</div>
             </div>
             ` : ''}
             <div class="footer">
                 <p><strong>Submission Details:</strong></p>
-                <p>Source Page: ${submission.sourcePageSlug}</p>
+                <p>Source Page: ${escapeHtml(submission.sourcePageSlug)}</p>
                 <p>Submission ID: ${submission.id}</p>
                 <p>Timestamp: ${submission.createdAt.toISOString()}</p>
                 <p>Consent Given: ${submission.consentFlag ? 'Yes' : 'No'}</p>

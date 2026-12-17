@@ -28,6 +28,7 @@ import type {
   ConfiguratorAddonItem,
   EmailTemplateResult,
 } from './configurator-internal.js';
+import { escapeHtml } from './escape-html.js';
 
 
 /* =============================================================================
@@ -85,22 +86,6 @@ function formatEurCents(cents: number): string {
     style: 'currency',
     currency: 'EUR',
   }).format(cents / 100);
-}
-
-/**
- * Escapes HTML-special characters to prevent rendering issues in
- * email client HTML engines.
- *
- * @param text - Raw string potentially containing HTML-special characters.
- * @returns Escaped string safe for insertion into HTML content.
- */
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
 }
 
 

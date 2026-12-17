@@ -30,6 +30,7 @@
  */
 
 import type { EmailTemplateResult } from './configurator-internal.js';
+import { escapeHtml } from './escape-html.js';
 
 
 /* =============================================================================
@@ -59,30 +60,7 @@ export interface BespokeExternalEmailData {
 
 
 /* =============================================================================
-   SECTION 2: UTILITY HELPERS
-   -----------------------------------------------------------------------------
-   Pure helper functions for escaping values within the template.
-   ============================================================================= */
-
-/**
- * Escapes HTML-special characters to prevent rendering issues or
- * injection in email client HTML engines.
- *
- * @param text - Raw string potentially containing HTML-special characters.
- * @returns Escaped string safe for insertion into HTML content.
- */
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
-
-/* =============================================================================
-   SECTION 3: TEMPLATE BUILDER
+   SECTION 2: TEMPLATE BUILDER
    -----------------------------------------------------------------------------
    Assembles the customer-facing bespoke enquiry confirmation email.
    The layout is deliberately simple -- a branded header, personal

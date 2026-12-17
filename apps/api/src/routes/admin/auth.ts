@@ -16,11 +16,9 @@ import {
   ACCESS_TOKEN_TTL_MS,
   RESEND_COOLDOWN_MS,
 } from '../../config/adminAuth.js';
-import { PrismaClient } from '@prisma/client';
+import { prisma } from '../../lib/prisma.js';
 
-const prisma = new PrismaClient();
-
-// Reused audit-log writer (T016).  Shares the module-level Prisma client so
+// Reused audit-log writer (T016).  Uses the shared Prisma client so
 // audit writes do not open an extra connection pool.
 const auditLogService = new AuditLogService(prisma);
 

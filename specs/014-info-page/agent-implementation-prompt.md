@@ -149,9 +149,11 @@ Example: `git commit -m "fix(api): match quote email products to the site"`
   401 can refresh again.
   > note: requests are shared within one browser tab. Two admin tabs refreshing at the same moment can
   > still clash, because each tab has its own client.
-- [ ] **E2. Use one shared Prisma client in `apps/api/src`.**
+- [x] **E2. Use one shared Prisma client in `apps/api/src`.**
   Keep the constructor options that let tests pass their own client.
   Done when: only the shared module and the test setup create a `PrismaClient`.
+  > note: the shared client is `apps/api/src/lib/prisma.ts`. Closing the database moved from the submissions
+  > service to `server.ts`, where it runs after the requests in progress have finished.
 
 ### Batch F: analytics and small SEO fixes
 

@@ -1,5 +1,6 @@
 import { randomBytes, createHash } from 'node:crypto';
-import { PrismaClient } from '@prisma/client';
+import type { PrismaClient } from '@prisma/client';
+import { prisma as sharedPrisma } from '../lib/prisma.js';
 import {
   RESET_TOKEN_TTL_MS,
   RESEND_COOLDOWN_MS,
@@ -74,7 +75,7 @@ export class PasswordResetTokenService {
   private readonly clock: () => Date;
 
   constructor(prisma?: PrismaClient, clock?: () => Date) {
-    this.prisma = prisma ?? new PrismaClient();
+    this.prisma = prisma ?? sharedPrisma;
     this.clock = clock ?? (() => new Date());
   }
 

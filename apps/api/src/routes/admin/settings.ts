@@ -20,14 +20,13 @@ import { AuthService } from '../../services/auth.js';
 import { validatePassword } from '../../services/passwordPolicy.js';
 import { AuditLogService, AUDIT_ACTIONS, type AuditLogInput } from '../../services/auditLog.js';
 import { config } from '../../config/env.js';
-import { PrismaClient } from '@prisma/client';
+import { prisma } from '../../lib/prisma.js';
 import {
   PHOTO_MAX_BYTES,
   PHOTO_ACCEPTED_MIME_TYPES,
 } from '../../config/adminAuth.js';
 
-const prisma = new PrismaClient();
-// Reused audit-log writer (T016), sharing the module-level Prisma client.
+// Reused audit-log writer (T016), using the shared Prisma client.
 const auditLogService = new AuditLogService(prisma);
 const router: Router = Router();
 

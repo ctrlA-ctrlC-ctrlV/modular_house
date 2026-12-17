@@ -19,7 +19,8 @@
 import { randomBytes, createHash } from 'node:crypto';
 import * as argon2 from 'argon2';
 import jwt, { type SignOptions } from 'jsonwebtoken';
-import { PrismaClient } from '@prisma/client';
+import type { PrismaClient } from '@prisma/client';
+import { prisma as sharedPrisma } from '../lib/prisma.js';
 import { LoginCodeService } from './loginCode.js';
 import { MailerService } from './mailer.js';
 import { logger } from '../middleware/logger.js';
@@ -119,7 +120,7 @@ export class AuthService {
     loginCodeService?: LoginCodeService,
     mailerService?: MailerService,
   ) {
-    this.prisma = prisma ?? new PrismaClient();
+    this.prisma = prisma ?? sharedPrisma;
     this.clock = clock ?? (() => new Date());
     this.jwtSecret = config.security.jwtSecret;
     this.jwtExpiresIn = config.security.jwtExpiresIn;

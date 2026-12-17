@@ -1,4 +1,5 @@
-import { PrismaClient } from '@prisma/client';
+import type { PrismaClient } from '@prisma/client';
+import { prisma as sharedPrisma } from '../lib/prisma.js';
 
 /**
  * Immutable set of audited event names (I1).
@@ -47,7 +48,7 @@ export class AuditLogService {
   private readonly prisma: PrismaClient;
 
   constructor(prisma?: PrismaClient) {
-    this.prisma = prisma ?? new PrismaClient();
+    this.prisma = prisma ?? sharedPrisma;
   }
 
   async log(input: AuditLogInput): Promise<void> {

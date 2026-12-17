@@ -1,7 +1,6 @@
-import { PrismaClient, GalleryCategory, PublishStatus, Prisma } from '@prisma/client';
+import { GalleryCategory, PublishStatus, Prisma } from '@prisma/client';
+import { prisma } from '../../lib/prisma.js';
 import { logger } from '../../middleware/logger.js';
-
-const prisma = new PrismaClient();
 
 export interface CreateGalleryItemInput {
   title: string;

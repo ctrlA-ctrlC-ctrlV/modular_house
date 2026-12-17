@@ -29,15 +29,11 @@
  * `contracts/analytics.openapi.yaml`.
  */
 import { Router, Request, Response, NextFunction } from 'express';
-import { PrismaClient } from '@prisma/client';
+import { prisma } from '../../lib/prisma.js';
 import { authenticateJWT } from '../../middleware/auth.js';
 import { getOverview, getRealtime, type DateRange } from '../../services/analyticsQuery.js';
 
 const router: Router = Router();
-
-// Module-level Prisma client — mirrors the established convention in
-// routes/admin/auth.ts, routes/admin/settings.ts, and services/analyticsIngest.ts.
-const prisma = new PrismaClient();
 
 /** Matches the Q1 calendar-day request form (`YYYY-MM-DD`, Europe/London). */
 const CALENDAR_DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;

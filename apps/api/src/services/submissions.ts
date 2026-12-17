@@ -1,6 +1,7 @@
-import { PrismaClient, Submission, Prisma } from '@prisma/client';
+import { Submission, Prisma } from '@prisma/client';
 import path from 'path';
 import { promises as fs } from 'fs';
+import { prisma } from '../lib/prisma.js';
 import { logger } from '../middleware/logger.js';
 import { SubmissionPayload, EmailLog, EmailResultLog } from '../types/submission.js';
 import { mailer, EmailResult, EmailAttachment } from './mailer.js';
@@ -16,9 +17,6 @@ import { buildEnquiryConfirmationEmail } from '../templates/enquiry-confirmation
 import { buildBespokeInternalEmail } from '../templates/bespoke-internal.js';
 import { buildBespokeExternalEmail } from '../templates/bespoke-external.js';
 import { escapeHtml } from '../templates/escape-html.js';
-
-// Initialize Prisma client
-const prisma = new PrismaClient();
 
 // Default consent text - will be configurable later
 const DEFAULT_CONSENT_TEXT = 'I consent to the processing of my personal data for the purpose of handling my enquiry and providing information about your products and services.';
@@ -838,22 +836,6 @@ export class SubmissionsService {
       duration_ms: duration,
     }, 'Submission email processing completed');
   }
-
-  /**
-   * Close database connection (for cleanup)
-   */
-  static async disconnect(): Promise<void> {
-    await prisma.$disconnect();
-  }
 }
-
-// Handle graceful shutdown
-const handleShutdown = async (): Promise<void> => {
-  logger.info('Shutting down SubmissionsService...');
-  await SubmissionsService.disconnect();
-};
-
-process.on('SIGTERM', handleShutdown);
-process.on('SIGINT', handleShutdown);
 
 export default SubmissionsService;

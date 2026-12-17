@@ -57,11 +57,10 @@ function CookiePolicy(): React.ReactElement {
      `CookieBanner` (in `TemplateLayout`) reappear immediately through its own
      consent-change subscription — no reload needed. `cleared` drives a brief,
      accessible confirmation message; it is intentionally NOT reset, so the
-     message persists for the rest of this page view once shown. Already-
-     loaded third-party scripts (Google Analytics) and cookies they already
-     set cannot be retroactively removed by this action — only future
-     tracking stops, which the confirmation message and the paragraph above
-     it both state explicitly.
+     message persists for the rest of this page view once shown. The same
+     consent change makes `useBeacon` delete the first-party analytics cookies.
+     Google Analytics cookies and an already loaded Google script are not
+     removed; the policy text states this for the cookies.
      --------------------------------------------------------------------------- */
   const [cleared, setCleared] = useState(false);
 
@@ -113,10 +112,13 @@ function CookiePolicy(): React.ReactElement {
             </p>
             <p className="text-gray-600">
               You can change your mind at any time with the control below.
-              Doing so clears your stored choice and re-shows the banner
-              immediately. Note that this stops <em>future</em> tracking
-              only — a performance cookie or analytics script already loaded
-              earlier in this session cannot be retroactively removed.
+              Doing so clears your stored choice, deletes our own analytics
+              cookies (<code className="text-dark">mh_vid</code> and{' '}
+              <code className="text-dark">mh_sid</code>) and shows the banner
+              again. Choosing <strong>Necessary Cookies Only</strong> also
+              deletes them. Cookies already set by Google Analytics are not
+              deleted by this control; you can remove them in your browser
+              settings.
             </p>
             <button
               type="button"

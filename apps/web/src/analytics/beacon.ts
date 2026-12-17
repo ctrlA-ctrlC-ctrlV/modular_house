@@ -44,7 +44,8 @@
  * additionally re-fires a page view for the *current* pathname when consent
  * becomes accepted after mount, so the page the visitor was already on when
  * they clicked "Accept All" is still measured, without waiting for the next
- * navigation.
+ * navigation. When consent is withdrawn, the hook deletes both identifier
+ * cookies.
  *
  * The module performs no work at import time; the only entry points are the
  * `useBeacon` hook (mounted once in `TemplateLayout`, T052) and the pure
@@ -177,6 +178,16 @@ function ensureSessionId(): string {
   const id = crypto.randomUUID();
   setCookie(SESSION_COOKIE_NAME, id, SESSION_MAX_AGE_SECONDS);
   return id;
+}
+
+/**
+ * Delete both identifier cookies. The path matches the one they were set with,
+ * because a browser deletes a cookie only when its path is the same.
+ */
+function deleteIdentifierCookies(): void {
+  for (const name of [VISITOR_COOKIE_NAME, SESSION_COOKIE_NAME]) {
+    document.cookie = `${name}=; max-age=0; path=/`;
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -401,9 +412,14 @@ export function useBeacon(): void {
   // landed on. This effect re-fires a page view for the CURRENT pathname the
   // moment consent becomes accepted, without waiting for a navigation. It
   // does not backfill any views skipped earlier in the visit — only the page
-  // the visitor is on right now.
+  // the visitor is on right now. Any change that leaves analytics without
+  // consent deletes the identifier cookies set earlier.
   useEffect(() => {
     return subscribeToConsentChange(() => {
+      if (!hasAnalyticsConsent()) {
+        deleteIdentifierCookies();
+        return;
+      }
       sendPageView({
         pathname: location.pathname,
         search: location.search,

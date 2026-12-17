@@ -161,9 +161,10 @@ Example: `git commit -m "fix(api): match quote email products to the site"`
   Ask the owner to check GA4 Realtime first. If visits are missing, push `arguments` as Google's snippet
   does. If visits appear, leave the code alone and record that.
   > note: the owner confirmed on 17 December 2026 that visits appear in GA4 Realtime. No code changed.
-- [ ] **F2. Delete `mh_vid` and `mh_sid` when consent is withdrawn.**
+- [x] **F2. Delete `mh_vid` and `mh_sid` when consent is withdrawn.**
   Cover both "Change Cookie Preferences" and "Necessary Cookies Only". Update the policy page wording to
   match, and show the owner the new wording.
+  > note: the owner approved the wording. Google Analytics cookies are not deleted, and the policy says so.
 - [x] **F3. Fix the About sharing image.**
   It points to a missing file. The folder has `about_hero.png`; set the correct size and type.
   > note: added a 1200 x 630 JPEG crop at the address already published, because the PNG is 9 MB and too

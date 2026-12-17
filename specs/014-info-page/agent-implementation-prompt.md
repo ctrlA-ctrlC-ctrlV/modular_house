@@ -157,9 +157,10 @@ Example: `git commit -m "fix(api): match quote email products to the site"`
 
 ### Batch F: analytics and small SEO fixes
 
-- [ ] **F1. Fix `gtag` in `GoogleTag.tsx`.**
+- [x] **F1. Fix `gtag` in `GoogleTag.tsx`.**
   Ask the owner to check GA4 Realtime first. If visits are missing, push `arguments` as Google's snippet
   does. If visits appear, leave the code alone and record that.
+  > note: the owner confirmed on 17 December 2026 that visits appear in GA4 Realtime. No code changed.
 - [ ] **F2. Delete `mh_vid` and `mh_sid` when consent is withdrawn.**
   Cover both "Change Cookie Preferences" and "Necessary Cookies Only". Update the policy page wording to
   match, and show the owner the new wording.

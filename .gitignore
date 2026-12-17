@@ -102,3 +102,6 @@ storybook-static/
 .template/
 specs/012-panel-phase-1/pending-commits.md
 specs/013-panel-phase-2/pending-commits.md
+
+# Graphify knowledge graph (generated locally)
+graphify-out/

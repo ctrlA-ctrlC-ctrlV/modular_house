@@ -143,10 +143,12 @@ Example: `git commit -m "fix(api): match quote email products to the site"`
 
 ### Batch E: reliable admin login
 
-- [ ] **E1. Share one token refresh between parallel requests.**
+- [x] **E1. Share one token refresh between parallel requests.**
   File: `apps/web/src/admin/auth/apiClient.ts`. Do not weaken the server's check for reused tokens.
   Done when: a test with two simultaneous 401s makes one refresh call, both requests succeed, and a later
   401 can refresh again.
+  > note: requests are shared within one browser tab. Two admin tabs refreshing at the same moment can
+  > still clash, because each tab has its own client.
 - [ ] **E2. Use one shared Prisma client in `apps/api/src`.**
   Keep the constructor options that let tests pass their own client.
   Done when: only the shared module and the test setup create a `PrismaClient`.

@@ -65,12 +65,14 @@ Example: `git commit -m "fix(api): match quote email products to the site"`
 
 ### Batch A: correct quote emails
 
-- [ ] **A1. Match the API product data to the site.**
+- [x] **A1. Match the API product data to the site.**
   Files: `apps/api/src/data/configurator-products.ts`, `apps/api/src/data/configurator-floor-plans.ts`.
   Replace `living-35` with `living-32`, and add `sauna-room` to all four products. Copy names, sizes and
   prices from `apps/web/src/data/configurator-products.ts`. Use the floor plan file the site shows for
   `living-32`, and check that it exists where the API loads its floor plans from.
   Done when: every site product and add-on has a matching API entry.
+  > note: also removed `composite-decking` and `bathroom-kitchen`, which the site no longer offers, and
+  > corrected the two Grand 45 floor plan files and the Studio and Grand sizes, which had drifted too.
 - [ ] **A2. Add a test that stops the tables drifting again.**
   Compare slugs, names, sizes, add-ons, add-on prices and floor plan variants between the two files. If
   importing across workspaces breaks typecheck, stop and propose an alternative.

@@ -98,13 +98,13 @@ const FLOOR_PLAN_ASSETS: Readonly<Record<string, ProductFloorPlanAssets>> = {
       },
     },
   },
-  'living-35': {
-    defaultFile: '7m-x-5m-bedroom.svg',
+  'living-32': {
+    defaultFile: '8m-x-4m-bedroom.svg',
   },
   'grand-45': {
     variants: {
-      '9x5':  { defaultFile: '9m-x-5m.svg' },
-      '7.5x6': { defaultFile: '7.5m-x-6m.svg' },
+      '9x5':  { defaultFile: '9m-x-5m-2-bedroom.svg' },
+      '7.5x6': { defaultFile: '7-5m-x-6m-2-bedroom.svg' },
     },
   },
 };

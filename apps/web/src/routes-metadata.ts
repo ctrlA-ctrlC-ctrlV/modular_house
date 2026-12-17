@@ -23,8 +23,33 @@
  */
 
 import { BUILD_TIMESTAMP } from './build-timestamp';
+import { CONFIGURATOR_PRODUCTS } from './data/configurator-products';
 import { generatePageSchema, generateWebSiteSchema } from './utils/schema-generators';
 import { RouteMetadata } from './types/seo';
+
+/**
+ * Schema.org offers for the garden room range, derived from the product
+ * catalogue so that the sizes, prices and stock status given to search engines
+ * always match the site. A product added to the catalogue gains an offer
+ * automatically.
+ *
+ * Each URL opens the contact page with the product pre-selected, which requires
+ * a matching entry in PRODUCT_SLUG_MAP in routes/Contact.tsx. Products that are
+ * not in stock are marked as pre-orders and flagged as interest registrations.
+ */
+const GARDEN_ROOM_OFFERS = CONFIGURATOR_PRODUCTS.map((product) => {
+  const { areaM2 } = product.dimensions;
+  const contactUrl = `https://modularhouse.ie/contact?product=garden-room-${areaM2}`;
+
+  return {
+    '@type': 'Offer',
+    name: `${areaM2}m\u00B2 ${product.name}`,
+    price: String(product.basePriceCentsInclVat / 100),
+    priceCurrency: 'EUR',
+    availability: `https://schema.org/${product.inStock ? 'InStock' : 'PreOrder'}`,
+    url: product.inStock ? contactUrl : `${contactUrl}&interest=true`,
+  };
+});
 
 /**
  * Metadata for all public application routes.
@@ -234,21 +259,8 @@ export const routesMetadata: RouteMetadata[] = [
         // Each offer represents a distinct garden room size with its
         // corresponding base price. The `price` property is REQUIRED by
         // Google Search Console for Product rich results eligibility.
-        //
-        // PRICING SOURCE:
-        // Base prices are derived from PRODUCT_SHOWCASE_PRODUCTS in
-        // data/garden-room-data.ts. Any price update must be synchronised
-        // between both files to maintain consistency across the UI and
-        // structured data markup.
-        //
-        // AVAILABILITY VALUES (Schema.org ItemAvailability enumeration):
-        //   - InStock    : 15m² and 25m² models (currently available)
-        //   - PreOrder   : 35m² and 45m² models (pending legislation)
-        //
-        // URL STRUCTURE:
-        // Each offer URL directs to the contact page with the product
-        // query parameter pre-filled, matching the CTA links rendered
-        // by the ProductRangeGrid component on the page.
+        // The offers are derived from the product catalogue; see
+        // GARDEN_ROOM_OFFERS above.
         // ------------------------------------------------------------------
         {
           type: 'Product',
@@ -263,40 +275,7 @@ export const routesMetadata: RouteMetadata[] = [
               '@type': 'Brand',
               name: 'Modular House',
             },
-            offers: [
-              {
-                '@type': 'Offer',
-                name: '15m\u00B2 Compact Studio',
-                price: '26000',
-                priceCurrency: 'EUR',
-                availability: 'https://schema.org/InStock',
-                url: 'https://modularhouse.ie/contact?product=garden-room-15',
-              },
-              {
-                '@type': 'Offer',
-                name: '25m\u00B2 Garden Suite',
-                price: '37000',
-                priceCurrency: 'EUR',
-                availability: 'https://schema.org/InStock',
-                url: 'https://modularhouse.ie/contact?product=garden-room-25',
-              },
-              {
-                '@type': 'Offer',
-                name: '35m\u00B2 Garden Living',
-                price: '65000',
-                priceCurrency: 'EUR',
-                availability: 'https://schema.org/PreOrder',
-                url: 'https://modularhouse.ie/contact?product=garden-room-35&interest=true',
-              },
-              {
-                '@type': 'Offer',
-                name: '45m\u00B2 Grand Studio',
-                price: '76000',
-                priceCurrency: 'EUR',
-                availability: 'https://schema.org/PreOrder',
-                url: 'https://modularhouse.ie/contact?product=garden-room-45&interest=true',
-              },
-            ],
+            offers: GARDEN_ROOM_OFFERS,
           },
         },
 

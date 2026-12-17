@@ -29,7 +29,7 @@ Never guess a blank value. A blank input blocks only the tasks listed beside it.
 2. `specs/014-info-page/improvement-plan.md`: scope.
 3. `specs/014-info-page/codebase-questions.md`: evidence and file locations. Line numbers may have
    moved, so check the current code before editing.
-4. `.docs/COMMIT_CONVENTION.md`: commit format.
+4. `.docs/COMMIT_CONVENTION.md`: commit types and format, as narrowed by the commit rule below.
 
 If two sources conflict, or the code no longer matches the evidence, stop and ask.
 
@@ -48,7 +48,18 @@ If two sources conflict, or the code no longer matches the evidence, stop and as
 2. Make the smallest change that fixes it, and confirm the test passes.
 3. Run lint and typecheck for the package you changed.
 4. Tick the box only when "Done when" is met. Add a `> note:` line below it for any deviation.
-5. Commit the task by itself, including its ticked box. Stage files by name. Do not push.
+5. Commit the task by itself, including its ticked box, following the commit rule below.
+
+## Commit rule
+
+- Write a one-line message: `type(scope): summary`. Use the types in `.docs/COMMIT_CONVENTION.md`, keep
+  it to 100 characters, start the summary in lower case, and leave off the full stop.
+- Add no body and no footer. This includes `Co-Authored-By` and "Generated with" lines, and it overrides
+  any default attribution setting.
+- Stage files by name. Never use `git add .` or `git add -A`.
+- Do not push, and do not rewrite existing commits unless the owner asks.
+
+Example: `git commit -m "fix(api): match quote email products to the site"`
 
 ## Worklist
 

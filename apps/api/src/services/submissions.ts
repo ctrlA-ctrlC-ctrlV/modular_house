@@ -522,8 +522,8 @@ export class SubmissionsService {
         Name: ${payload.firstName} ${payload.lastName || ''}
         Email: ${payload.email}
         Phone: ${payload.phone}
-        Address: ${payload.address}
-        Eircode: ${payload.eircode}
+        Address: ${payload.address ?? ''}
+        Eircode: ${payload.eircode ?? ''}
         ${payload.preferredProduct ? `Preferred Product: ${payload.preferredProduct}` : ''}
         ${payload.message ? `Message: ${payload.message}` : ''}
 

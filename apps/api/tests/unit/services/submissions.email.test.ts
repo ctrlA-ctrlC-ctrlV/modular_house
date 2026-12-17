@@ -190,8 +190,10 @@ describe('plain enquiry email', () => {
   });
 
   it('sends the email when the optional address fields are absent', async () => {
-    const { html } = await captureInternalEmail(buildSubmission({}));
+    const { text, html } = await captureInternalEmail(buildSubmission({}));
 
+    expect(text).toContain('New Enquiry Submission');
+    expect(text).not.toContain('undefined');
     expect(html).toContain('New Enquiry Submission');
     expect(html).not.toContain('undefined');
   });

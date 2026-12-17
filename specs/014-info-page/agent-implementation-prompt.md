@@ -84,7 +84,7 @@ Example: `git commit -m "fix(api): match quote email products to the site"`
   to one shared helper and use it everywhere. Escape the message before converting line breaks.
   Done when: a test proves HTML in each customer field arrives as plain text.
   > note: the source page is escaped too, because it can come from the Referer header. A missing address or
-  > Eircode is now blank in the HTML instead of "undefined".
+  > Eircode is now blank in the HTML and text bodies instead of "undefined".
 
 ### Batch B: correct the data given to Google
 

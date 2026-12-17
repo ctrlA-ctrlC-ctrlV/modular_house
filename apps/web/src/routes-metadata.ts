@@ -27,6 +27,19 @@ import { CONFIGURATOR_PRODUCTS } from './data/configurator-products';
 import { generatePageSchema, generateWebSiteSchema } from './utils/schema-generators';
 import { RouteMetadata } from './types/seo';
 
+/** Garden room sizes in catalogue order, e.g. "15m², 25m², 32m² & 45m²". */
+const GARDEN_ROOM_SIZES = CONFIGURATOR_PRODUCTS
+  .map((product) => `${product.dimensions.areaM2}m\u00B2`)
+  .join(', ')
+  .replace(/, ([^,]*)$/, ' & $1');
+
+/**
+ * Description of the garden rooms page, shared by its meta, social and schema
+ * entries. Search results truncate descriptions beyond about 160 characters.
+ */
+const GARDEN_ROOM_DESCRIPTION =
+  `Premium steel-frame garden rooms in ${GARDEN_ROOM_SIZES} sizes. No planning permission needed up to 25m\u00B2. Built in Dublin. Free quote.`;
+
 /**
  * Schema.org offers for the garden room range, derived from the product
  * catalogue so that the sizes, prices and stock status given to search engines
@@ -223,14 +236,14 @@ export const routesMetadata: RouteMetadata[] = [
     path: '/garden-rooms',
     seo: {
       title: 'Garden Rooms Ireland | Steel Frame from 15m\u00B2 to 45m\u00B2',
-      description: 'Premium steel-frame garden rooms in 15m\u00B2, 25m\u00B2, 35m\u00B2 & 45m\u00B2 sizes. No planning permission needed up to 25m\u00B2. Built in Dublin. Free quote.',
+      description: GARDEN_ROOM_DESCRIPTION,
       canonicalUrl: 'https://modularhouse.ie/garden-rooms',
       robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
 
       openGraph: {
         type: 'website',
         title: 'Garden Rooms Ireland | Steel Frame from 15m\u00B2 to 45m\u00B2',
-        description: 'Premium steel-frame garden rooms in 15m\u00B2, 25m\u00B2, 35m\u00B2 & 45m\u00B2 sizes. No planning permission needed up to 25m\u00B2. Built in Dublin. Free quote.',
+        description: GARDEN_ROOM_DESCRIPTION,
         // garden_room_hero.png is the deployed file (underscore separator, .png
         // extension). The hyphenated .jpg variant referenced in the original
         // spec does not exist in public/resource.
@@ -247,7 +260,7 @@ export const routesMetadata: RouteMetadata[] = [
         cardType: 'summary_large_image',
         site: '@ModularHouse',
         title: 'Garden Rooms Ireland | Steel Frame from 15m\u00B2 to 45m\u00B2',
-        description: 'Premium steel-frame garden rooms in 15m\u00B2, 25m\u00B2, 35m\u00B2 & 45m\u00B2 sizes. No planning permission needed up to 25m\u00B2. Built in Dublin. Free quote.',
+        description: GARDEN_ROOM_DESCRIPTION,
         image: 'https://modularhouse.ie/resource/garden_room_hero.png',
         imageAlt: 'Steel frame garden room exterior',
       },
@@ -266,7 +279,7 @@ export const routesMetadata: RouteMetadata[] = [
           type: 'Product',
           data: {
             name: 'Garden Room',
-            description: 'Premium steel-frame garden rooms in 15m\u00B2, 25m\u00B2, 35m\u00B2 & 45m\u00B2 sizes. No planning permission needed up to 25m\u00B2. Built in Dublin.',
+            description: GARDEN_ROOM_DESCRIPTION,
             // IMAGE PROPERTY (REQUIRED)
             // Google Search Console requires an image for Product rich results.
             // This URL matches the Open Graph image used for social sharing.
@@ -304,7 +317,7 @@ export const routesMetadata: RouteMetadata[] = [
                 name: 'Do I need planning permission for a garden room?',
                 acceptedAnswer: {
                   '@type': 'Answer',
-                  text: 'Under current Irish planning legislation, garden rooms up to 25 square metres are generally exempt from planning permission, provided they comply with conditions such as maximum height (4 m for a pitched roof, 3 m for a flat roof), boundary setbacks, and aggregate floor area limits for exempted structures. Our 15 and 25 square metre models fall within these thresholds. The 35 and 45 square metre sizes are subject to pending legislation that may extend the exemption limit.',
+                  text: 'Under current Irish planning legislation, garden rooms up to 25 square metres are generally exempt from planning permission, provided they comply with conditions such as maximum height (4 m for a pitched roof, 3 m for a flat roof), boundary setbacks, and aggregate floor area limits for exempted structures. Our 15 and 25 square metre models fall within these thresholds. The 32 and 45 square metre sizes are subject to pending legislation that may extend the exemption limit.',
                 },
               },
               {
@@ -320,7 +333,7 @@ export const routesMetadata: RouteMetadata[] = [
                 name: 'What sizes of garden rooms do you offer?',
                 acceptedAnswer: {
                   '@type': 'Answer',
-                  text: 'We currently offer four standard sizes: 15 square metres (The Compact), 25 square metres (The Studio), 35 square metres (The Living), and 45 square metres (The Grand). Each model can be customised with different layouts and exterior/interior finishes to suit your specific needs. If you have a bespoke size or specification in mind, simply get in touch through our contact form and our design team will tailor a solution to match your vision.',
+                  text: 'We currently offer four standard sizes: 15 square metres (The Compact), 25 square metres (The Studio), 32 square metres (The Living), and 45 square metres (The Grand). Each model can be customised with different layouts and exterior/interior finishes to suit your specific needs. If you have a bespoke size or specification in mind, simply get in touch through our contact form and our design team will tailor a solution to match your vision.',
                 },
               },
               {
@@ -344,7 +357,7 @@ export const routesMetadata: RouteMetadata[] = [
                 name: 'What is included in the price?',
                 acceptedAnswer: {
                   '@type': 'Answer',
-                  text: 'The quoted price for all four models includes the EN1090 steel frame, approximately 200mm of insulation, composite external cladding, laminated flooring, internal electrical wiring with lighting and sockets, double-glazed UPVC windows and doors, foundation works, and a 60-year structural warranty. A triple-glazing upgrade is available as an optional add-on. For The Living (35 m²), The Grand (45 m²), and The Studio en-suite and bedroom layouts, a fully plumbed kitchen and bathroom are also included as standard — appliances are not included. Full pricing details and optional extras can be customised through our online product configurator.',
+                  text: 'The quoted price for all four models includes the EN1090 steel frame, approximately 200mm of insulation, composite external cladding, laminated flooring, internal electrical wiring with lighting and sockets, double-glazed UPVC windows and doors, foundation works, and a 60-year structural warranty. A triple-glazing upgrade is available as an optional add-on. For The Living (32 m²), The Grand (45 m²), and The Studio en-suite and bedroom layouts, a fully plumbed kitchen and bathroom are also included as standard — appliances are not included. Full pricing details and optional extras can be customised through our online product configurator.',
                 },
               },
             ],
@@ -355,7 +368,7 @@ export const routesMetadata: RouteMetadata[] = [
         ...generatePageSchema(
           '/garden-rooms',
           'Garden Rooms Ireland | Steel Frame from 15m\u00B2 to 45m\u00B2',
-          'Premium steel-frame garden rooms in 15m\u00B2, 25m\u00B2, 35m\u00B2 & 45m\u00B2 sizes. No planning permission needed up to 25m\u00B2. Built in Dublin. Free quote.',
+          GARDEN_ROOM_DESCRIPTION,
           BUILD_TIMESTAMP
         ),
       ],

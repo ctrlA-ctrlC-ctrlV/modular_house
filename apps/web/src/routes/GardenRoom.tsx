@@ -255,7 +255,7 @@ const GardenRoom: React.FC = () => {
       {/* ===================================================================
           Section 2 — Product Range (Detail Cards)
           ===================================================================
-          Displays four garden room product cards (15, 25, 35, 45 square
+          Displays four garden room product cards (15, 25, 32, 45 square
           metres) in a responsive grid. Product data is sourced from the
           centralised GARDEN_ROOM_PRODUCTS constant in garden-room-data.ts.
           This is the scroll target for the ProductShowcase rows above.
@@ -279,7 +279,7 @@ const GardenRoom: React.FC = () => {
               body="Under current Irish law, garden rooms up to 25m² are exempt from planning permission when they meet certain conditions. New legislation is being prepared to increase this threshold, allowing garden rooms up to 45m² without planning permission."
               statusItems={[
                 { label: 'Up to 25m²', status: 'active', tag: 'Exempt' },
-                { label: '35m²', status: 'pending', tag: 'Pending' },
+                { label: '32m²', status: 'pending', tag: 'Pending' },
                 { label: '45m²', status: 'pending', tag: 'Pending' },
               ]}
               link={{

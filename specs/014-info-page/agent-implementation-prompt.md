@@ -93,10 +93,12 @@ Example: `git commit -m "fix(api): match quote email products to the site"`
   Done when: a test confirms each offer's price and size match the product data.
   > note: offer names now use the product names. The contact page accepts `garden-room-32` as well as the
   > old `garden-room-35`.
-- [ ] **B2. Replace 35 m² with 32 m².**
+- [x] **B2. Replace 35 m² with 32 m².**
   Cover descriptions, the sizes FAQ (page and schema) and offer links. Check how the contact page reads
   the `product` value before changing a link, and keep old links working.
   Done when: no customer-facing text describes The Living as 35 m².
+  > note: the page description was repeated five times. It is now one constant that lists the catalogue
+  > sizes.
 - [ ] **B3. Correct the outdated comments.**
   Files: the price table in `configurator-products.ts`, and the old slug in `App.tsx` and
   `GardenRoomConfigurator.tsx`.

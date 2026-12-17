@@ -73,10 +73,12 @@ Example: `git commit -m "fix(api): match quote email products to the site"`
   Done when: every site product and add-on has a matching API entry.
   > note: also removed `composite-decking` and `bathroom-kitchen`, which the site no longer offers, and
   > corrected the two Grand 45 floor plan files and the Studio and Grand sizes, which had drifted too.
-- [ ] **A2. Add a test that stops the tables drifting again.**
+- [x] **A2. Add a test that stops the tables drifting again.**
   Compare slugs, names, sizes, add-ons, add-on prices and floor plan variants between the two files. If
   importing across workspaces breaks typecheck, stop and propose an alternative.
   Done when: changing a price or slug on one side only makes the test fail.
+  > note: the test lives in `apps/api/tests` because the web image contains only `apps/web` and
+  > type-checks its tests, so importing API code there would break the production build.
 - [ ] **A3. Escape customer text in the plain enquiry email.**
   File: `apps/api/src/services/submissions.ts`. The templates each have their own `escapeHtml`; move it
   to one shared helper and use it everywhere. Escape the message before converting line breaks.

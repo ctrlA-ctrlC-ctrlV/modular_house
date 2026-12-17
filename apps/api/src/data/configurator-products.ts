@@ -19,7 +19,9 @@
  * MAINTENANCE:
  * When product offerings change (new sizes, renamed addons, price
  * adjustments), this file must be updated in lockstep with the frontend
- * data file. Once the database-driven product catalogue is implemented,
+ * data file. The parity test in
+ * tests/unit/data/configurator-catalogue-parity.test.ts fails when the two
+ * files differ. Once the database-driven product catalogue is implemented,
  * this static lookup will be replaced by a database query.
  *
  * =============================================================================

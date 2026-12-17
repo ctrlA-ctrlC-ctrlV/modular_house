@@ -163,8 +163,10 @@ Example: `git commit -m "fix(api): match quote email products to the site"`
 - [ ] **F2. Delete `mh_vid` and `mh_sid` when consent is withdrawn.**
   Cover both "Change Cookie Preferences" and "Necessary Cookies Only". Update the policy page wording to
   match, and show the owner the new wording.
-- [ ] **F3. Fix the About sharing image.**
+- [x] **F3. Fix the About sharing image.**
   It points to a missing file. The folder has `about_hero.png`; set the correct size and type.
+  > note: added a 1200 x 630 JPEG crop at the address already published, because the PNG is 9 MB and too
+  > large for social previews. The image description now matches the photo.
 - [ ] **F4. Add FAQ schema for house extensions**, matching the page text exactly.
 - [ ] **F5. Remove the duplicate SEO tags from `Terms.tsx`.**
 

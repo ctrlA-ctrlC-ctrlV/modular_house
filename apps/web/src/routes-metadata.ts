@@ -623,6 +623,7 @@ export const routesMetadata: RouteMetadata[] = [
         title: 'About Us — Steel Frame Modular Construction Experts | Modular House',
         description:
           'Meet the team behind Modular House. Specialists in steel-frame modular construction across Ireland — precision-engineered extensions, garden rooms, and new builds.',
+        // 1200 x 630 crop of about_hero.png, which is too large for social previews.
         image: 'https://modularhouse.ie/resource/about/hero.jpg',
         imageWidth: 1200,
         imageHeight: 630,
@@ -637,7 +638,7 @@ export const routesMetadata: RouteMetadata[] = [
         site: '@ModularHouse',
         title: 'About Us — Steel Frame Modular Construction | Modular House',
         image: 'https://modularhouse.ie/resource/about/hero.jpg',
-        imageAlt: 'Modular House team building steel-frame modular structures',
+        imageAlt: 'Brick house with a ground-floor extension opening onto a paved garden',
       },
 
       schema: [

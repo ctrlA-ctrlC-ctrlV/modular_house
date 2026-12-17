@@ -360,7 +360,7 @@ export const FOOTER_CTA_ACTIONS: FooterCTAAction[] = [
   },
   {
     label: 'Call Us Today',
-    href: 'tel:+353851onal',
+    href: 'tel:+353830280000',
     variant: 'ghost',
   },
 ];

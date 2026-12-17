@@ -24,6 +24,7 @@
 
 import { BUILD_TIMESTAMP } from './build-timestamp';
 import { CONFIGURATOR_PRODUCTS } from './data/configurator-products';
+import { HOUSE_EXTENSION_FAQS } from './data/house-extension-data';
 import { GARDEN_ROOM_PLANNING_ANSWER, HOME_PLANNING_ANSWER } from './data/planning-rules';
 import { generatePageSchema, generateWebSiteSchema } from './utils/schema-generators';
 import { RouteMetadata } from './types/seo';
@@ -454,6 +455,19 @@ export const routesMetadata: RouteMetadata[] = [
               highPrice: '75000',
               offerCount: 1,
             },
+          },
+        },
+
+        // FAQPage schema, derived from the FAQ data rendered on the page so that
+        // the published text always matches the visible text.
+        {
+          type: 'FAQPage',
+          data: {
+            mainEntity: HOUSE_EXTENSION_FAQS.map((faq) => ({
+              '@type': 'Question',
+              name: faq.title,
+              acceptedAnswer: { '@type': 'Answer', text: faq.description },
+            })),
           },
         },
 

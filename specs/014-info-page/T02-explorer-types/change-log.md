@@ -1,5 +1,30 @@
 # Change log: T02 Explorer types and pure helpers in the UI package
 
+## [2026-12-18T15:20:00+00:00] - docs(ui): address the T02 review nits in the explorer types
+
+**Outcome sought:** as below; this entry answers the PASS-WITH-NITS review (`review-log.md`, 2026-12-18).
+**Sources:** `specs/014-info-page/T02-explorer-types/review-log.md`, findings 1 and 2.
+
+### Red
+- Not applicable: comment and worklist note changes only.
+
+### Green
+- Files changed: `packages/ui/src/components/LayerExplorer/layer-explorer.types.ts` (two references now
+  name `specs/014-info-page/implementation-script.md` with its directory);
+  `specs/014-info-page/implementation-script.md` (`> note:` lines under T01 and T02 for their recorded
+  deviations); this change log
+- Passing run: `npx vitest run --project unit src/components/LayerExplorer/layer-explorer.utils.test.ts`
+  (in `packages/ui`) -> `Tests  10 passed (10)`
+
+### Checks
+- `pnpm --filter @modular-house/ui lint` and `typecheck` -> exit 0
+
+### Deviations
+- The T01 `> note:` line is added in this commit as well, since the same step 6 rule applied there.
+
+### Open for the owner
+- none
+
 ## [2026-12-18T14:55:00+00:00] - feat(ui): add the layer explorer types and marker helpers
 
 **Outcome sought:** `packages/ui/src/components/LayerExplorer/layer-explorer.types.ts` exports

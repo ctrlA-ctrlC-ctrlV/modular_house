@@ -42,7 +42,7 @@ export type KnownBuildPartId = 'foundation' | 'wall' | 'roof';
 /**
  * Id of one explorer part. The intersection `string & {}` keeps the known ids
  * visible to editor autocomplete; a bare `| string` would collapse the union
- * to `string` (implementation-script.md, "Decisions already made", item 4).
+ * to `string` (specs/014-info-page/implementation-script.md, "Decisions already made", item 4).
  */
 export type BuildPartId = KnownBuildPartId | (string & {});
 
@@ -110,7 +110,7 @@ export interface BuildLayer {
 /**
  * One tab of the explorer. The "Part 1 of 3" label is not stored: it is
  * derived from the part's position by `formatPartLabel`
- * (implementation-script.md, "Decisions already made", item 3).
+ * (specs/014-info-page/implementation-script.md, "Decisions already made", item 3).
  */
 export interface BuildPart {
   /** Part id, also the URL hash of the tab. */

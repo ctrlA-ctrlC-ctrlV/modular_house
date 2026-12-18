@@ -266,6 +266,8 @@ routing change.
   entry from a copy of the map inside the test (do not edit `route-config.tsx` to prove it).
   Done when: the test passes on the current code, and the failure case in the test shows the missing
   path by name.
+  > note: `componentMap` is now exported (read-only) from `route-config.tsx`; the comparison helper lives
+  > in the test. See `T01-route-coverage-guard/change-log.md`.
 
 - [x] **T02. Explorer types and pure helpers in the UI package.** Folder: `T02-explorer-types`. [step 1]
   Sources: plan section "1. Data Model"; this file, "Decisions already made" items 1, 3 and 4.
@@ -280,6 +282,8 @@ routing change.
   and a part with no option groups.
   Done when: the Wall shape (9 positions, A/B at 1, 2 and 9) gives 9 segments; `pnpm --filter
   @modular-house/ui typecheck` passes.
+  > note: `BuildPart` also has a required `summary` field (needed by T04 and T12); `getSegmentIndex` and
+  > `formatPartLabel` use zero-based indices. See `T02-explorer-types/change-log.md`.
 
 - [ ] **T03. Builder checklist data, free of the UI package.** Folder: `T03-builder-checklist-data`.
   [step 1]

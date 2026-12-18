@@ -1,5 +1,44 @@
 # Review log: T17 `HowWeBuild` route and registration
 
+## 2026-12-18 - T17 (baseline: 6e89e00, reviewed: ff0090b)
+
+T17 - PASS - the blocking cast finding and the three nits of the previous review are fixed; tests, lint and typecheck
+pass.
+
+**Done when, line by line:**
+- [x] Tests pass - re-run below; the fix changes no behaviour, only types, one data constant and comments.
+- [x] Finding 1 (blocking) - `apps/web/src/test/routes/how-we-build.test.tsx:90-96`: `getSection` now returns
+  `HTMLElement`, narrowing with `instanceof HTMLElement` and throwing otherwise; the three `as HTMLElement` casts
+  (`:165`, `:175`, `:188`) are removed. `grep -n " as " how-we-build.test.tsx` finds nothing.
+- [x] Finding 2 (nit) - `HOW_WE_BUILD_STATS_LABEL = 'Key figures'` added to `apps/web/src/data/how-we-build-data.ts`
+  beside `HOW_WE_BUILD_STATS`, with a JSDoc line; `HowWeBuild.tsx:203` passes it as `ariaLabel`.
+- [x] Finding 3 (nit) - `HowWeBuild.tsx:176-177` now cites `specs/014-info-page/T16-hero-choice/change-log.md`,
+  section "Decision: `HeroWithSideText`".
+- [x] Finding 4 (nit) - `packages/ui/src/components/StatsBar/StatsBar.css:33-38` states that the `--brand-*` names are
+  optional overrides no stylesheet defines and that the fallbacks are the dark-theme values of
+  `specs/014-info-page/design/canvas/tokens.css`. Checked: the dark block of `tokens.css` sets `--night: #0a0d0e`
+  (`:57`), `--accent-text: #c26536` (`:54`) and `--on-panel-muted: #b8bcc4` (`:59`), matching the fallbacks.
+- [x] New change-log entry on top of `T17-how-we-build-route/change-log.md`, naming the review findings it answers.
+
+**Re-run by the reviewer:**
+- `npx vitest run --project unit src/components/StatsBar` (in `packages/ui`) -> `Tests 5 passed (5)`
+- `npx vitest run src/test/routes/how-we-build.test.tsx src/test/routes/route-coverage.test.tsx src/data/__tests__`
+  (in `apps/web`) -> `Test Files 11 passed (11)`, `Tests 87 passed (87)`
+- `pnpm --filter @modular-house/ui lint` / `typecheck` -> exit 0 / exit 0
+- `pnpm --filter @modular-house/web lint` / `typecheck` -> exit 0 / exit 0
+- `git status --short` before writing this entry: clean.
+
+**Typing audit:** `git diff 6e89e00 ff0090b | grep -nE "\bany\b|as unknown as|@ts-(ignore|expect-error)"` and a
+search for added ` as <Type>` casts -> no hits. `any` found: none. `unknown` uses: none.
+
+**Diff audit:** `git diff --name-only 6e89e00 ff0090b` lists 5 files (`how-we-build-data.ts`, `HowWeBuild.tsx`,
+`how-we-build.test.tsx`, `StatsBar.css`, the change log); each is named in the new change-log entry: yes. Dependency
+or lockfile changes: none.
+
+**Findings:**
+1. Commit `ff0090b` - note, no change asked. The commit is typed `test(web)` but also touches `apps/web` source and
+   `packages/ui` CSS (comment only). The commit rule forbids rewriting existing commits, so it stays as is.
+
 ## 2026-12-18 - T17 (baseline: 73c37b5, reviewed: 30318c4)
 
 T17 - FAIL - the page, the registration, the dark stat strip and the quote enquiry are correct and every test fails

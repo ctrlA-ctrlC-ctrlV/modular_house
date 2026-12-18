@@ -22,6 +22,11 @@
  *                                   fallback for browsers without AVIF/WebP
  *     1280x640   AVIF, WebP         phones (a 620px tall hero at 390px wide
  *                                   shows about 1240 CSS px of a 2:1 image)
+ * - Sharing image: 1200x630 JPEG, how-we-build-share.jpg in the parent folder
+ *   (apps/web/public/resource/how-we-build/), the Open Graph and Twitter
+ *   image of the page (task T18). It covers 1200x630 from the full,
+ *   uncropped photograph, centred, so the frame and both workers stay in
+ *   shot; no hero text covers a sharing preview.
  *
  * ARCHITECTURE:
  * A sibling of export-layer-drawings.ts and optimise-images.ts, which are left
@@ -34,6 +39,7 @@
  * EXTENSION POINTS:
  * - A new size is a new entry in HERO_VARIANTS.
  * - A new format is a new entry in a variant's `formats` and in ENCODERS.
+ * - Another sharing size is a change to SHARING_IMAGE.
  *
  * Usage:
  *   pnpm --filter @modular-house/web export:hero
@@ -59,6 +65,9 @@ const sourcePath = path.resolve(webRoot, '../../specs/014-info-page/design/hero/
 
 /** Public folder the page reads the hero files from. */
 const outputDir = path.join(webRoot, 'public', 'resource', 'how-we-build', 'hero');
+
+/** Folder of the sharing image (the parent of the hero folder). */
+const sharingDir = path.dirname(outputDir);
 
 /** Stem shared by every output file name. */
 const OUTPUT_STEM = 'how-we-build-hero';
@@ -90,6 +99,19 @@ const HERO_VARIANTS: ReadonlyArray<HeroVariant> = [
   { width: 1280, formats: ['avif', 'webp'] },
 ];
 
+/** Size and file name of the social sharing image. */
+interface SharingImage {
+  /** Output file name inside `sharingDir`. */
+  fileName: string;
+  /** Output width in pixels (Open Graph recommendation: 1200). */
+  width: number;
+  /** Output height in pixels (Open Graph recommendation: 630). */
+  height: number;
+}
+
+/** Open Graph and Twitter image of /how-we-build (apps/web/src/routes-metadata.ts). */
+const SHARING_IMAGE: SharingImage = { fileName: 'how-we-build-share.jpg', width: 1200, height: 630 };
+
 /** Applies the encoder of one format to a sharp pipeline. */
 type Encoder = (pipeline: sharp.Sharp) => sharp.Sharp;
 
@@ -119,8 +141,9 @@ interface ExportedFile {
 
 /**
  * Crops the source to the largest left-anchored 2:1 rectangle that uses its
- * full height, writes every variant and format, prints one line per file and
- * fails on any file over the limit or a source too narrow for the crop.
+ * full height, writes every variant and format, then the centred sharing image
+ * from the uncropped source; prints one line per file and fails on any file
+ * over the limit or a source too narrow for the crop.
  */
 async function main(): Promise<void> {
   const metadata = await sharp(sourcePath).metadata();
@@ -147,13 +170,20 @@ async function main(): Promise<void> {
     }
   }
 
+  // Sharing image: cover the target box from the full photograph, centred.
+  const sharingOutput = path.join(sharingDir, SHARING_IMAGE.fileName);
+  await ENCODERS.jpg(
+    sharp(sourcePath).resize({ width: SHARING_IMAGE.width, height: SHARING_IMAGE.height, fit: 'cover' }),
+  ).toFile(sharingOutput);
+  written.push({ output: sharingOutput, bytes: fs.statSync(sharingOutput).size });
+
   for (const file of written) {
     const flag = file.bytes < MAX_OUTPUT_BYTES ? 'OK  ' : 'OVER';
-    console.log(`  ${flag}  ${path.relative(outputDir, file.output)}  ${(file.bytes / 1024).toFixed(1)} KB`);
+    console.log(`  ${flag}  ${path.relative(sharingDir, file.output)}  ${(file.bytes / 1024).toFixed(1)} KB`);
   }
 
   const oversized = written.filter((file) => file.bytes >= MAX_OUTPUT_BYTES);
-  console.log(`\nWrote ${written.length} file(s) to ${path.relative(webRoot, outputDir)}`);
+  console.log(`\nWrote ${written.length} file(s) to ${path.relative(webRoot, sharingDir)}`);
   if (oversized.length > 0) {
     throw new Error(`${oversized.length} file(s) exceed ${MAX_OUTPUT_BYTES / 1024}KB`);
   }

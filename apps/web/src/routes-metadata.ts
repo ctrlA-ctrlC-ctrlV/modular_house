@@ -25,6 +25,7 @@
 import { BUILD_TIMESTAMP } from './build-timestamp';
 import { CONFIGURATOR_PRODUCTS } from './data/configurator-products';
 import { HOUSE_EXTENSION_FAQS } from './data/house-extension-faqs';
+import { BUILDER_CHECKLIST } from './data/how-we-build-checklist';
 import { GARDEN_ROOM_PLANNING_ANSWER, HOME_PLANNING_ANSWER } from './data/planning-rules';
 import { generatePageSchema, generateWebSiteSchema } from './utils/schema-generators';
 import { RouteMetadata } from './types/seo';
@@ -661,6 +662,76 @@ export const routesMetadata: RouteMetadata[] = [
           '/about',
           'About Us — Steel Frame Modular Construction Experts',
           'Meet the team behind Modular House. Specialists in steel-frame modular construction across Ireland — precision-engineered extensions, garden rooms, and new builds delivered in weeks, not months.',
+          BUILD_TIMESTAMP
+        ),
+      ],
+    },
+    sitemap: {
+      priority: 0.7,
+      changefreq: 'monthly',
+    },
+  },
+
+  // ---------------------------------------------------------------------------
+  // How We Build — information page (layer explorer and builder checklist);
+  // full social + structured data coverage. The FAQPage is generated from
+  // BUILDER_CHECKLIST, the same data the visible checklist table renders, so
+  // the published questions and answers always match the page
+  // (specs/014-info-page/plan.md, section "4. Page and Routing").
+  // The sharing image is a 1200 x 630 crop of the hero photograph, written by
+  // `pnpm --filter @modular-house/web export:hero`.
+  // ---------------------------------------------------------------------------
+  {
+    path: '/how-we-build',
+    seo: {
+      title: 'How We Build — What’s Inside Every Modular House',
+      description:
+        'What’s inside every Modular House, layer by layer: the foundation, walls and roof of our engineered steel structure, and the questions to ask any builder before you buy.',
+      canonicalUrl: 'https://modularhouse.ie/how-we-build',
+      robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
+
+      openGraph: {
+        type: 'website',
+        title: 'How We Build — What’s Inside Every Modular House | Modular House',
+        description:
+          'What’s inside every Modular House, layer by layer: the foundation, walls and roof of our engineered steel structure, and the questions to ask any builder.',
+        image: 'https://modularhouse.ie/resource/how-we-build/how-we-build-share.jpg',
+        imageWidth: 1200,
+        imageHeight: 630,
+        imageType: 'image/jpeg',
+        url: 'https://modularhouse.ie/how-we-build',
+        siteName: 'Modular House Construction',
+        article_modified_time: BUILD_TIMESTAMP,
+      },
+
+      twitter: {
+        cardType: 'summary_large_image',
+        site: '@ModularHouse',
+        title: 'How We Build — What’s Inside Every Modular House',
+        image: 'https://modularhouse.ie/resource/how-we-build/how-we-build-share.jpg',
+        // Same wording as the hero alt text (HOW_WE_BUILD_HERO.imageAlt); that data
+        // file imports UI package types, so it cannot be read from this build-script file.
+        imageAlt: 'Steel frame going up on site',
+      },
+
+      schema: [
+        // FAQPage schema: each checklist question with our answer, word for word.
+        {
+          type: 'FAQPage',
+          data: {
+            mainEntity: BUILDER_CHECKLIST.map((row) => ({
+              '@type': 'Question',
+              name: row.question,
+              acceptedAnswer: { '@type': 'Answer', text: row.ourAnswer },
+            })),
+          },
+        },
+
+        // WebPage + BreadcrumbList schemas for this route.
+        ...generatePageSchema(
+          '/how-we-build',
+          'How We Build — What’s Inside Every Modular House',
+          'What’s inside every Modular House, layer by layer: the foundation, walls and roof of our engineered steel structure, and the questions to ask any builder before you buy.',
           BUILD_TIMESTAMP
         ),
       ],

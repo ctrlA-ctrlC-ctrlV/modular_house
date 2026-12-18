@@ -9,12 +9,12 @@
  * quick enquiry submitted with the page's source.
  *
  * RENDERING:
- * Public routes are generated from `routesMetadata`, and the metadata entry
- * for this page arrives in task T18. Until then `App` would resolve
- * /how-we-build to the catch-all, so the page is rendered here through
- * `componentMap['/how-we-build']` inside a router at that URL and the same
- * HeaderProvider that TemplateLayout supplies. Header and footer belong to
- * TemplateLayout and are not part of the page component.
+ * The page is rendered through `componentMap['/how-we-build']` inside a
+ * router at that URL and the same HeaderProvider that TemplateLayout
+ * supplies, which keeps these tests free of the layout's page-view beacon.
+ * Header and footer belong to TemplateLayout and are not part of the page
+ * component. Rendering through `App` (the public route generated from
+ * `routesMetadata`) is covered by how-we-build-metadata.test.tsx.
  *
  * SOURCES:
  * - specs/014-info-page/plan.md, section "Summary" (page order) and section

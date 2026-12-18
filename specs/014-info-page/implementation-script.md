@@ -601,7 +601,7 @@ made" item 6). Run `pnpm --filter @modular-house/ui test` and `pnpm --filter @mo
   > note: test renders through `componentMap` until T18; intro and explorer share `section#explore`; `tel:` href
   > derived from the display number. See `T17-how-we-build-route/change-log.md`.
 
-- [ ] **T18. Metadata and structured data.** Folder: `T18-how-we-build-metadata`.
+- [x] **T18. Metadata and structured data.** Folder: `T18-how-we-build-metadata`.
   Sources: plan section "4. Page and Routing" (third and fourth bullets); patterns:
   `apps/web/src/data/house-extension-faqs.ts` and `apps/web/src/test/routes/house-extension-faqs.test.tsx`.
   Outcome: a `routesMetadata` entry with title, description, canonical, Open Graph image, Twitter card,
@@ -610,6 +610,8 @@ made" item 6). Run `pnpm --filter @modular-house/ui test` and `pnpm --filter @mo
   Tests first: schema question and answer text equals the checklist exactly; the route is in the sitemap
   set; T01's guard passes with the new path.
   Done when: tests pass and `pnpm --filter @modular-house/web typecheck` passes (node config included).
+  > note: search title and description written from the page copy; 1200x630 sharing JPEG from `export:hero`; no
+  > `Product` schema. See `T18-how-we-build-metadata/change-log.md`.
 
 - [ ] **T19. Navigation and contextual links.** Folder: `T19-how-we-build-links`.
   Sources: plan section "3.1 Reused", Header and Footer rows; plan section "4. Page and Routing", last

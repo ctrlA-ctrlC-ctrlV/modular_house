@@ -1,5 +1,32 @@
 # Change log: T01 Every listed route has a component
 
+## [2026-12-18T14:40:00+00:00] - test(web): address the T01 review nits in the route coverage guard
+
+**Outcome sought:** as below; this entry answers the PASS-WITH-NITS review (`review-log.md`, 2026-12-18).
+**Sources:** `specs/014-info-page/T01-route-coverage-guard/review-log.md`, findings 1 to 4.
+
+### Red
+- Not applicable: comment and self-test tidy-up with no behaviour change.
+
+### Green
+- Files changed: `apps/web/src/test/routes/route-coverage.test.tsx` (header names the section "Worklist" of
+  the implementation script and adds `fixing_old_bugs/agent-implementation-prompt.md`, task D1; the
+  self-test no longer skips `'/'`, so it removes the first non-catch-all path, as its comment says);
+  `specs/014-info-page/T01-route-coverage-guard/change-log.md` (this entry)
+- Passing run: `npx vitest run src/test/routes/route-coverage.test.tsx` (in `apps/web`) -> `Tests  4 passed (4)`
+
+### Checks
+- `pnpm --filter @modular-house/web lint` and `typecheck` -> exit 0
+
+### Deviations
+- Correction to the entry below: its "Passing run" command, `pnpm --filter @modular-house/web test:run --
+  <file>`, does not narrow the run (pnpm forwards `--`, so vitest treats the file as a raw argument) and
+  ran the full suite; the 4-test file passed within it. The entry below also left out
+  `specs/014-info-page/implementation-script.md` (T01 box ticked) from "Files changed".
+
+### Open for the owner
+- none
+
 ## [2026-12-18T14:09:15+00:00] - test(web): guard that every listed route path has a page component
 
 **Outcome sought:** a test that compares `routesMetadata` paths (apart from `*`) with the keys of

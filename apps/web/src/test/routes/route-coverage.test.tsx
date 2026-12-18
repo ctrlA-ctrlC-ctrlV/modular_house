@@ -18,7 +18,9 @@
  * - specs/014-info-page/plan.md, section "6. Testing", "Route" bullet.
  * - specs/014-info-page/fixing_old_bugs/codebase-questions.md, "Q13. What does
  *   adding a public page involve?" ("Main risk").
- * - specs/014-info-page/implementation-script.md, task T01.
+ * - specs/014-info-page/fixing_old_bugs/agent-implementation-prompt.md,
+ *   section "Worklist", "Batch D: the info page", task D1.
+ * - specs/014-info-page/implementation-script.md, section "Worklist", task T01.
  *
  * Structure
  * ---------
@@ -81,9 +83,9 @@ describe('route coverage', () => {
      =========================================================================== */
 
   it('reports a listed path by name when its component entry is missing', () => {
-    // A listed path other than the catch-all is removed from a shallow copy,
-    // so the production map stays untouched.
-    const removedPath = LISTED_PATHS.find((path) => path !== CATCH_ALL_PATH && path !== '/');
+    // The first listed path other than the catch-all is removed from a
+    // shallow copy, so the production map stays untouched.
+    const removedPath = LISTED_PATHS.find((path) => path !== CATCH_ALL_PATH);
     expect(removedPath).toBeDefined();
     if (removedPath === undefined) return;
 

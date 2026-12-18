@@ -551,7 +551,7 @@ made" item 6). Run `pnpm --filter @modular-house/ui test` and `pnpm --filter @mo
 
 ### Phase 4: page, routing and links (plan step 6)
 
-- [ ] **T16. Hero choice and hero image.** Folder: `T16-hero-choice`.
+- [x] **T16. Hero choice and hero image.** Folder: `T16-hero-choice`.
   Needs: hero photograph.
   Sources: plan section "3.1 Reused", Hero row; plan section "2. Assets", hero bullet;
   `specs/014-info-page/design/README.md`, sections "Page copy outside `content.js`" (Hero) and "Asset
@@ -572,6 +572,8 @@ made" item 6). Run `pnpm --filter @modular-house/ui test` and `pnpm --filter @mo
   under 300KB and is 2:1.
   Done when: the change log names the chosen component and why; existing hero tests pass; the image
   tests pass.
+  > note: `HeroWithSideText` with one optional `showExploreLink` prop; `export:hero` script; low encoder qualities;
+  > alt text not rendered. See `T16-hero-choice/change-log.md`.
 
 - [ ] **T17. `HowWeBuild` route and registration.** Folder: `T17-how-we-build-route`.
   Sources: plan section "4. Page and Routing" (first two bullets); `fixing_old_bugs/

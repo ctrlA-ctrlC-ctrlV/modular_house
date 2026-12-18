@@ -70,6 +70,15 @@ export interface HeroWithSideTextProps {
    */
   onExploreClick?: (e: React.MouseEvent<HTMLAnchorElement>) => void;
 
+  /**
+   * Whether the bottom-right explore link is rendered. Pages whose
+   * call-to-action button already points at the next section pass `false`
+   * so the hero does not offer two links to the same place; the right-hand
+   * footer column is then omitted and the description keeps its position.
+   * @default true
+   */
+  showExploreLink?: boolean;
+
   /** Optional extra classes for styling overrides 
    * @default ''
   */
@@ -106,6 +115,7 @@ export const HeroWithSideText: React.FC<HeroWithSideTextProps> = ({
   exploreText = 'Explore',
   exploreLink = '#section-anchor-02',
   onExploreClick,
+  showExploreLink = true,
   className = '',
   renderLink,
 }) => {
@@ -236,17 +246,20 @@ export const HeroWithSideText: React.FC<HeroWithSideTextProps> = ({
             <p className="hero-description">{description}</p>
           </div>
           
-          <div className="hero-footer-right">
-            <LinkItem href={exploreLink} className="hero-explore-link" onClick={handleExploreClick}>
-              <span className="hero-explore-text">{exploreText}</span>
-              <span className="hero-explore-icon">
-                {/* Simple Down Arrow SVG */}
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                   <path d="M12 4V20M12 20L18 14M12 20L6 14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                </svg>
-              </span>
-            </LinkItem>
-          </div>
+          {/* Explore column: omitted entirely when showExploreLink is false */}
+          {showExploreLink && (
+            <div className="hero-footer-right">
+              <LinkItem href={exploreLink} className="hero-explore-link" onClick={handleExploreClick}>
+                <span className="hero-explore-text">{exploreText}</span>
+                <span className="hero-explore-icon">
+                  {/* Simple Down Arrow SVG */}
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                     <path d="M12 4V20M12 20L18 14M12 20L6 14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                  </svg>
+                </span>
+              </LinkItem>
+            </div>
+          )}
         </div>
 
       </div>

@@ -75,6 +75,26 @@ export interface HowWeBuildHeroCopy {
   imageAlt: string;
 }
 
+/**
+ * Responsive sources of the hero photograph. The URLs map onto the
+ * `backgroundImage`, `backgroundImageWebP` and `backgroundImageAvif` props of
+ * `HeroWithSideText` (specs/014-info-page/T16-hero-choice/change-log.md).
+ * Every file is a 2:1 crop of the supplied photograph, under 300KB
+ * (specs/014-info-page/plan.md, section "2. Assets").
+ */
+export interface HowWeBuildHeroImage {
+  /** JPEG fallback for browsers without AVIF or WebP support (largest width). */
+  src: string;
+  /** Intrinsic width of `src` in pixels. */
+  width: number;
+  /** Intrinsic height of `src` in pixels. */
+  height: number;
+  /** WebP `srcset` with width descriptors, desktop and phone widths. */
+  srcSetWebP: string;
+  /** AVIF `srcset` with width descriptors, desktop and phone widths. */
+  srcSetAvif: string;
+}
+
 /** Copy of the introduction placed directly above the layer explorer. */
 export interface HowWeBuildIntroCopy {
   /** Id of the intro section, the target of the hero call to action. */

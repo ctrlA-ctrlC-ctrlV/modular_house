@@ -12,6 +12,7 @@
  * 2. Layers of each part, in canvas reading order.
  * 3. HOW_WE_BUILD_PARTS, the explorer data passed to LayerExplorer.
  * 4. Section copy: hero, stats and explorer intro.
+ * 5. Hero photograph sources.
  *
  * ARCHITECTURE:
  * The page passes this data to generic @modular-house/ui components through
@@ -48,7 +49,7 @@
  */
 
 import type { BuildLayer, BuildPart, KnownBuildPartId, LayerIllustration, StatItem } from '@modular-house/ui';
-import type { HowWeBuildHeroCopy, HowWeBuildIntroCopy } from '../types/how-we-build';
+import type { HowWeBuildHeroCopy, HowWeBuildHeroImage, HowWeBuildIntroCopy } from '../types/how-we-build';
 
 /* =============================================================================
    SECTION 1: DRAWINGS
@@ -506,4 +507,27 @@ export const HOW_WE_BUILD_INTRO: HowWeBuildIntroCopy = {
   kicker: 'Inside the structure',
   heading: 'What’s inside, layer by layer',
   text: 'Choose the foundation, the walls or the roof. Then scroll down to read about each layer — the picture shows which one you are reading, and the numbers match.',
+};
+
+/* =============================================================================
+   SECTION 5: HERO PHOTOGRAPH
+   ============================================================================= */
+
+/** Folder of the exported hero files under apps/web/public. */
+const HERO_IMAGE_DIR = '/resource/how-we-build/hero';
+
+/**
+ * Hero photograph sources, written by `pnpm --filter @modular-house/web
+ * export:hero` (scripts/export-hero-image.ts) from
+ * specs/014-info-page/design/hero/info_page_hero.jpeg. The source is cropped to
+ * 2:1 from its left edge (2560x1280) so the frame and workers stay on the right
+ * half, then exported at the desktop width and at a phone width. The hero is
+ * full-bleed, so the browser's default `sizes` of 100vw selects the candidate.
+ */
+export const HOW_WE_BUILD_HERO_IMAGE: HowWeBuildHeroImage = {
+  src: `${HERO_IMAGE_DIR}/how-we-build-hero-2560.jpg`,
+  width: 2560,
+  height: 1280,
+  srcSetAvif: `${HERO_IMAGE_DIR}/how-we-build-hero-2560.avif 2560w, ${HERO_IMAGE_DIR}/how-we-build-hero-1280.avif 1280w`,
+  srcSetWebP: `${HERO_IMAGE_DIR}/how-we-build-hero-2560.webp 2560w, ${HERO_IMAGE_DIR}/how-we-build-hero-1280.webp 1280w`,
 };

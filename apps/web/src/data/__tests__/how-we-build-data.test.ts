@@ -46,6 +46,7 @@ import { describe, it, expect } from 'vitest';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseSrcSetUrls, readImageSize, toPublicPath } from '../../test/utils/image-files';
 import { getMarkerNumber, getProgressSegments, type BuildLayer, type BuildPart } from '@modular-house/ui';
 import {
   HOW_WE_BUILD_HERO,
@@ -155,85 +156,14 @@ const CANVAS = readCanvasContent();
    SECTION 1B: PUBLIC ASSET READERS
    ============================================================================= */
 
-/** Root of the files served by the web app (apps/web/public). */
-const PUBLIC_DIR = resolve(TEST_DIR, '../../../public');
-
 /** Largest allowed drawing file (specs/014-info-page/plan.md, section "2. Assets"). */
 const MAX_DRAWING_BYTES = 150 * 1024;
 
-/** Intrinsic dimensions read from a drawing file. */
-interface ImageSize {
-  width: number;
-  height: number;
-}
-
-/** Maps a site URL such as '/resource/x.webp' to its file under apps/web/public. */
-function toPublicPath(url: string): string {
-  return resolve(PUBLIC_DIR, `.${url}`);
-}
-
-/**
- * Reads the dimensions of a WebP file from its RIFF header. Supports the
- * lossy ('VP8 '), lossless ('VP8L') and extended ('VP8X') chunk formats.
+/*
+ * Image header readers, `srcset` parsing and the URL-to-file mapping
+ * (`readImageSize`, `parseSrcSetUrls`, `toPublicPath`) are shared with the
+ * hero image test and live in src/test/utils/image-files.ts.
  */
-function readWebpSize(bytes: Buffer): ImageSize {
-  if (bytes.toString('ascii', 0, 4) !== 'RIFF' || bytes.toString('ascii', 8, 12) !== 'WEBP') {
-    throw new Error('Not a WebP file');
-  }
-  const chunk = bytes.toString('ascii', 12, 16);
-  if (chunk === 'VP8 ') {
-    return { width: bytes.readUInt16LE(26) & 0x3fff, height: bytes.readUInt16LE(28) & 0x3fff };
-  }
-  if (chunk === 'VP8L') {
-    const bits = bytes.readUInt32LE(21);
-    return { width: (bits & 0x3fff) + 1, height: ((bits >> 14) & 0x3fff) + 1 };
-  }
-  if (chunk === 'VP8X') {
-    return { width: bytes.readUIntLE(24, 3) + 1, height: bytes.readUIntLE(27, 3) + 1 };
-  }
-  throw new Error(`Unsupported WebP chunk "${chunk}"`);
-}
-
-/**
- * Reads the dimensions of an AVIF file from its image spatial extents
- * ('ispe') property: a 4-byte box size, the type 'ispe', 4 bytes of version
- * and flags, then the width and height as big-endian 32-bit integers.
- */
-function readAvifSize(bytes: Buffer): ImageSize {
-  const typeOffset = bytes.indexOf('ispe', 0, 'ascii');
-  if (typeOffset < 4) {
-    throw new Error('AVIF file has no ispe property');
-  }
-  return { width: bytes.readUInt32BE(typeOffset + 8), height: bytes.readUInt32BE(typeOffset + 12) };
-}
-
-/** Reads the width and height of an SVG file from its root `viewBox`. */
-function readSvgSize(text: string): ImageSize {
-  const match = /<svg\b[^>]*\bviewBox="\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)\s*"/.exec(text);
-  if (!match) {
-    throw new Error('SVG has no viewBox on its root element');
-  }
-  return { width: Number(match[1]), height: Number(match[2]) };
-}
-
-/** Reads the intrinsic size of a drawing by its extension. */
-function readDrawingSize(filePath: string): ImageSize {
-  if (filePath.endsWith('.svg')) {
-    return readSvgSize(readFileSync(filePath, 'utf-8'));
-  }
-  if (filePath.endsWith('.avif')) {
-    return readAvifSize(readFileSync(filePath));
-  }
-  return readWebpSize(readFileSync(filePath));
-}
-
-/** Returns the URLs listed in a `srcset` string, without width descriptors. */
-function parseSrcSetUrls(srcSet: string): string[] {
-  return srcSet
-    .split(',')
-    .map((candidate) => candidate.trim().split(/\s+/)[0])
-    .filter((url) => url !== '');
-}
 
 /* =============================================================================
    SECTION 2: LOOKUP HELPERS
@@ -428,7 +358,7 @@ describe('HOW_WE_BUILD_PARTS illustrations', () => {
 
   it('declares the width and height of the drawing file', () => {
     ALL_LAYERS.forEach((layer) => {
-      const size = readDrawingSize(toPublicPath(layer.illustration.src));
+      const size = readImageSize(toPublicPath(layer.illustration.src));
       expect({ width: layer.illustration.width, height: layer.illustration.height }, layer.id).toEqual(size);
     });
   });
@@ -458,11 +388,11 @@ describe('HOW_WE_BUILD_PARTS illustrations', () => {
         const avifPath = toPublicPath(url.replace(/\.webp$/, '.avif'));
         expect(existsSync(avifPath), `${layer.id}: AVIF of ${url}`).toBe(true);
         expect(statSync(avifPath).size, `${layer.id}: AVIF of ${url}`).toBeLessThan(MAX_DRAWING_BYTES);
-        expect(readDrawingSize(avifPath), `${layer.id}: AVIF of ${url}`).toEqual(
-          readDrawingSize(toPublicPath(url)),
+        expect(readImageSize(avifPath), `${layer.id}: AVIF of ${url}`).toEqual(
+          readImageSize(toPublicPath(url)),
         );
       });
-      const [oneX, twoX] = urls.map((url) => readDrawingSize(toPublicPath(url)));
+      const [oneX, twoX] = urls.map((url) => readImageSize(toPublicPath(url)));
       expect(twoX, layer.id).toEqual({ width: oneX.width * 2, height: oneX.height * 2 });
     });
   });

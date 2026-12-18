@@ -420,7 +420,7 @@ made" item 6). Run `pnpm --filter @modular-house/ui test` and `pnpm --filter @mo
   Done when: tests pass and a story shows three tabs with the active state.
   > note: `LayerTabItem` exported; optional `className`; fixed heights. See `T07-layer-tabs/change-log.md`.
 
-- [ ] **T08. `LayerCard`.** Folder: `T08-layer-card`.
+- [x] **T08. `LayerCard`.** Folder: `T08-layer-card`.
   Sources: plan section "3.2 New components", `LayerCard`; section "3.4 Responsive layout"
   (typography).
   Outcome: `LayerCard/LayerCard.tsx` renders one `article` with `id={layer.id}`, an `h3` "<marker>.
@@ -431,6 +431,7 @@ made" item 6). Run `pnpm --filter @modular-house/ui test` and `pnpm --filter @mo
   an option group; `dl` has three `dt`/`dd` pairs in order; `isCurrent` sets `aria-current="true"` and a
   BEM modifier; `scroll-margin-top` resolves from the custom property.
   Done when: tests pass and stories cover a plain layer, a tagged layer and an A/B option.
+  > note: optional `labels` and `className` props; current-layer accent bar. See `T08-layer-card/change-log.md`.
 
 - [ ] **T09. `useDwell`.** Folder: `T09-use-dwell`.
   Sources: plan section "3.3 New hooks", `useDwell`; section "5. Analytics" (`layer_view`, 1s, once

@@ -307,8 +307,9 @@ const HouseExtension: React.FC = () => {
           Section 9 -- Footer CTA
           ===================================================================
           Full-width dark call-to-action strip with a centred heading,
-          supporting subtitle, and two action buttons (primary quote
-          request + ghost phone call). Serves as the page's closing
+          supporting subtitle, and the actions of FOOTER_CTA_ACTIONS
+          (primary quote request; ghost phone call and ghost link to
+          /how-we-build). Serves as the page's closing
           conversion point before the site footer.
           =================================================================== */}
       <div id="footer-cta">

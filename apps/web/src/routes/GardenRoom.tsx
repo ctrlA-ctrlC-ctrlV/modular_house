@@ -71,6 +71,7 @@ import {
   PLANNING_STATUS_ITEMS,
 } from '../data/planning-rules';
 import { PROMO_CONFIG } from '../data/promo-config';
+import { HOW_WE_BUILD_CONTEXT_LINK_LABEL, HOW_WE_BUILD_PATH } from '../data/how-we-build-links';
 import './GardenRoom.css';
 
 
@@ -415,6 +416,13 @@ const GardenRoom: React.FC = () => {
                 Ireland, our system delivers the precision of factory-built
                 construction with the warmth, finish, and everyday comfort of a
                 fully insulated modern living space.
+              </p>
+              {/* Contextual link to the layer-by-layer explanation of the
+                  structure (specs/014-info-page/plan.md, section "4. Page and
+                  Routing", last bullet), placed through the existing
+                  `introText` prop so FeatureSection's markup is unchanged. */}
+              <p>
+                <Link to={HOW_WE_BUILD_PATH}>{HOW_WE_BUILD_CONTEXT_LINK_LABEL}</Link>
               </p>
             </>
           }

@@ -613,7 +613,7 @@ made" item 6). Run `pnpm --filter @modular-house/ui test` and `pnpm --filter @mo
   > note: search title and description written from the page copy; 1200x630 sharing JPEG from `export:hero`; no
   > `Product` schema. See `T18-how-we-build-metadata/change-log.md`.
 
-- [ ] **T19. Navigation and contextual links.** Folder: `T19-how-we-build-links`.
+- [x] **T19. Navigation and contextual links.** Folder: `T19-how-we-build-links`.
   Sources: plan section "3.1 Reused", Header and Footer rows; plan section "4. Page and Routing", last
   bullet; pattern: `apps/web/src/test/components/footer-cookie-link.test.tsx`.
   Outcome: "How We Build" in the header nav list (`apps/web/src/components/Header.tsx`), "How we build"
@@ -622,6 +622,8 @@ made" item 6). Run `pnpm --filter @modular-house/ui test` and `pnpm --filter @mo
   shared components' markup.
   Tests first: each link exists with the correct `href` and accessible name.
   Done when: tests pass.
+  > note: link labels in `how-we-build-links.ts`; garden room link in `FeatureSection` `introText`, house extension
+  > link as a `FooterCTA` ghost action. See `T19-how-we-build-links/change-log.md`.
 
 - [ ] **T20. Build verification in CI.** Folder: `T20-build-verification`.
   Sources: plan section "4. Page and Routing" ("Prerender and sitemap ..."); `fixing_old_bugs/

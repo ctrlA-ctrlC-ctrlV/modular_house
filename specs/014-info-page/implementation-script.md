@@ -267,7 +267,7 @@ routing change.
   Done when: the test passes on the current code, and the failure case in the test shows the missing
   path by name.
 
-- [ ] **T02. Explorer types and pure helpers in the UI package.** Folder: `T02-explorer-types`. [step 1]
+- [x] **T02. Explorer types and pure helpers in the UI package.** Folder: `T02-explorer-types`. [step 1]
   Sources: plan section "1. Data Model"; this file, "Decisions already made" items 1, 3 and 4.
   Outcome: `packages/ui/src/components/LayerExplorer/layer-explorer.types.ts` exports
   `KnownBuildPartId`, `BuildPartId`, `LayerIllustration`, `LayerOptionGroup`, `BuildLayer` and

@@ -1,6 +1,6 @@
 # Change log: T02 Explorer types and pure helpers in the UI package
 
-## [2026-12-18T15:20:00+00:00] - docs(ui): address the T02 review nits in the explorer types
+## [2026-12-18T14:25:02+00:00] - docs(ui): address the T02 review nits in the explorer types
 
 **Outcome sought:** as below; this entry answers the PASS-WITH-NITS review (`review-log.md`, 2026-12-18).
 **Sources:** `specs/014-info-page/T02-explorer-types/review-log.md`, findings 1 and 2.
@@ -25,7 +25,7 @@
 ### Open for the owner
 - none
 
-## [2026-12-18T14:55:00+00:00] - feat(ui): add the layer explorer types and marker helpers
+## [2026-12-18T14:21:57+00:00] - feat(ui): add the layer explorer types and marker helpers
 
 **Outcome sought:** `packages/ui/src/components/LayerExplorer/layer-explorer.types.ts` exports
 `KnownBuildPartId`, `BuildPartId`, `LayerIllustration`, `LayerOptionGroup`, `BuildLayer` and `BuildPart`

@@ -1,6 +1,6 @@
 # Change log: T04 Page data and data-integrity tests
 
-## [2026-12-18T17:00:00+00:00] - docs(web): address the T04 review nits in the how we build data
+## [2026-12-18T14:52:48+00:00] - docs(web): address the T04 review nits in the how we build data
 
 **Outcome sought:** as below; this entry answers the PASS-WITH-NITS review (`review-log.md`, 2026-12-18).
 **Sources:** `specs/014-info-page/T04-how-we-build-data/review-log.md`, findings 1 to 3.
@@ -29,7 +29,7 @@
 ### Open for the owner
 - none
 
-## [2026-12-18T16:30:00+00:00] - feat(web): add the how we build explorer data and section copy
+## [2026-12-18T14:44:44+00:00] - feat(web): add the how we build explorer data and section copy
 
 **Outcome sought:** `apps/web/src/data/how-we-build-data.ts` exports `HOW_WE_BUILD_PARTS:
 ReadonlyArray<BuildPart>` (Foundation 8 layers, markers 1 to 8; Wall 12 layers in 9 positions, with 1A/1B,

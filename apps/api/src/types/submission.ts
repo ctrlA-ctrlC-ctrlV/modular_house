@@ -9,8 +9,9 @@ export const PRODUCT_OPTIONS = ['Garden Room', 'House Extension'] as const;
  * Each value must match the sourcePage sent by a page's enquiry form;
  * 'house-extensions' is sent by the quick enquiry form on /house-extensions;
  * 'how-we-build' is sent by the same form when opened from the "Get a Free
- * Quote" button on /how-we-build. The column is VarChar(50), so adding a
- * value needs no migration.
+ * Quote" button on /how-we-build. The stored column, Customer.sourcePage in
+ * apps/api/prisma/schema.prisma, is VarChar(50), so adding a value needs no
+ * migration.
  */
 export const SOURCE_PAGE_OPTIONS = [
   'contact',

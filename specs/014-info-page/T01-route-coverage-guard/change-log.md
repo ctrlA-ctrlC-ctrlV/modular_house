@@ -1,6 +1,6 @@
 # Change log: T01 Every listed route has a component
 
-## [2026-12-18T14:40:00+00:00] - test(web): address the T01 review nits in the route coverage guard
+## [2026-12-18T14:19:35+00:00] - test(web): address the T01 review nits in the route coverage guard
 
 **Outcome sought:** as below; this entry answers the PASS-WITH-NITS review (`review-log.md`, 2026-12-18).
 **Sources:** `specs/014-info-page/T01-route-coverage-guard/review-log.md`, findings 1 to 4.
@@ -27,7 +27,7 @@
 ### Open for the owner
 - none
 
-## [2026-12-18T14:09:15+00:00] - test(web): guard that every listed route path has a page component
+## [2026-12-18T14:09:30+00:00] - test(web): guard that every listed route path has a page component
 
 **Outcome sought:** a test that compares `routesMetadata` paths (apart from `*`) with the keys of
 `componentMap` in `apps/web/src/route-config.tsx`, so a page that is listed but not mapped can no longer

@@ -1,6 +1,6 @@
 # Change log: T03 Builder checklist data, free of the UI package
 
-## [2026-12-18T16:00:00+00:00] - test(web): address the T03 review nits in the checklist data
+## [2026-12-18T14:38:18+00:00] - test(web): address the T03 review nits in the checklist data
 
 **Outcome sought:** as below; this entry answers the PASS-WITH-NITS review (`review-log.md`, 2026-12-18).
 **Sources:** `specs/014-info-page/T03-builder-checklist-data/review-log.md`, findings 1 to 5.
@@ -27,7 +27,7 @@
 ### Open for the owner
 - none
 
-## [2026-12-18T15:35:00+00:00] - feat(web): add the how we build checklist data and page copy types
+## [2026-12-18T14:31:04+00:00] - feat(web): add the how we build checklist data and page copy types
 
 **Outcome sought:** `apps/web/src/types/how-we-build.ts` exports `BuilderChecklistRow` (`id`, `question`,
 `ourAnswer`, `whyItMatters`) and the page copy types (`HowWeBuildHeroCopy`, `HowWeBuildIntroCopy`), with no

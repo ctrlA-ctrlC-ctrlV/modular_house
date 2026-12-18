@@ -1,6 +1,6 @@
 # Change log: T05 Quote sizes derived from the product catalogue
 
-## [2026-12-18T17:50:00+00:00] - test(web): widen the how we build price literal guard after the T05 review
+## [2026-12-18T15:06:28+00:00] - test(web): widen the how we build price literal guard after the T05 review
 
 **Outcome sought:** as below; this entry answers the PASS-WITH-NITS review (`review-log.md`, 2026-12-18).
 **Sources:** `specs/014-info-page/T05-quote-sizes-selector/review-log.md`, findings 1 to 4.
@@ -30,7 +30,7 @@
 ### Open for the owner
 - none
 
-## [2026-12-18T17:20:00+00:00] - feat(web): derive the how we build quote sizes from the product catalogue
+## [2026-12-18T14:57:57+00:00] - feat(web): derive the how we build quote sizes from the product catalogue
 
 **Outcome sought:** `selectQuoteSizes()` in `apps/web/src/data/how-we-build-sizes.ts` returns
 `ReadonlyArray<QuoteSize>` (`id` = product slug, `name`, `areaM2`, `priceCents`, `inStock`) from

@@ -254,7 +254,7 @@ routing change.
 
 ### Phase 1: data and guard rails (plan steps 1 and 2)
 
-- [ ] **T01. Every listed route has a component.** Folder: `T01-route-coverage-guard`. [step 6, done
+- [x] **T01. Every listed route has a component.** Folder: `T01-route-coverage-guard`. [step 6, done
   first as a guard]
   Sources: plan section "6. Testing", "Route" bullet; `fixing_old_bugs/codebase-questions.md`, "Q13.
   What does adding a public page involve?" ("Main risk"); `fixing_old_bugs/agent-implementation-prompt.md`,

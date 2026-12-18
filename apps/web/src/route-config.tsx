@@ -15,8 +15,13 @@ import { routesMetadata } from './routes-metadata';
 /**
  * Component mapping for routes.
  * Keys correspond to the 'path' in routesMetadata.
+ *
+ * Exported read-only so that `src/test/routes/route-coverage.test.tsx` can
+ * assert that every path listed in `routesMetadata` has an entry here; a
+ * missing entry would otherwise fall back to `NotFound` silently and ship as
+ * a 200 "not found" page.
  */
-const componentMap: Record<string, React.ComponentType> = {
+export const componentMap: Readonly<Record<string, React.ComponentType>> = {
   '/': Landing,
   '/garden-rooms': GardenRoom,
   /* Canonical plural URL — singular /house-extension is redirected in App.tsx */

@@ -78,5 +78,22 @@ export {
   type LayerViewEvent,
   type StickyTopOffset,
 } from './components/LayerExplorer/LayerExplorer';
+export {
+  BuilderChecklist,
+  DEFAULT_BUILDER_CHECKLIST_LABELS,
+  BUILDER_CHECKLIST_CONFIRMATION_MS,
+  type BuilderChecklistProps,
+  type BuilderChecklistLabels,
+  type ChecklistRow,
+  type ChecklistColumnLabels,
+  type ChecklistCopyResult,
+} from './components/BuilderChecklist/BuilderChecklist';
+export {
+  formatChecklistText,
+  copyPlainText,
+  type ChecklistCopyOutcome,
+  type CopyEnvironment,
+  type PlainTextClipboard,
+} from './components/BuilderChecklist/builder-checklist.utils';
 export * from './types';
 // Add your shared UI components here

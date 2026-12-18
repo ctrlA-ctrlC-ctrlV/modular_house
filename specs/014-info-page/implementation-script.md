@@ -516,7 +516,7 @@ made" item 6). Run `pnpm --filter @modular-house/ui test` and `pnpm --filter @mo
 
 ### Phase 3: closing sections (plan step 5)
 
-- [ ] **T14. `BuilderChecklist`.** Folder: `T14-builder-checklist`.
+- [x] **T14. `BuilderChecklist`.** Folder: `T14-builder-checklist`.
   Sources: plan section "3.2 New components", `BuilderChecklist`.
   Outcome: `BuilderChecklist/BuilderChecklist.tsx`. Props: `heading`, `intro`, `rows:
   ReadonlyArray<ChecklistRow>` (structurally the same as `BuilderChecklistRow` from T03), `columnLabels`,
@@ -529,6 +529,8 @@ made" item 6). Run `pnpm --filter @modular-house/ui test` and `pnpm --filter @mo
   `navigator.clipboard` is undefined and when `writeText` rejects; label returns after 3s; `onCopy`
   payload.
   Done when: tests pass; a story uses generic rows (the component is not named after this page).
+  > note: optional `kicker`, `labels`, `id`, `className`; copy helpers in `builder-checklist.utils.ts`; no `onCopy`
+  > when both paths fail. See `T14-builder-checklist/change-log.md`.
 
 - [ ] **T15. `SizeQuotePicker`.** Folder: `T15-size-quote-picker`.
   Sources: plan section "3.2 New components", `SizeQuotePicker`; this file, "Decisions already made"

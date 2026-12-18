@@ -8,8 +8,9 @@
  * linked to and the link survives tab changes.
  *
  * BEHAVIOUR:
- * - On mount, the hash is read once and treated as untrusted input: it must
- *   be a string, decode cleanly and name a known part or layer id exactly.
+ * - On mount, the hash is read once and treated as untrusted input: it is
+ *   narrowed from `unknown` to a string, must decode cleanly and must equal a
+ *   known part or layer id exactly.
  *   Anything else leaves the default part selected.
  * - A part hash selects that part; a layer hash selects the layer's part and
  *   reports the layer as `initialLayerId`, so the explorer can scroll to it.
@@ -73,17 +74,6 @@ export interface HashTarget {
    SECTION 2: PARSING
    ============================================================================= */
 
-/** Accepted id shape: lower-case letters, digits and hyphens. */
-const ID_PATTERN = /^[a-z0-9-]+$/;
-
-/**
- * Type guard for a usable id taken from a hash: a non-empty string of the
- * accepted id shape.
- */
-function isIdCandidate(value: string): boolean {
-  return ID_PATTERN.test(value);
-}
-
 /**
  * Decodes a hash value; returns null for malformed percent-encoding.
  */
@@ -108,7 +98,9 @@ export function resolveHashTarget(hash: unknown, parts: ReadonlyArray<BuildPart>
     return null;
   }
   const id = decodeHash(hash);
-  if (id === null || !isIdCandidate(id)) {
+  // Only an exact match with a known part or layer id is accepted, so no
+  // other character check is needed and any id in the data stays linkable.
+  if (id === null || id === '') {
     return null;
   }
   for (const part of parts) {

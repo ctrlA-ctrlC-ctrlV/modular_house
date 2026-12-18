@@ -1,0 +1,88 @@
+/**
+ * LayerExplorer Styles
+ * =============================================================================
+ *
+ * PURPOSE:
+ * Page-level layout of the layer explorer: the sticky offsets handed to the
+ * panel, the list spacing and the phone-only part summary.
+ *
+ * LAYOUT (specs/014-info-page/plan.md, section "3.4 Responsive layout"):
+ * - Desktop: list padded 70px left and right, rows separated by a border.
+ * - Tablet (641-1024px): 40px side padding.
+ * - Phone (<= 640px): 20px side padding; the part summary opens the list.
+ *
+ * TOKENS:
+ * Brand tokens with canvas fallbacks
+ * (specs/014-info-page/design/canvas/tokens.css).
+ *
+ * =============================================================================
+ */
+
+/* =============================================================================
+   SECTION 1: BLOCK -- Explorer
+   ============================================================================= */
+
+/** Hands the desktop sticky offset to the panel (custom properties set inline). */
+.layer-explorer {
+  --layer-panel-sticky-top: var(--layer-explorer-sticky-desktop, 64px);
+
+  position: relative;
+  background-color: var(--brand-white, #ffffff);
+  color: var(--brand-title, #121414);
+  font-family: var(--font-sans, 'Inter', system-ui, sans-serif);
+}
+
+/* =============================================================================
+   SECTION 2: ELEMENTS -- List
+   ============================================================================= */
+
+.layer-explorer__tabpanel {
+  padding: 0 70px 48px;
+}
+
+.layer-explorer__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.layer-explorer__item {
+  border-bottom: 1px solid var(--brand-bd-color, #e5e7de);
+}
+
+/** The part summary is in the panel above 640px. */
+.layer-explorer__intro {
+  display: none;
+}
+
+.layer-explorer__intro-text {
+  margin: 0;
+  padding: 20px 0 4px;
+  font-size: 17px;
+  line-height: 27px;
+}
+
+/* =============================================================================
+   SECTION 3: RESPONSIVE
+   ============================================================================= */
+
+@media (max-width: 1024px) {
+  .layer-explorer__tabpanel {
+    padding: 0 40px 48px;
+  }
+}
+
+/** Phone: the phone sticky offset, and the part summary opens the list. */
+@media (max-width: 640px) {
+  .layer-explorer {
+    --layer-panel-sticky-top: var(--layer-explorer-sticky-phone, 56px);
+  }
+
+  .layer-explorer__tabpanel {
+    padding: 0 20px 32px;
+  }
+
+  .layer-explorer__intro {
+    display: block;
+  }
+}

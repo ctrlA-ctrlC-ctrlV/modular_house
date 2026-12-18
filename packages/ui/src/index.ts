@@ -66,9 +66,17 @@ export {
 export {
   LayerPanel,
   renderLayerIllustration,
+  getLayerIllustrationPreload,
+  type LayerIllustrationPreload,
   DEFAULT_LAYER_PANEL_LABELS,
   type LayerPanelProps,
   type LayerPanelLabels,
 } from './components/LayerPanel/LayerPanel';
+export {
+  LayerExplorer,
+  type LayerExplorerProps,
+  type LayerViewEvent,
+  type StickyTopOffset,
+} from './components/LayerExplorer/LayerExplorer';
 export * from './types';
 // Add your shared UI components here

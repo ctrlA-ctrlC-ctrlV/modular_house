@@ -28,6 +28,7 @@ import { cdp, page } from 'vitest/browser';
 // Loads the Playwright provider's typing of `cdp()` (the `send` method).
 import type {} from '@vitest/browser-playwright';
 import { render, cleanup, act } from '@testing-library/react';
+import { createRef } from 'react';
 import { LayerPanel } from './LayerPanel';
 import type { BuildLayer, BuildPart, LayerIllustration } from '../LayerExplorer/layer-explorer.types';
 
@@ -152,6 +153,13 @@ describe('LayerPanel', () => {
 
       rerenderWall(WALL_LAYERS[4]);
       expect(one(container, '.layer-panel__now').textContent).toBe('Now reading: 3. EPS insulation');
+    });
+
+    it('forwards its ref to the sticky panel element', () => {
+      const ref = createRef<HTMLDivElement>();
+      render(<LayerPanel ref={ref} part={WALL} partIndex={1} partCount={3} currentLayer={WALL_LAYERS[0]} />);
+
+      expect(ref.current?.classList.contains('layer-panel')).toBe(true);
     });
 
     it('renders the header slot inside the panel, above the drawing', () => {

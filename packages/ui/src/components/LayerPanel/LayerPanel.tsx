@@ -24,6 +24,8 @@
  *
  * ARCHITECTURE:
  * - Presentational: the explorer passes the part and the current layer.
+ * - The ref is forwarded to the sticky panel element, so the explorer can
+ *   measure the reading edge (useCurrentLayer) from the same element.
  * - "Now reading" is shown at once, and announced through a visually hidden
  *   `aria-live="polite"` region that follows it only after 500ms without
  *   change, so fast scrolling does not flood screen readers.
@@ -58,7 +60,7 @@
  * =============================================================================
  */
 
-import React, { useEffect, useRef, useState, type ReactNode } from 'react';
+import { forwardRef, useCallback, useEffect, useRef, useState, type ForwardedRef, type ReactNode } from 'react';
 import type { BuildLayer, BuildPart, LayerIllustration } from '../LayerExplorer/layer-explorer.types';
 import { formatPartLabel, getProgressSegments, getSegmentIndex } from '../LayerExplorer/layer-explorer.utils';
 import { measurePanelEdge } from '../LayerExplorer/useCurrentLayer';
@@ -145,6 +147,37 @@ const WEBP_CANDIDATE_PATTERN = /\.webp(?=\s|,|$)/g;
    SECTION 2: DEFAULT ILLUSTRATION RENDERER
    ============================================================================= */
 
+/** Image request a browser makes for a drawing rendered by the default renderer. */
+export interface LayerIllustrationPreload {
+  /** URL, for drawings without a srcSet. */
+  href?: string;
+  /** Candidate list, for drawings with a srcSet. */
+  srcSet?: string;
+  /** `sizes` that goes with `srcSet`. */
+  sizes?: string;
+  /** MIME type, so browsers that cannot decode it skip the preload. */
+  type?: string;
+}
+
+/**
+ * Describes the request the default renderer leads a modern browser to make:
+ * the AVIF candidates for a WebP srcSet, the srcSet itself for other raster
+ * formats, or the plain `src` (SVG). The explorer turns it into a
+ * `<link rel="preload" as="image">` for the next layer.
+ *
+ * @param illustration - Drawing descriptor of a layer.
+ */
+export function getLayerIllustrationPreload(illustration: LayerIllustration): LayerIllustrationPreload {
+  const { src, srcSet } = illustration;
+  if (srcSet === undefined) {
+    return { href: src };
+  }
+  if (WEBP_CANDIDATE_TEST.test(srcSet)) {
+    return { srcSet: srcSet.replace(WEBP_CANDIDATE_PATTERN, '.avif'), sizes: RASTER_SIZES, type: 'image/avif' };
+  }
+  return { srcSet, sizes: RASTER_SIZES };
+}
+
 /**
  * Default drawing renderer.
  *
@@ -179,7 +212,7 @@ export function renderLayerIllustration(illustration: LayerIllustration): ReactN
   }
   return (
     <picture>
-      <source type="image/avif" srcSet={srcSet.replace(WEBP_CANDIDATE_PATTERN, '.avif')} sizes={RASTER_SIZES} />
+      <source type="image/avif" srcSet={getLayerIllustrationPreload(illustration).srcSet} sizes={RASTER_SIZES} />
       <source type="image/webp" srcSet={srcSet} sizes={RASTER_SIZES} />
       {image}
     </picture>
@@ -205,19 +238,36 @@ interface DrawingState {
  * LayerPanel
  *
  * @param props - Configuration conforming to LayerPanelProps.
+ * @param forwardedRef - Receives the sticky panel element.
  * @returns The sticky panel followed by its zero-height sentinel.
  */
-export const LayerPanel: React.FC<LayerPanelProps> = ({
-  part,
-  partIndex,
-  partCount,
-  currentLayer,
-  renderIllustration = renderLayerIllustration,
-  header,
-  labels = DEFAULT_LAYER_PANEL_LABELS,
-  className,
-}) => {
-  const panelRef = useRef<HTMLDivElement>(null);
+const LayerPanelComponent = (
+  {
+    part,
+    partIndex,
+    partCount,
+    currentLayer,
+    renderIllustration = renderLayerIllustration,
+    header,
+    labels = DEFAULT_LAYER_PANEL_LABELS,
+    className,
+  }: LayerPanelProps,
+  forwardedRef: ForwardedRef<HTMLDivElement>,
+) => {
+  const panelRef = useRef<HTMLDivElement | null>(null);
+
+  /** Stores the panel element internally and passes it to the forwarded ref. */
+  const setPanelRef = useCallback(
+    (element: HTMLDivElement | null) => {
+      panelRef.current = element;
+      if (typeof forwardedRef === 'function') {
+        forwardedRef(element);
+      } else if (forwardedRef) {
+        forwardedRef.current = element;
+      }
+    },
+    [forwardedRef],
+  );
   const sentinelRef = useRef<HTMLDivElement>(null);
   const reducedMotion = useMediaQuery(REDUCED_MOTION_QUERY);
   const [overlaid, setOverlaid] = useState(false);
@@ -323,7 +373,7 @@ export const LayerPanel: React.FC<LayerPanelProps> = ({
 
   return (
     <>
-      <div ref={panelRef} className={rootClassName}>
+      <div ref={setPanelRef} className={rootClassName}>
         {header !== undefined && <div className="layer-panel__header">{header}</div>}
         <div className="layer-panel__body">
           <div className="layer-panel__figure">
@@ -390,3 +440,7 @@ export const LayerPanel: React.FC<LayerPanelProps> = ({
     </>
   );
 };
+
+/** The sticky layer panel; the ref receives the panel element. */
+export const LayerPanel = forwardRef<HTMLDivElement, LayerPanelProps>(LayerPanelComponent);
+LayerPanel.displayName = 'LayerPanel';

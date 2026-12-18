@@ -496,7 +496,7 @@ made" item 6). Run `pnpm --filter @modular-house/ui test` and `pnpm --filter @mo
   > note: optional `header`, `labels`, `className`; split visible and announced "Now reading"; offset written
   > on the parent element. See `T12-layer-panel/change-log.md`.
 
-- [ ] **T13. `LayerExplorer`.** Folder: `T13-layer-explorer`.
+- [x] **T13. `LayerExplorer`.** Folder: `T13-layer-explorer`.
   Sources: plan section "3.2 New components", `LayerExplorer`; section "3.4 Responsive layout";
   section "2. Assets" (last bullet, preload).
   Outcome: `LayerExplorer/LayerExplorer.tsx` composes T07, T08, T12 and hooks T09 to T11. Props:
@@ -511,6 +511,8 @@ made" item 6). Run `pnpm --filter @modular-house/ui test` and `pnpm --filter @mo
   phone layout order at 390px.
   Done when: tests pass, and stories exist for each part at 1440, 834 and 390 widths (plan section
   "6. Testing", "Storybook").
+  > note: `LayerPanel` forwards its ref and shares `getLayerIllustrationPreload`; preload is a `<link>`; jump
+  > only inside the list. See `T13-layer-explorer/change-log.md`.
 
 ### Phase 3: closing sections (plan step 5)
 

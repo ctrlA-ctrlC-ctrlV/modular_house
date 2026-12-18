@@ -330,7 +330,7 @@ routing change.
   > note: illustration `width`/`height` are set from the drawings now; option group ids are named in the
   > change log. See `T04-how-we-build-data/change-log.md`.
 
-- [ ] **T05. Quote sizes derived from the product catalogue.** Folder: `T05-quote-sizes-selector`.
+- [x] **T05. Quote sizes derived from the product catalogue.** Folder: `T05-quote-sizes-selector`.
   [step 1]
   Sources: plan section "1. Data Model" ("Sizes and prices are not duplicated"); `fixing_old_bugs/
   improvement-plan.md`, section "2. Correct the prices given to Google"; `fixing_old_bugs/
@@ -345,6 +345,8 @@ routing change.
   area and price equal the product data; the default id exists; the room size label format.
   Done when: changing a product price makes no How We Build test fail except by design (the size picker
   follows the catalogue), and no price literal appears in any How We Build file.
+  > note: `selectQuoteSizes` takes an optional product list; `QuoteSize` lives in
+  > `apps/web/src/types/how-we-build.ts`. See `T05-quote-sizes-selector/change-log.md`.
 
 - [ ] **T05A. The enquiry API accepts the House Extensions and How We Build pages.** Folder:
   `T05A-enquiry-source-pages`. [prerequisite for step 6]

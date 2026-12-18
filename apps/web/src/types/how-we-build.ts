@@ -22,6 +22,8 @@
  *   so existing rows stay valid.
  * - Copy for further page sections is added as new interfaces here, keeping
  *   all page-level copy types free of the UI package.
+ * - A new quote size field is added to QuoteSize and filled from the product
+ *   in selectQuoteSizes(); no size data is stored with the page.
  *
  * SOURCES:
  * - specs/014-info-page/implementation-script.md, section "Decisions already
@@ -83,4 +85,28 @@ export interface HowWeBuildIntroCopy {
   heading: string;
   /** Introductory paragraph explaining how to use the explorer. */
   text: string;
+}
+
+/* =============================================================================
+   SECTION 3: QUOTE SIZES
+   ============================================================================= */
+
+/**
+ * One size offered by the quote picker. Every field is derived from the
+ * product catalogue by `selectQuoteSizes()` (src/data/how-we-build-sizes.ts);
+ * sizes and prices are never typed into page data
+ * (specs/014-info-page/plan.md, section "1. Data Model", "Sizes and prices are
+ * not duplicated").
+ */
+export interface QuoteSize {
+  /** Product slug, e.g. 'studio-25'; also the id of the size button. */
+  id: string;
+  /** Product display name, e.g. 'The Studio'. */
+  name: string;
+  /** Internal floor area in square metres. */
+  areaM2: number;
+  /** Base price in euro cents including VAT, as listed in the catalogue. */
+  priceCents: number;
+  /** Whether the catalogue marks the product as in stock; false when unset. */
+  inStock: boolean;
 }

@@ -1,5 +1,104 @@
 # Review log: T13 `LayerExplorer`
 
+## 2026-12-18 - T13 (baseline: 9b41566, reviewed: 9370667; fix for the FAIL at 788883f)
+
+T13 - PASS-WITH-NITS - a layer deep link now puts the layer's heading 1px above the panel edge, so the panel, "Now reading", progress and `onLayerView` report the linked layer at 1440x900 and 390x844 (first, middle and last layers); nits 2 to 6 are addressed; the remaining nits are an untested scroll behaviour and the scroll-margin path for later in-page anchors.
+
+**Done when, line by line:**
+- [x] Tests pass - `LayerExplorer.test.tsx` `16 passed (16)` (3 more runs, `16 passed` each), `LayerPanel.test.tsx`
+  `22 passed`, stories `9 passed (9)`. The new deep-link cases (`LayerExplorer.test.tsx:231-253`) check the card
+  is current, "Now reading", heading visible below the panel and `onLayerView` for `w-frame` only, at 1440x900
+  and 390x844. With `git show 788883f:.../LayerExplorer.tsx` in place: `Tests  2 failed | 14 passed (16)`,
+  `expected 'w-render' to be 'w-frame'` (both viewports). Restored.
+- [x] Tab change resets to layer 1 and calls `onTabChange` once - `:177-195`; now scrolls to `f-three` first and
+  asserts `r-one` current after the click (finding 3 of the first review).
+- [x] `#roof` on mount, callback payloads and counts, preload, phone order - unchanged since the first review and
+  still passing.
+- [x] Stories for each part at 1440, 834 and 390 - `9 passed (9)`; stories file only changed in its header.
+
+**Re-run by the reviewer:**
+- `timeout 280 npx vitest run --project unit src/components/LayerExplorer src/components/LayerPanel` (in
+  `packages/ui`) -> `Test Files  6 passed (6)`, `Tests  80 passed (80)`.
+- `timeout 280 npx vitest run --project storybook src/components/LayerExplorer` -> `Tests  9 passed (9)`.
+- `pnpm --filter @modular-house/ui test` -> `Test Files  60 passed (60)`, `Tests  353 passed | 1 skipped (354)`
+  (matches the change log).
+- Reviewer scratch test (temporary file in `LayerExplorer/`, since deleted), sticky 64/56, 600px above, 3000px
+  below, values after 1.4s:
+  - 1440x900: `#w-render`, `#w-frame`, `#w-clad` (first), `#w-board` (last) -> heading top 572, panel bottom 573;
+    current card, "Now reading", filled segments (1/2/1/3), panel `img` src and `onLayerView` (one call, the
+    linked layer) all name the linked layer. `onReachedEnd('wall')` only for `#w-board`.
+  - 390x844: same, heading top 440, panel bottom 441.
+  - `<StrictMode>` with `#w-frame`: same result; the second effect run scrolls by 0.
+  - Page that cannot scroll far enough (no spacer below): 1440x2000 with `#w-frame` or `#w-render` (`maxScroll` 0)
+    and 390x1600 with `#w-frame` (`maxScroll` 740) -> current is `w-board` by the T11 end-of-list rule (last card
+    fully visible), `onLayerView` and `onReachedEnd` for `w-board`. 1440x900 `#w-board` with no spacer -> heading
+    stays below the edge (701 > 573) but `w-board` is current by the same rule. The old `scrollIntoView` gave the
+    same result here; carried from T11, recorded under finding 3.
+- Mutations on `LayerExplorer.tsx` / `LayerPanel.tsx`, each restored with `git checkout`:
+  - `+ 1` removed (heading exactly at the edge) -> 2 failed (`expected 'w-render' to be 'w-frame'`)
+  - `const edge = 500` instead of `measurePanelEdge` -> 2 failed
+  - edge = sticky `top` only (panel height dropped) -> 2 failed
+  - card top instead of `findLayerHeading(card)` -> 2 failed
+  - `behavior: 'smooth'` on the deep-link scroll -> all 16 pass (survives; finding 1)
+  - phone offset hard-coded to `56px` -> 1 failed (`expected '56px' to be '40px'`; first review's finding 2 closed)
+  - callback-ref branch in `LayerPanel` calls `forwardedRef(null)` -> 1 failed (first review's finding 5 closed)
+- Untracked `__screenshots__/` folders written by the failing runs were deleted; no tracked screenshot folder
+  touched. Tree clean apart from this log.
+- `pnpm --filter @modular-house/ui lint` -> exit 0, no warnings. `pnpm --filter @modular-house/ui typecheck` ->
+  `tsc --noEmit` exit 0.
+
+**Typing audit:** `any` found: none. `unknown` uses: none. On `git diff 9b41566 9370667 -- packages` the grep for
+`\bany\b|\bunknown\b|as unknown as|as const|@ts-(ignore|expect-error)|\bas [A-Za-z]|eslint-disable` and for
+non-null `!` matches only English prose in comments and test names. `findLayerHeading(card: Element): Element`
+is typed and documented. Test doubles are `vi.fn<(...) => void>()`; the callback ref is typed
+`(element: HTMLDivElement | null) => void`.
+
+**Diff audit:** `git diff --name-only 788883f 9370667` lists 6 files: `LayerExplorer.{tsx,stories.tsx,test.tsx}`,
+`useCurrentLayer.ts`, `LayerPanel.test.tsx` and `T13-layer-explorer/change-log.md`; each is named in the change
+log: yes. Dependency or lockfile changes: none. The implementation script is unchanged by the fix.
+
+**First review's findings:**
+1. Deep link leaves the previous layer current - fixed (`LayerExplorer.tsx:203-216`), with tests at both widths
+   that fail on the old file.
+2. Sticky-offset tests used the CSS fallbacks - fixed (80 / 40, `:66-67`, plus a panel `top` check in the jump
+   test `:206`).
+3. Reset tested only from layer 1 - fixed (`:180-187`).
+4. Document references without directory - fixed in `LayerExplorer.stories.tsx:7-9` and `LayerExplorer.tsx:131`;
+   no "plan section" without `specs/014-info-page/plan.md` remains in the T13 files.
+5. Callback ref untested - fixed (`LayerPanel.test.tsx:165-182`; mutation fails it).
+6. Empty suite result in the change log - recorded in the new entry and matches the reviewer's run.
+
+**Deviations judged:**
+- `findLayerHeading` exported from `useCurrentLayer.ts`: accepted. It is an internal helper shared by the hook and
+  the explorer so both measure the same element, like `measurePanelEdge` (also not in `packages/ui/src/index.ts`).
+  Keeping it out of the package index is right: no consumer outside the folder needs it and it would widen the
+  public API for no use.
+- Heading 1px under the panel edge instead of the card top at the edge (the cards' `scroll-margin-top`,
+  `LayerCard.css:57`): accepted. The hook counts a layer as reached only when its heading is strictly above the
+  edge, so this is the smallest scroll that makes the link current; the card's 32px top padding and 1px of the
+  heading's line box sit under the panel, the heading text stays visible (the test asserts the `h3` bottom below
+  the panel). `Math.ceil` keeps the heading at or above `edge - 1` with fractional scroll positions.
+- Header and comments: the header gains a factual architecture bullet, the effect comment explains why
+  `scrollIntoView` is not used; impersonal, no directive phrasing. Accepted.
+
+**Findings:**
+1. `packages/ui/src/components/LayerExplorer/LayerExplorer.tsx:215` and `LayerExplorer.test.tsx:231-253` - nit.
+   `behavior: 'instant'` on the deep-link scroll is not pinned: with `'smooth'` all 16 tests pass (the poll waits
+   for the animation). A global `scroll-behavior: smooth` would otherwise animate the page through earlier layers
+   on load. Assert the position synchronously after render (or spy on `window.scrollTo` and check
+   `behavior: 'instant'`), as the tab-change jump test does at `:208`.
+2. `packages/ui/src/components/LayerCard/LayerCard.css:57` with `LayerExplorer.tsx:203-216` - nit. Only the
+   mount-time deep link is corrected. An in-page anchor to a card after mount, and the browser's own fragment
+   scroll on a prerendered page (Chromium re-applies a fragment anchor on layout until `load` unless the user
+   scrolls), still align the card top to the edge via `scroll-margin-top`, which leaves the previous layer
+   current. Not reproduced here (the test runner sets the hash with `replaceState`); check on the real page in
+   phase 6, and consider `scroll-margin-top: calc(var(--layer-explorer-scroll-offset) - <card padding> - 1px)`
+   so both paths agree.
+3. `packages/ui/src/components/LayerExplorer/useCurrentLayer.ts:216-229` (carried from T11) - nit, for the owner.
+   When the page cannot scroll the linked layer to the edge, the end-of-list rule makes the last layer current
+   and reports it to `onLayerView` / `onReachedEnd` (scratch results above). On the info page closing sections
+   follow the explorer, so this needs a viewport taller than the remaining page; record it in phase 6 checks.
+
 ## 2026-12-18 - T13 (baseline: 9b41566, reviewed: 8c034f7)
 
 T13 - FAIL - composition, tab change, analytics callbacks, preload, sticky offsets, phone order and stories are sound and well tested, but a deep link to a layer (`#<layer id>`) scrolls its card to the reading edge and leaves the previous layer current, so the panel, "Now reading" and `onLayerView` report the wrong layer.

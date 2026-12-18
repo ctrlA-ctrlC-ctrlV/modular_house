@@ -21,29 +21,34 @@ over below as T01, T20 and T22.
 
 Never guess a blank value. A blank input blocks only the tasks listed beside it.
 
-- **Canvas copy export** (`content.js` from the design canvas "How we build — page redesign"), saved
-  in the repo or a local path (blocks T04, T05 wording, T14 wording): `____`
-- **Exported layer drawings** from the canvas uploads: folder path, or "not yet" (blocks T06):
-  `____`
-- **Hero photograph**: path, or "use the stand-in" (plan section 2, "Assets") (blocks T16 image only):
-  `____`
-- **Quote link parameter**: keep `/contact?product=garden-room-<m²>`, or use a new `size` parameter
-  (plan section 8, "Open Before Launch", fourth bullet) (blocks T15, T18): `____`
-  (suggested: keep `product`, since `apps/web/src/routes/Contact.tsx` already maps it)
+- **Canvas copy export** (blocks T03, T04, T14 and T15 wording):
+  `specs/014-info-page/design/canvas/content.js`, with the rest of the page copy in
+  `specs/014-info-page/design/canvas/PicPageD.dc.html`. Read `specs/014-info-page/design/README.md`
+  first: it maps every canvas field to the data model.
+- **Exported layer drawings** (blocks T06): `specs/014-info-page/design/drawings/` (foundation WebP
+  final; wall and roof SVG drafts). See the README, section "Asset notes for T06 and T16".
+- **Hero photograph** (blocks T16 image only): `specs/014-info-page/design/hero/info_page_hero.jpeg`
+  (2972x1280, supplied by the owner on 2026-12-18).
+- **How "Get a Free Quote" works** (settles plan section 8, "Open Before Launch", fourth bullet):
+  open the quick enquiry form that `/garden-rooms` and `/house-extensions` use today
+  (`EnquiryFormModal`), not a link to `/contact`. Decided by the owner on 2026-12-18. See "Decisions
+  already made" item 7.
 
 ## Sources of truth, in order
 
 1. This file: the owner inputs, the worklist and the rules.
 2. `specs/014-info-page/plan.md`: scope, design and behaviour. Section names are quoted in each task.
-3. `specs/014-info-page/fixing_old_bugs/codebase-questions.md`: where things live, especially
+3. `specs/014-info-page/design/README.md` and the files it lists: copy, order, markers, display rules
+   and assets, taken from the design canvas.
+4. `specs/014-info-page/fixing_old_bugs/codebase-questions.md`: where things live, especially
    "Q7. Where do prices and floor plans come from?", "Q13. What does adding a public page involve?" and
    "Q14. Which components could an info page reuse?". Line numbers may have moved.
-4. `specs/014-info-page/fixing_old_bugs/improvement-plan.md`: sections "2. Correct the prices given to
+5. `specs/014-info-page/fixing_old_bugs/improvement-plan.md`: sections "2. Correct the prices given to
    Google" and "4. Build the info page", for the decisions this page inherits.
-5. `.docs/COMMIT_CONVENTION.md`: commit types, as narrowed by the commit rule below.
+6. `.docs/COMMIT_CONVENTION.md`: commit types, as narrowed by the commit rule below.
 
-If two sources conflict, or the code no longer matches the plan, stop and ask. Two conflicts are already
-resolved in this script and must not be re-opened; see "Decisions already made" below.
+If two sources conflict, or the code no longer matches the plan, stop and ask. The conflicts already found
+are settled in "Decisions already made" below and must not be re-opened.
 
 ## Decisions already made
 
@@ -73,9 +78,30 @@ These settle points where `plan.md` and the current code disagree. Each task tha
 6. **UI tests run in a real browser.** `packages/ui/vite.config.ts` runs `src/**/*.test.{ts,tsx}` in
    Vitest browser mode (Playwright, Chromium). `apps/web` tests run in jsdom with the mocks in
    `apps/web/src/test/setup.ts` (which already stubs `IntersectionObserver` and `matchMedia`).
-7. **Contact slugs are derived once.** `routes-metadata.ts` builds `garden-room-${areaM2}` for the
-   offer links. The size picker uses the same derivation, moved into one shared helper, rather than a
-   second copy.
+7. **The quote button opens the quick enquiry form.** "Get a Free Quote" opens `EnquiryFormModal`
+   (`packages/ui/src/components/EnquiryFormModal/`) with the picked size already in "Preferred Room
+   Size". The page submits it the way `apps/web/src/routes/GardenRoom.tsx` does
+   (`handleEnquirySubmit`): `apiClient.submitEnquiry` with `preferredProduct: 'Garden Room'`, the room
+   size in `message` ("Preferred room size: ..."), and `sourcePage: 'how-we-build'`. This replaces the
+   `/contact?product=...` link in plan section "3.2 New components", `SizeQuotePicker`, so no contact
+   slug is needed. Two consequences:
+   - The API accepts only `contact`, `landing`, `garden-room`, `configurator` and `bespoke` as
+     `sourcePage` (`SOURCE_PAGE_OPTIONS` in `apps/api/src/types/submission.ts`). `how-we-build` must be
+     added (T05A). The same list rejected `house-extensions`, which
+     `apps/web/src/routes/HouseExtension.tsx` sends (confirmed on 2026-12-18 by running the schema:
+     "Invalid enum value"). That was fixed separately on branch `fix/house-extension-enquiries`
+     (commit `d5d6700`); T05A builds on it.
+   - `EnquiryFormModal` has no way to pre-fill a field. It gains one optional prop (T05B).
+8. **Canvas keys are mapped, not copied.** The canvas names its parts `floor`, `walls` and `roof`; the
+   page uses `foundation`, `wall` and `roof` (plan section "1. Data Model"). Layer ids keep the canvas
+   form `<canvas part>-<id>` (`floor-block`, `walls-frame`, `roof-epdm`), as PicSpec section 03 "Deep
+   links" names them. The full field map is in `specs/014-info-page/design/README.md`, section "Mapping
+   `content.js` to the data model".
+9. **Progress fills up to the current position.** The canvas fills every segment from 1 to the current
+   position, not only the current one (`design/README.md`, section "Display rules from the canvas").
+10. **Wall and roof drawings stay SVG.** They are vector drafts of about 10 to 15KB. Plan section "2.
+    Assets" asks for AVIF and WebP, but `LayerIllustration` accepts any `src` (plan, "Design
+    Principles", item 1), so they are served as SVG. Only the foundation WebPs are recompressed.
 
 ## Start of session
 
@@ -262,57 +288,105 @@ routing change.
   Outcome: `apps/web/src/types/how-we-build.ts` exports `BuilderChecklistRow`
   (`id`, `question`, `ourAnswer`, `whyItMatters`) and the page copy types (`HowWeBuildHeroCopy`,
   `HowWeBuildIntroCopy`), with no imports from `@modular-house/ui`.
-  `apps/web/src/data/how-we-build-checklist.ts` exports `BUILDER_CHECKLIST` (9 rows, copy from the
-  canvas export). Both files are added to `apps/web/tsconfig.node.json` "include", with its header
-  comment updated.
+  `apps/web/src/data/how-we-build-checklist.ts` exports `BUILDER_CHECKLIST` (9 rows, copied word for
+  word from the `checklist` array in `specs/014-info-page/design/canvas/content.js`; each row is
+  `[question, ourAnswer, whyItMatters]`, and the `id` is a slug written for this file, e.g.
+  `frame-material`). The checklist heading, intro, button and column labels are page copy for T17
+  (`design/README.md`, section "Page copy outside `content.js`", "Checklist"). Both files are added to
+  `apps/web/tsconfig.node.json` "include", with its header comment updated.
   Tests first: `apps/web/src/data/__tests__/how-we-build-checklist.test.ts`: 9 rows, unique ids, no
   empty field, no field that still contains placeholder text such as "TODO" or "Lorem".
   Done when: `pnpm --filter @modular-house/web typecheck` (which runs both tsconfigs) passes.
 
 - [ ] **T04. Page data and data-integrity tests.** Folder: `T04-how-we-build-data`. [step 1]
   Needs: canvas copy export.
-  Sources: plan section "1. Data Model" ("Data rules" and "Other data in the same file").
+  Sources: plan section "1. Data Model" ("Data rules" and "Other data in the same file");
+  `specs/014-info-page/design/README.md`, sections "Mapping `content.js` to the data model" (part ids,
+  layer fields, order and markers) and "Page copy outside `content.js`" (hero, stats, intro);
+  `design/canvas/content.js` for the layer text; this file, "Decisions already made" item 8.
   Outcome: `apps/web/src/data/how-we-build-data.ts` exports `HOW_WE_BUILD_PARTS:
-  ReadonlyArray<BuildPart>` (Foundation 8 layers top to ground, Wall 9 positions outside to inside with
-  A/B at 1, 2 and 9, Roof 7 top to ceiling), `HOW_WE_BUILD_HERO`, `HOW_WE_BUILD_STATS` (190mm, 350mm,
-  100mm, 60 yr, typed as the UI package's `StatItem`) and `HOW_WE_BUILD_INTRO`. Illustration paths point
-  to `/resource/how-we-build/{part}/{layer-id}.webp`; the files arrive in T06.
-  Tests first: `apps/web/src/data/__tests__/how-we-build-data.test.ts`: layer counts per part; part
-  ids are `foundation`, `wall`, `roof` in that order; markers unique within a part; both members of an
-  option group share the numeric marker; every layer has exactly one of `thicknessMm` or `tag`; layer
-  ids unique across the page (they are DOM ids); four stats with the plan's values; progress segments
-  per part equal the distinct numeric markers (using T02's helper).
+  ReadonlyArray<BuildPart>` (Foundation 8 layers, markers 1 to 8; Wall 12 layers in 9 positions, with
+  1A/1B, 2A/2B and 9A/9B option groups and the chips given in the README; Roof 7 layers, markers 1 to
+  7), `HOW_WE_BUILD_HERO`, `HOW_WE_BUILD_STATS` (values and labels from the README, typed as the UI
+  package's `StatItem`) and `HOW_WE_BUILD_INTRO`. Text is copied word for word, including typographic
+  apostrophes and dashes. Each part also carries its summary sentence (`tabs.<key>.sum`; the wall uses
+  the README's 212mm sentence). Illustration paths point to
+  `/resource/how-we-build/{part id}/{layer id}.{webp | svg}` (WebP for foundation, SVG for wall and
+  roof, `-ab` drawings for A/B layers); the files arrive in T06. Alt text follows the README rule.
+  Tests first: `apps/web/src/data/__tests__/how-we-build-data.test.ts`: layer counts per part (8, 12,
+  7) and positions per part (8, 9, 7); part ids are `foundation`, `wall`, `roof` in that order; marker
+  order matches the README exactly; markers unique within a part; both members of an option group share
+  the numeric marker; every layer has exactly one of `thicknessMm` or `tag`; layer ids unique across the
+  page (they are DOM ids) and equal to the canvas `highlight` keys; four stats with the README's values;
+  progress segments per part equal the positions (using T02's helper); a spot check of three layers'
+  text against `content.js` (read the file in the test with `fs`, not by importing it).
   Done when: all of the above pass. Illustration existence is not tested yet (T06).
 
 - [ ] **T05. Quote sizes derived from the product catalogue.** Folder: `T05-quote-sizes-selector`.
   [step 1]
-  Needs: quote link parameter.
   Sources: plan section "1. Data Model" ("Sizes and prices are not duplicated"); `fixing_old_bugs/
   improvement-plan.md`, section "2. Correct the prices given to Google"; `fixing_old_bugs/
   codebase-questions.md`, "Q7. Where do prices and floor plans come from?"; this file, "Decisions
   already made" item 7.
-  Outcome: a React-free helper `toContactProductSlug(product)` (returns `garden-room-<areaM2>`) is
-  shared by `routes-metadata.ts` (`GARDEN_ROOM_OFFERS`) and a new `selectQuoteSizes()` that returns
-  `ReadonlyArray<QuoteSize>` (`id`, `name`, `areaM2`, `priceCents`, `contactSlug`, `inStock`) from
-  `CONFIGURATOR_PRODUCTS`. `PRODUCT_SLUG_MAP` moves out of `apps/web/src/routes/Contact.tsx` into a
-  React-free module so tests and the selector can read it; `Contact.tsx` imports it unchanged.
+  Outcome: `selectQuoteSizes()` in `apps/web/src/data/how-we-build-sizes.ts` returns
+  `ReadonlyArray<QuoteSize>` (`id` = product slug, `name`, `areaM2`, `priceCents`, `inStock`) from
+  `CONFIGURATOR_PRODUCTS`, in catalogue order, plus `formatRoomSizeLabel(size)` returning the text put
+  into the form's "Preferred Room Size" field, e.g. "The Studio (25m²)". The default size is
+  `studio-25` (`design/README.md`, "Page copy outside `content.js`", Quote).
   Tests first: `apps/web/src/data/__tests__/how-we-build-sizes.test.ts`: one size per product; name,
-  area and price equal the product data; every `contactSlug` is a key of `PRODUCT_SLUG_MAP`. The
-  existing `apps/web/src/test/routes/garden-room-offers.test.tsx` must still pass.
+  area and price equal the product data; the default id exists; the room size label format.
   Done when: changing a product price makes no How We Build test fail except by design (the size picker
   follows the catalogue), and no price literal appears in any How We Build file.
 
+- [ ] **T05A. The enquiry API accepts the House Extensions and How We Build pages.** Folder:
+  `T05A-enquiry-source-pages`. [prerequisite for step 6]
+  Sources: this file, "Decisions already made" item 7; `apps/api/src/types/submission.ts`
+  (`SOURCE_PAGE_OPTIONS`); `apps/web/src/routes/HouseExtension.tsx` (`handleEnquirySubmit`).
+  Already done for `house-extensions`: commit `d5d6700` on branch `fix/house-extension-enquiries`
+  ("fix(api): accept enquiries from the house extensions quick form", made from `main` on 2026-12-18).
+  It adds the value to `SOURCE_PAGE_OPTIONS` and two tests in
+  `apps/api/tests/contract/submissions.enquiry.spec.ts` (the value is accepted; an unknown value still
+  returns 400). If `git log --oneline --grep "house extensions quick form"` finds nothing on this branch,
+  cherry-pick `d5d6700` first and record it in the change log.
+  Outcome: `SOURCE_PAGE_OPTIONS` also includes `how-we-build`. No other code enumerates the list
+  (checked on 2026-12-18: only `bespoke` and `configurator` are compared by value, in
+  `apps/api/src/services/submissions.ts`), and the database column is `VarChar(50)`, so no migration is
+  needed.
+  Tests first: next to the `house-extensions` test in `submissions.enquiry.spec.ts`, the same test with
+  `sourcePage: 'how-we-build'` and `preferredProduct: 'Garden Room'`; it must fail with 400 before the
+  change.
+  Done when: the test passes with the API suite run as in "Checks before finishing a phase".
+
+- [ ] **T05B. `EnquiryFormModal` can open with a room size filled in.** Folder:
+  `T05B-enquiry-modal-initial-values`. [prerequisite for step 6]
+  Sources: this file, "Decisions already made" item 7; `packages/ui/src/components/EnquiryFormModal/
+  EnquiryFormModal.tsx` (`EnquiryFormModalProps`, `INITIAL_FORM_DATA`).
+  Outcome: one optional prop, `initialValues?: Partial<Pick<EnquiryFormData, 'roomSize'>>`, applied
+  each time the modal opens. Without it, behaviour is unchanged for `/garden-rooms` and
+  `/house-extensions`. The field stays editable. The component gains its first `.test.tsx`.
+  Tests first: without `initialValues` the field is empty on open; with it the field shows the value;
+  closing and reopening with a different value shows the new value; the submitted payload carries the
+  value the visitor leaves in the field.
+  Done when: tests pass, and the change log confirms `GardenRoom.tsx` and `HouseExtension.tsx` needed no
+  change.
+
 - [ ] **T06. Layer drawings exported and checked.** Folder: `T06-layer-drawings`. [step 2]
   Needs: exported layer drawings.
-  Sources: plan section "2. Assets".
-  Outcome: drawings in `apps/web/public/resource/how-we-build/{part}/{layer-id}.{avif,webp}`, 1x and 2x
-  for the reserved box widths, each under 150KB, produced with `pnpm --filter @modular-house/web
-  optimise:images` (`apps/web/scripts/optimise-images.ts`) or an extension of it. `srcSet` added to
-  each `LayerIllustration` in the data file.
+  Sources: plan section "2. Assets"; `specs/014-info-page/design/README.md`, sections "Folder contents"
+  and "Asset notes for T06 and T16"; this file, "Decisions already made" item 10.
+  Outcome: the 8 foundation drawings from `specs/014-info-page/design/drawings/foundation/` (about
+  200KB each, 1920x1080) become AVIF and WebP at 1x and 2x for the reserved box widths, each under
+  150KB, in `apps/web/public/resource/how-we-build/foundation/`, produced with `pnpm --filter
+  @modular-house/web optimise:images` (`apps/web/scripts/optimise-images.ts`) or an extension of it.
+  The wall SVGs (12, plus the 6 `-ab` versions) and roof SVGs (7) are copied unchanged to
+  `.../how-we-build/wall/` and `.../how-we-build/roof/`, keeping their file names. `srcSet` is added
+  to the foundation `LayerIllustration` entries; `width` and `height` of SVG entries come from each
+  SVG's `viewBox`.
   Tests first: extend `how-we-build-data.test.ts`: every illustration `src` and every `srcSet` entry
-  exists under `apps/web/public`; every file is under 150KB; `width` and `height` match the file.
-  Done when: the tests pass, and the change log lists each source file used. If the Wall or Roof
-  drawings are drafts (plan section 8, second bullet), record that under "Open for the owner".
+  exists under `apps/web/public`; every file is under 150KB; `width` and `height` match the file
+  (image header for WebP, `viewBox` for SVG); every A/B layer points to an `-ab` drawing.
+  Done when: the tests pass, and the change log lists each source file used. Record under "Open for the
+  owner" that the wall and roof drawings are drafts (plan section 8, second bullet).
 
 ### Phase 2: explorer components and hooks (plan steps 3 and 4)
 
@@ -384,14 +458,17 @@ made" item 6). Run `pnpm --filter @modular-house/ui test` and `pnpm --filter @mo
   column).
   Outcome: `LayerPanel/LayerPanel.tsx`. Props: `part: BuildPart`, `partIndex`, `partCount`,
   `currentLayer: BuildLayer`, `renderIllustration?: (illustration: LayerIllustration) => ReactNode`
-  (default renders `<picture>` with AVIF and WebP sources and reserved `width`/`height`). Shows title,
-  lead, layer count, `formatPartLabel`, "Now reading: <marker>. <name>" in an `aria-live="polite"`
-  region updated only after 500ms without change, and a segmented progress bar (T02 helpers). 200ms
+  (default renders `<picture>` with AVIF and WebP sources when `srcSet` is present, otherwise a plain
+  `<img>` for SVG, always with reserved `width`/`height`). Shows title, lead and part summary, layer
+  count, `formatPartLabel`, "Now reading: <marker>. <name>" in an `aria-live="polite"` region updated
+  only after 500ms without change, and a segmented progress bar (T02 helpers) filled from position 1
+  to the current position ("Decisions already made" item 9). 200ms
   cross-fade between drawings, none under `prefers-reduced-motion`. A sentinel and observer add the
   `layer-panel--overlaid` modifier (shadow-overlay token, 300ms fade) once the list scrolls beneath.
   The panel writes its measured height to `--layer-explorer-scroll-offset` for T08.
   Tests first: live region text changes only after 500ms and only once for rapid changes; progress
-  shows the right filled segment for '1A' and '1B'; reduced-motion class under an emulated media query;
+  fills segment 1 for both '1A' and '1B', and segments 1 to 5 for marker '5'; reduced-motion class under
+  an emulated media query; the SVG path renders an `<img>` and the WebP path a `<picture>`;
   custom `renderIllustration` replaces the default; reserved box keeps its size while the image loads.
   Done when: tests pass.
 
@@ -428,46 +505,66 @@ made" item 6). Run `pnpm --filter @modular-house/ui test` and `pnpm --filter @mo
   Done when: tests pass; a story uses generic rows (the component is not named after this page).
 
 - [ ] **T15. `SizeQuotePicker`.** Folder: `T15-size-quote-picker`.
-  Needs: quote link parameter.
-  Sources: plan section "3.2 New components", `SizeQuotePicker`.
-  Outcome: `SizeQuotePicker/SizeQuotePicker.tsx`. Props: `heading`, `copy`, `phone: { display: string;
-  href: string }`, `sizes: ReadonlyArray<QuoteSizeOption>`, `defaultSizeId`, `formatPrice: (cents:
-  number) => string`, `buildQuoteHref: (size: QuoteSizeOption) => string`, `onSizePick?`,
-  `onQuoteClick?`, `renderLink: LinkRenderer`. A `role="group"` of buttons with `aria-pressed`, a live
-  summary ("The Studio, 25m², from €43,450."), and a "Get a Free Quote" link built by `buildQuoteHref`
-  (the page supplies `/contact?product=<contactSlug>`, plus `&interest=true` when not in stock, matching
-  `GARDEN_ROOM_OFFERS` in `routes-metadata.ts`).
-  Tests first: exactly one button pressed; picking updates summary and link; callbacks receive the size
-  id; unknown `defaultSizeId` falls back to the first size; `renderLink` is used for the link.
+  Sources: plan section "3.2 New components", `SizeQuotePicker`; this file, "Decisions already made"
+  item 7; `design/README.md`, "Page copy outside `content.js`", Quote.
+  Outcome: `SizeQuotePicker/SizeQuotePicker.tsx`. Props: `kicker`, `heading`, `copy`, `phone: {
+  display: string; href: string }`, `groupLabel`, `sizes: ReadonlyArray<QuoteSizeOption>`,
+  `defaultSizeId`, `formatPrice: (cents: number) => string`, `ctaLabel`, `onSizePick?: (sizeId:
+  string) => void`, `onQuoteRequest: (sizeId: string) => void`. A `role="group"` of buttons with
+  `aria-pressed`, a live summary ("The Studio, 25m², from €43,450."), and a "Get a Free Quote"
+  `<button type="button">` (not a link) that calls `onQuoteRequest` with the picked size. The component
+  knows nothing about the enquiry form; the page opens it (T17).
+  Tests first: exactly one button pressed; picking updates the summary and calls `onSizePick`; the
+  quote button calls `onQuoteRequest` once with the picked id; unknown `defaultSizeId` falls back to
+  the first size; the phone link has a `tel:` href.
   Done when: tests pass. The price shown comes from props only; no price literal in the component.
 
 ### Phase 4: page, routing and links (plan step 6)
 
-- [ ] **T16. Hero choice.** Folder: `T16-hero-choice`.
-  Needs: hero photograph (or "use the stand-in").
-  Sources: plan section "3.1 Reused", Hero row; `fixing_old_bugs/codebase-questions.md`, "Q14. Which
-  components could an info page reuse?".
-  Outcome: a recorded decision between `HeroBoldBottomText` (has `titleLine2` in the accent colour, no
-  kicker) and `HeroWithSideText` (has `subtitle` and a `ReactNode` `title`) for kicker "How we build",
-  accent "layer by layer", CTA "See What's Inside" to `#explore`, overlay, 620px. If neither fits, add
-  one optional prop with a default that leaves current output unchanged.
-  Tests first (only if a prop is added): a snapshot or DOM assertion that an existing caller renders the
-  same markup without the new prop, and a test of the new prop.
-  Done when: the change log names the chosen component and why; existing hero tests pass.
+- [ ] **T16. Hero choice and hero image.** Folder: `T16-hero-choice`.
+  Needs: hero photograph.
+  Sources: plan section "3.1 Reused", Hero row; plan section "2. Assets", hero bullet;
+  `specs/014-info-page/design/README.md`, sections "Page copy outside `content.js`" (Hero) and "Asset
+  notes for T06 and T16"; `fixing_old_bugs/codebase-questions.md`, "Q14. Which components could an info
+  page reuse?".
+  Outcome: (a) a recorded decision between `HeroBoldBottomText` (has `titleLine2` in the accent colour,
+  no kicker) and `HeroWithSideText` (has `subtitle` and a `ReactNode` `title`) for kicker "How we
+  build", title "What’s inside every Modular House," with accent "layer by layer", the lead sentence,
+  CTA "See What’s Inside" to `#explore`, overlay, 620px. If neither fits, add one optional prop with a
+  default that leaves current output unchanged. (b) `specs/014-info-page/design/hero/
+  info_page_hero.jpeg` (2972x1280) cropped to 2:1 from the left edge (2560x1280, keeping the frame and
+  workers on the right half) and exported as AVIF, WebP and JPEG fallback under 300KB each to
+  `apps/web/public/resource/how-we-build/hero/`, with a smaller width for phones. The source is below
+  the spec's 2880x1440, so record under "Open for the owner" that the desktop image is about 1.8x, not
+  2x.
+  Tests first: if a prop is added, a DOM assertion that an existing caller renders the same markup
+  without it, and a test of the new prop. For the image, a data test that each hero file exists, is
+  under 300KB and is 2:1.
+  Done when: the change log names the chosen component and why; existing hero tests pass; the image
+  tests pass.
 
 - [ ] **T17. `HowWeBuild` route and registration.** Folder: `T17-how-we-build-route`.
   Sources: plan section "4. Page and Routing" (first two bullets); `fixing_old_bugs/
   codebase-questions.md`, "Q13. What does adding a public page involve?"; pattern:
-  `apps/web/src/test/routes/cookie-policy.test.tsx`.
+  `apps/web/src/test/routes/cookie-policy.test.tsx`; section copy (checklist and quote headings,
+  kickers, intros, labels) from `specs/014-info-page/design/README.md`, section "Page copy outside
+  `content.js`", added to the T04 data file.
   Outcome: `apps/web/src/routes/HowWeBuild.tsx` composes Header (transparent over the hero), hero,
   `StatsBar` (dark tone; if `StatsBarBackground` has no dark value, add `'dark'` as a new union member
   with its own CSS, leaving existing values unchanged), explorer intro, `LayerExplorer` with
   `id="explore"`, `BuilderChecklist`, `SizeQuotePicker`, footer, in plan order ("Summary", page order).
   Data comes only from T03 to T05. `'/how-we-build': HowWeBuild` is added to `componentMap`. No SEO tags
   in the component.
+  The page also renders `EnquiryFormModal` ("Decisions already made" item 7). `onQuoteRequest` stores
+  the picked size and opens the modal with `initialValues={{ roomSize: formatRoomSizeLabel(size) }}`
+  (T05, T05B). `handleEnquirySubmit` follows `GardenRoom.tsx`: `preferredProduct: 'Garden Room'`,
+  `message: "Preferred room size: <roomSize>"`, `sourcePage: 'how-we-build'` (accepted after T05A).
   Tests first: `apps/web/src/test/routes/how-we-build.test.tsx`: renders at `/how-we-build` with one
-  `h1`; sections appear in plan order; the explorer has three tabs; T01's guard still passes (it checks
-  metadata against the map, so mapping the route before T18 adds metadata is safe).
+  `h1`; sections appear in plan order; the explorer has three tabs; picking The Compact and pressing
+  "Get a Free Quote" opens the dialog with "The Compact (15m²)" in "Preferred Room Size"; submitting
+  calls a mocked `apiClient.submitEnquiry` once with `sourcePage: 'how-we-build'` and that size in
+  `message`; no link to `/contact?product=` is rendered. T01's guard still passes (it checks metadata
+  against the map, so mapping the route before T18 adds metadata is safe).
   Done when: tests pass.
 
 - [ ] **T18. Metadata and structured data.** Folder: `T18-how-we-build-metadata`.
@@ -553,8 +650,11 @@ made" item 6). Run `pnpm --filter @modular-house/ui test` and `pnpm --filter @mo
 - Do only what the worklist says. Not included: the three "Archive" canvas pages (plan header), a fourth
   part, interactive drawings, and anything from `fixing_old_bugs/improvement-plan.md` outside sections 2
   and 4.
-- Do not change prices, warranty terms or legal wording. Copy comes from the canvas export only; it is
-  marked draft (plan section 8, first bullet), so record every figure used in the change log.
+- Do not change prices, warranty terms or legal wording. Copy comes from `specs/014-info-page/design/`
+  only; it is marked draft (plan section 8, first bullet), so record every figure used in the change
+  log.
+- `specs/014-info-page/design/` is reference material. App and package code never imports from it;
+  tests may read it with `fs` to compare text. Assets are copied out of it into `apps/web/public/`.
 - Do not add dependencies or database migrations without asking.
 - Never deploy, run `docker-compose.prod.yml`, or send real emails.
 - Reused components are changed only by adding an optional prop or union member with a default that
@@ -573,6 +673,14 @@ pnpm --filter @modular-house/ui test
 pnpm --filter @modular-house/web test:run
 pnpm lint
 pnpm typecheck
+```
+
+In Phase 1 (T05A changes `apps/api`), also run the API suite. It needs the local database on port
+5434; if that is unreachable, start Docker Desktop and wait for the `modular-house-postgres` container
+to be healthy. CI also needs `db:seed`, which the local database may already have.
+
+```
+pnpm --filter @modular-house/api test:run -- --no-file-parallelism
 ```
 
 From Phase 4 onwards, also run:

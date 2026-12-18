@@ -1,5 +1,66 @@
 # Review log: T23 Responsive and accessibility pass
 
+## 2026-12-18 - T23 follow-up (baseline: f17baa4, reviewed: 8443e81)
+
+T23 follow-up - PASS-WITH-NITS - the explorer now jumps the page's scroll container and the page sticks the panel at 0, per the owner decision; both new behaviours are tested and fail on revert; nits on one untested listener and one header line
+
+**Done when, line by line:**
+- [x] Tab changes and layer deep links move the element that scrolls the page - `LayerExplorer.tsx` L220 and L241
+  call `scrollContainerBy(findScrollContainer(...), delta)`. Re-run: `npx vitest run --project unit
+  src/components/LayerExplorer` (in `packages/ui`) -> `Tests 70 passed (70)`. With `LayerExplorer.tsx` and
+  `useCurrentLayer.ts` restored from f17baa4: `Tests 2 failed | 68 passed (70)`, failing
+  `moves the container, not the window, ...` (`expected -400 to be 80`) and `scrolls a layer deep link into the
+  reading position inside the container` (`expected 0 to be greater than 0`), the same lines as the change log's
+  Red. The third new case (`follows a jump of the container to the end of the list`) passes on revert, as the
+  change log states.
+- [x] Pages that scroll the window behave as before - `scrollContainerBy(null, d)` calls
+  `window.scrollTo({ top: window.scrollY + d, behavior: 'instant' })`, the same call as before; the existing
+  window-scrolling cases in `LayerExplorer.test.tsx` and `useCurrentLayer.test.tsx` pass unchanged, and
+  `scroll-container.test.ts` asserts the window call and the `null` results (normal flow, no element, content that
+  fits, `overflow: hidden`). The deep link now rounds only the delta (`scrollY + ceil(d)` instead of
+  `ceil(scrollY + d)`), a sub-pixel difference with no visible effect.
+- [x] How We Build passes a sticky offset of 0 (owner decision of 2026-12-18, departing from the 64/56 of plan
+  section "3.2 New components") - `apps/web/src/routes/HowWeBuild.tsx` L99, `{ desktop: 0, phone: 0 }`, with a
+  comment that names the decision, the plan section and the change log. Re-run: `npx vitest run
+  src/test/routes/how-we-build.test.tsx` (in `apps/web`) -> `Tests 20 passed (20)`; with the constant restored from
+  f17baa4: `1 failed | 19 passed`, `expected '64px' to be '0px'`. Recorded under "Deviations" in the change log and
+  in the T23 note of `implementation-script.md`. The `stickyTopOffset` prop and its defaults are unchanged
+  (Open-Closed: the page passes a value, the component is not edited for it).
+- [x] SSR safety - `findScrollContainer` touches `document` and `getComputedStyle` only inside `useEffect` bodies
+  (`LayerExplorer.tsx` deep-link effect, `useCurrentLayer.ts` effect) and the tab-select callback; nothing runs
+  during render.
+- [x] Listener cleanup - `useCurrentLayer.ts` L266-273: the container listener is added with the same
+  `scheduleMeasure` reference and removed in the effect cleanup next to the window listeners; the container is
+  held in the effect closure, so the element that was subscribed is the one unsubscribed.
+
+**Re-run by the reviewer:** `npx vitest run --project unit src/components/LayerExplorer` -> `6 files, 70 passed`;
+`npx vitest run --project unit src/test/how-we-build-responsive.test.tsx` -> `56 passed (56)`;
+`npx vitest run src/test/routes/how-we-build.test.tsx` (apps/web) -> `20 passed (20)`; `pnpm lint` -> exit 0;
+`pnpm typecheck` -> exit 0. The `__screenshots__` folder written by the revert run was deleted and every file
+restored.
+
+**Typing audit:** `any` found: none (two hits, both prose: "any scrolling" in a `useCurrentLayer.ts` comment and
+"any canvas mismatch" in `implementation-script.md`). No `as` casts, `@ts-` directives or non-null `!` added.
+`unknown` uses: none.
+
+**Diff audit:** `git diff --name-only f17baa4 8443e81` lists 10 files; the 8 code and test files are named in the
+change log's Green list; `change-log.md` and the T23 note in `implementation-script.md` are the task's own records.
+Dependency or lockfile changes: none.
+
+**Findings:**
+1. `packages/ui/src/components/LayerExplorer/useCurrentLayer.ts` L266, nit: the container scroll listener has no
+   test that fails without it (the new end-of-list case passes on revert because the IntersectionObserver already
+   reports that jump), and the container is resolved once per `key` with the "content overflows" condition, so a
+   page whose container does not yet overflow when the effect runs (content still loading) gets no listener until
+   the ids change. The IntersectionObserver still covers heading crossings, so only the last-card check is
+   affected. Fix asked: either resolve the listener target without the overflow condition (any `auto`/`scroll`
+   ancestor), or record the limitation in the hook header's "LIMITATIONS".
+2. `packages/ui/src/components/LayerExplorer/scroll-container.ts` L14-15, nit: the "RESOLUTION RULE" header names
+   `overflow-y` `auto` or `scroll`, but `SCROLLING_OVERFLOW` (L29) also accepts `overlay`; name all three in the
+   header. Related note for the header: an ancestor with only `overflow-x: hidden` computes `overflow-y: auto`, so
+   it qualifies if it is height-constrained and overflowing; the nearest such box wins over the page scroller,
+   which is the intended behaviour for nested scrollers but worth one line.
+
 ## 2026-12-18 - T23 (baseline: 4ce1701, reviewed: 64a6966)
 
 T23 - PASS-WITH-NITS - computed-style tests and the story a11y gate pass and fail on revert; deviations are recorded; the two scroll issues were rightly left for the owner

@@ -36,8 +36,9 @@
  *   any scrolling.
  * - Scroll events are taken from the window and, when the page scrolls
  *   inside a container (findScrollContainer, resolved from the panel when
- *   the ids change), from that container too: element scroll events do not
- *   reach the window.
+ *   the ids change; an overflowing ancestor first, else the nearest one
+ *   styled to scroll), from that container too: element scroll events do
+ *   not reach the window.
  * - The state stores the ids it belongs to, so a new list reads as layer 1
  *   from its first render, before the first measurement.
  * - The observer, the listeners and a pending frame are removed on unmount
@@ -262,8 +263,14 @@ export function useCurrentLayer({
     };
     window.addEventListener('scroll', scheduleMeasure, { passive: true });
     window.addEventListener('resize', scheduleMeasure, { passive: true });
-    /* The page scroll container, when the page does not scroll the window. */
-    const scrollContainer = findScrollContainer(panelRef.current);
+    /*
+     * The page scroll container, when the page does not scroll the window.
+     * An ancestor that already overflows is preferred; otherwise the nearest
+     * one styled to scroll is used, because the listener is attached once per
+     * list, possibly before the page content has loaded.
+     */
+    const scrollContainer =
+      findScrollContainer(panelRef.current) ?? findScrollContainer(panelRef.current, { requireOverflow: false });
     scrollContainer?.addEventListener('scroll', scheduleMeasure, { passive: true });
 
     return () => {

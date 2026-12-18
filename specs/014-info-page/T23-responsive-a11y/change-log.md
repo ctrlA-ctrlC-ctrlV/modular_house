@@ -1,5 +1,39 @@
 # Change log: T23 Responsive and accessibility pass
 
+## [2026-12-19T01:10:00+00:00] - fix(ui): attach the explorer scroll listener before the page content overflows
+
+**Outcome sought:** close the two nits of `review-log.md` (2026-12-18, T23 follow-up, PASS-WITH-NITS).
+**Sources:** `specs/014-info-page/T23-responsive-a11y/review-log.md`, newest entry, findings 1 and 2.
+
+### Red
+- `packages/ui/src/components/LayerExplorer/scroll-container.test.ts`, `returns an ancestor styled to scroll whose
+  content fits when overflow is not required`: the option did not exist (type error and `null` returned).
+
+### Green
+- Files changed:
+  - `packages/ui/src/components/LayerExplorer/scroll-container.ts`: `findScrollContainer` takes
+    `FindScrollContainerOptions` (`requireOverflow`, default `true`); the header names `auto`, `scroll` and
+    `overlay`, and notes that `overflow-x: hidden` alone computes `overflow-y: auto` (finding 2).
+  - `packages/ui/src/components/LayerExplorer/useCurrentLayer.ts`: the container scroll listener goes on an
+    ancestor that already overflows or, failing that, the nearest one styled to scroll, so a page whose content
+    is still loading at mount still gets the listener (finding 1). The jump helpers keep requiring overflow.
+  - `packages/ui/src/components/LayerExplorer/scroll-container.test.ts`: the new case above.
+- Passing run: `npx vitest run --project unit src/components/LayerExplorer` (in `packages/ui`) -> `Tests 71 passed (71)`
+
+### Checks
+- `pnpm --filter @modular-house/ui test` -> `Test Files 67 passed (67)`, `Tests 488 passed | 1 skipped (489)`
+- `pnpm lint` -> exit 0; `pnpm typecheck` -> exit 0
+- Built site: the only ancestor of the panel styled to scroll is `div.theme-template` (`overflow-y: auto`,
+  900/5947), so the listener resolves to the same element as before.
+
+### Deviations
+- The container listener itself still has no test that fails without it: the IntersectionObserver reports every
+  heading crossing in Chromium, so a jump inside the container is already measured. The listener is a second
+  trigger, as the window listener is for window scrolling.
+
+### Open for the owner
+- none
+
 ## [2026-12-19T00:30:00+00:00] - fix(ui): scroll the page container from the layer explorer and stick its panel to the top
 
 **Outcome sought:** close the two items of the first entry's "Open for the owner": (1) tab changes and layer deep

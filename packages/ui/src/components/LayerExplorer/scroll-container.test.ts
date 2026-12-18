@@ -68,6 +68,11 @@ describe('findScrollContainer', () => {
     expect(findScrollContainer(child)).toBeNull();
   });
 
+  it('returns an ancestor styled to scroll whose content fits when overflow is not required', () => {
+    const { container, child } = box('auto', 100);
+    expect(findScrollContainer(child, { requireOverflow: false })).toBe(container);
+  });
+
   it('skips an ancestor that clips its overflow without scrolling', () => {
     const { child } = box('hidden', 2000);
     expect(findScrollContainer(child)).toBeNull();

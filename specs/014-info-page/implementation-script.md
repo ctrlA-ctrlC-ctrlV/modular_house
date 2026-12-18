@@ -460,7 +460,7 @@ made" item 6). Run `pnpm --filter @modular-house/ui test` and `pnpm --filter @mo
   > note: unit test project pre-bundles `react-dom/server`; scrolling left to T13. See
   > `T10-use-hash-selection/change-log.md`.
 
-- [ ] **T11. `useCurrentLayer`.** Folder: `T11-use-current-layer`.
+- [x] **T11. `useCurrentLayer`.** Folder: `T11-use-current-layer`.
   Sources: plan section "3.3 New hooks", `useCurrentLayer`.
   Outcome: `LayerExplorer/useCurrentLayer.ts`. Options: `layerIds`, `panelRef`, and an optional
   `createObserver` factory (defaults to `IntersectionObserver`) so tests and future scrolling models can
@@ -472,6 +472,8 @@ made" item 6). Run `pnpm --filter @modular-house/ui test` and `pnpm --filter @mo
   on new `layerIds`; disconnect on unmount. One test uses the real `IntersectionObserver` in Chromium
   with a scrolled fixture.
   Done when: tests pass.
+  > note: end of list = last card fully visible below the edge; edge measured at observer creation. See
+  > `T11-use-current-layer/change-log.md`.
 
 - [ ] **T12. `LayerPanel`.** Folder: `T12-layer-panel`.
   Sources: plan section "3.2 New components", `LayerPanel`; section "3.4 Responsive layout" (panel

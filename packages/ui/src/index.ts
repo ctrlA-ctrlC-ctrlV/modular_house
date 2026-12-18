@@ -52,5 +52,16 @@ export {
   type UseHashSelectionResult,
   type HashTarget,
 } from './components/LayerExplorer/useHashSelection';
+export {
+  useCurrentLayer,
+  createIntersectionObserver,
+  type UseCurrentLayerOptions,
+  type UseCurrentLayerResult,
+  type CreateLayerObserver,
+  type LayerObserver,
+  type LayerObserverCallback,
+  type LayerObserverEntry,
+  type LayerObserverOptions,
+} from './components/LayerExplorer/useCurrentLayer';
 export * from './types';
 // Add your shared UI components here

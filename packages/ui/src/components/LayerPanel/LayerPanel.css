@@ -157,6 +157,9 @@
 
 .layer-panel__lead {
   margin: 0;
+  /* Set explicitly: the site's global `p` rule (light weight, slate colour) would otherwise apply. */
+  color: var(--layer-panel-ink);
+  font-weight: 400;
   font-size: 17px;
   line-height: 27px;
 }
@@ -169,6 +172,9 @@
 
 .layer-panel__now {
   margin: 0;
+  /* Set explicitly: the site's global `p` rule (light weight, slate colour) would otherwise apply. */
+  color: var(--layer-panel-ink);
+  font-weight: 400;
   font-size: 17px;
   line-height: 25px;
 }
@@ -208,6 +214,8 @@
 }
 
 .layer-panel__hint {
+  /* Set explicitly: the site's global `p` rule (slate colour) would otherwise apply. */
+  color: var(--layer-panel-ink);
   display: flex;
   align-items: center;
   gap: 8px;

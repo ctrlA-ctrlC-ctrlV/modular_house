@@ -671,7 +671,7 @@ made" item 6). Run `pnpm --filter @modular-house/ui test` and `pnpm --filter @mo
 
 ### Phase 6: responsive, accessibility and release checks (plan step 8)
 
-- [ ] **T23. Responsive and accessibility pass.** Folder: `T23-responsive-a11y`.
+- [x] **T23. Responsive and accessibility pass.** Folder: `T23-responsive-a11y`.
   Sources: plan section "3.4 Responsive layout" (table and typography paragraph); plan section "6.
   Testing", "Manual" bullet.
   Outcome: layout matches the table at 1440, 834 and 390 widths; body 18/30 (17/27 phone), labels 16px,
@@ -681,6 +681,9 @@ made" item 6). Run `pnpm --filter @modular-house/ui test` and `pnpm --filter @mo
   values above; Storybook a11y addon run on every new story with no violations.
   Done when: tests pass, and the change log lists any canvas mismatch found in Storybook review for the
   owner.
+  > note: tests load the site stylesheet (its global `p` rule greyed reading text on the live page); quote copy
+  > moved off `on-panel-muted`. Open: explorer scrolls `window`, not the site's scroll container, and the 64/56
+  > sticky offset leaves a gap. See `T23-responsive-a11y/change-log.md`.
 
 - [ ] **T24. Release checks and launch list.** Folder: `T24-release-checks`.
   Sources: plan section "7. Task Order", step 8; plan section "8. Open Before Launch".

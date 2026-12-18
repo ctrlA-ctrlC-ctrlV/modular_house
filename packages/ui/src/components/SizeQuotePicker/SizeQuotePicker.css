@@ -23,8 +23,15 @@
  * TOKENS:
  * Brand tokens with fallbacks from the dark theme of
  * specs/014-info-page/design/canvas/tokens.css (`--night`, `--panel`,
- * `--panel-raised`, `--on-panel`, `--on-panel-muted`, `--ochre`,
- * `--accent-text`).
+ * `--panel-raised`, `--on-panel`, `--ochre`, `--accent-text`).
+ *
+ * Every reading text (copy, size details, summary label and summary) uses
+ * the on-panel ink, which is the dark theme's `title` colour. The canvas
+ * draws the copy, size details and summary label in `--on-panel-muted`
+ * (#b8bcc4), the dark theme's `ink-muted`; plan section "3.4 Responsive
+ * layout" reserves muted ink for text that need not be read, so the plan
+ * rule is applied here (specs/014-info-page/T23-responsive-a11y/
+ * change-log.md, section "Canvas mismatches for the owner").
  *
  * =============================================================================
  */
@@ -39,7 +46,6 @@
   --size-quote-picker-panel: var(--brand-panel, #161e1f);
   --size-quote-picker-panel-raised: var(--brand-panel-raised, #243031);
   --size-quote-picker-ink: var(--brand-white, #ffffff);
-  --size-quote-picker-ink-secondary: var(--brand-on-panel-muted, #b8bcc4);
   --size-quote-picker-highlight: var(--brand-ochre, #f1cc53);
   --size-quote-picker-accent-text: var(--brand-accent-text-dark, #c26536);
   --size-quote-picker-cta-bg: var(--brand-link, #b55329);
@@ -110,9 +116,11 @@
 }
 
 .size-quote-picker__copy {
+  /* Set explicitly: the site's global `p` rule (light weight) would otherwise apply. */
+  font-weight: 400;
   max-width: 46ch;
   margin: 18px 0 0;
-  color: var(--size-quote-picker-ink-secondary);
+  color: var(--size-quote-picker-ink);
   font-size: 18px;
   line-height: 30px;
 }
@@ -192,7 +200,7 @@
 .size-quote-picker__size-meta {
   display: block;
   margin-top: 4px;
-  color: var(--size-quote-picker-ink-secondary);
+  color: var(--size-quote-picker-ink);
   font-size: 16px;
   line-height: 22px;
 }
@@ -209,8 +217,10 @@
 }
 
 .size-quote-picker__summary-label {
+  /* Set explicitly: the site's global `p` rule (light weight) would otherwise apply. */
+  font-weight: 400;
   margin: 0 0 6px;
-  color: var(--size-quote-picker-ink-secondary);
+  color: var(--size-quote-picker-ink);
   font-size: 16px;
   line-height: 22px;
 }

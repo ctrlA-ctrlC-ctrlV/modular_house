@@ -57,6 +57,9 @@
 
 .layer-explorer__intro-text {
   margin: 0;
+  /* Set explicitly: the site's global `p` rule (light weight, slate colour) would otherwise apply. */
+  color: var(--brand-title, #121414);
+  font-weight: 400;
   padding: 20px 0 4px;
   font-size: 17px;
   line-height: 27px;

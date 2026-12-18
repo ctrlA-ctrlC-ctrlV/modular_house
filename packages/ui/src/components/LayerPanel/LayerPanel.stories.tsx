@@ -106,6 +106,12 @@ function SteppingPanel({ withTabs }: { withTabs: boolean }) {
   return (
     <div>
       <LayerPanel part={WALL} partIndex={1} partCount={3} currentLayer={WALL_LAYERS[index]} header={tabs} />
+      {/* The tabs name `story-list` in `aria-controls`; the story supplies that tab panel. */}
+      {withTabs ? (
+        <p id="story-list" role="tabpanel" aria-labelledby={`story-list-tab-${tab}`} style={{ padding: '0 16px' }}>
+          Layer list of the selected part ({tab}).
+        </p>
+      ) : null}
       <div style={{ display: 'flex', gap: 8, padding: 16 }}>
         <button type="button" onClick={() => setIndex((value: number) => Math.max(0, value - 1))}>
           Previous layer
@@ -125,6 +131,12 @@ const meta: Meta<typeof LayerPanel> = {
   title: 'Components/LayerPanel',
   component: LayerPanel,
   parameters: {
+    /*
+     * Accessibility violations fail the story test run for this component
+     * (specs/014-info-page/implementation-script.md, section "Worklist",
+     * task T23); the project default in .storybook/preview.ts only reports them.
+     */
+    a11y: { test: 'error' },
     layout: 'fullscreen',
   },
   tags: ['autodocs'],

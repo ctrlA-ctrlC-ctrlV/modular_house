@@ -1,0 +1,106 @@
+# Change log: T23 Responsive and accessibility pass
+
+## [2026-12-18T23:40:00+00:00] - fix(ui): apply the plan's reading text and accessibility rules to the how we build sections
+
+**Outcome sought:** layout matches the table at 1440, 834 and 390 widths; body 18/30 (17/27 phone), labels 16px,
+layer names 26px (22px phone); reading text uses the `title` colour token, never `ink-muted`; touch targets at
+least 44px; 2px accent focus ring; links underlined.
+**Sources:** `specs/014-info-page/plan.md`, section "3.4 Responsive layout" (table and typography paragraph), and
+section "6. Testing", "Manual" bullet; `specs/014-info-page/design/canvas/tokens.css` (light and dark `title` and
+`ink-muted`); `apps/web/src/styles/style.css` (global `p` rule, `--brand-white`);
+`specs/014-info-page/T15-size-quote-picker/review-log.md` (muted copy colour left for this task).
+
+### Red
+- **Storybook a11y.** `parameters.a11y.test` set to `'error'` in the six new components' stories (LayerExplorer,
+  LayerTabs, LayerPanel, LayerCard, BuilderChecklist, SizeQuotePicker); `npx vitest run --project storybook ...`
+  -> `Tests 4 failed | 24 passed (28)`:
+  `"ARIA attributes must conform to valid values (aria-valid-attr-value)" Invalid ARIA attribute value:
+  aria-controls="story-layer-panel"` (LayerTabs `WallSelected`, `Phone`) and `aria-controls="story-list"`
+  (LayerPanel `Phone`, `WithTabs`). The stories rendered tabs without the tab panel they control; the explorer
+  stories, which render the real tab panel, passed.
+- **Computed styles.** `packages/ui/src/test/how-we-build-responsive.test.tsx` (new, unit project, Chromium):
+  - Without the site stylesheet: 5 failures. `expected 28 to be 30` (checklist answers and reasons, desktop and
+    tablet); `.size-quote-picker__copy`, `__size-meta` (x4) and `__summary-label`:
+    `rgb(184, 188, 196) (expected rgb(255, 255, 255))` at every width.
+  - With `apps/web/src/styles/style.css` loaded (as `.storybook/preview.ts` does), the global
+    `p:not(...) { color: var(--brand-slate); font-weight: var(--weight-light) }` rule surfaced further
+    failures: `.layer-card__meta`, `.layer-panel__lead`, `.layer-panel__now`, `.layer-panel__hint`,
+    `.layer-explorer__intro-text`, `.builder-checklist__intro`: `rgb(85, 85, 85) (expected rgb(18, 20, 20))`;
+    weight `300` on the lead, "Now reading", phone part summary, checklist intro, quote copy and summary label.
+    The same grey was visible on the built page (screenshot review below).
+
+### Green
+- Files changed:
+  - `packages/ui/src/test/how-we-build-responsive.test.tsx` (new): renders the explorer, checklist and quote
+    stories through `composeStories` at 1440x900, 834x1112 and 390x844 and checks tab height, drawing box height,
+    panel grid spans, list column widths, stacking on phone, the part summary position, 32px row spacing, the type
+    table, reading-text colour and weight, 44px controls, 2px focus rings and underlined links. 56 cases.
+  - `packages/ui/src/components/*/*.stories.tsx` (six files): `a11y: { test: 'error' }`. LayerTabs gains a meta
+    `render` that adds the controlled tab panel; LayerPanel's `SteppingPanel` adds it when tabs are shown.
+  - `packages/ui/src/components/SizeQuotePicker/SizeQuotePicker.css`: copy, size details and summary label use the
+    on-panel ink instead of `--brand-on-panel-muted`; the unused `--size-quote-picker-ink-secondary` is removed;
+    copy and summary label set weight 400.
+  - `packages/ui/src/components/BuilderChecklist/BuilderChecklist.css`: answers and reasons 18/30 (were 18/28);
+    intro sets colour and weight 400.
+  - `packages/ui/src/components/LayerPanel/LayerPanel.css`: lead, "Now reading" and hint set colour; lead and
+    "Now reading" set weight 400.
+  - `packages/ui/src/components/LayerCard/LayerCard.css`: measure chip sets colour.
+  - `packages/ui/src/components/LayerExplorer/LayerExplorer.css`: phone part summary sets colour and weight 400.
+  - `apps/web/src/routes/HowWeBuild.css`: explorer intro paragraph sets weight 400 (it rendered at 300).
+- Passing runs:
+  - `npx vitest run --project unit src/test/how-we-build-responsive.test.tsx` (in `packages/ui`) ->
+    `Tests 56 passed (56)`
+  - `npx vitest run --project storybook` on the six components -> `Tests 28 passed (28)`
+
+### Checks
+- `pnpm --filter @modular-house/ui test` -> `Test Files 66 passed (66)`, `Tests 476 passed | 1 skipped (477)`
+- `pnpm --filter @modular-house/web test:run` -> `Test Files 77 passed (77)`, `Tests 678 passed (678)`
+- `pnpm lint` -> exit 0; `pnpm typecheck` -> exit 0; `pnpm build` -> exit 0
+- `pnpm --filter @modular-house/web verify:build` -> `All verified routes passed checks.`
+- `pnpm --filter @modular-house/web verify:sitemap` -> `Verification SUCCESS. All routes are present in the sitemap.`
+- Visual review: the built site (`apps/web/dist/client`, served locally) captured with Playwright at 1440x900,
+  834x1112 and 390x844 while scrolling the page's scroll container (`div.theme-template`). Panel and list match
+  the plan table at each width; reading text is dark on light sections and white on the quote section after the
+  fixes.
+
+### Deviations
+- **Test target is the stories, not the canvas.** The canvas files (`specs/014-info-page/design/canvas/*.dc.html`)
+  need the design tool's runtime and render as unfilled templates in a browser, so the screenshot review compares
+  the built page with the plan table and the canvas source values, not with rendered artboards.
+- **Dark `title` is the site's `--brand-white` (#fefefe).** The test expects `rgb(254, 254, 254)` on the quote
+  section, the value the site stylesheet gives `--brand-white`; the canvas value is #ffffff.
+- **Focus ring on the dark quote section is ochre, not accent.** The test asserts 2px solid rings: accent
+  (#b55329) on light sections, ochre (#f1cc53) on the dark section, as built in T15. Accent on `--night` is about
+  3.6:1; ochre is far clearer. Recorded for the owner below.
+- **Scope of "body" and "labels".** The rules are applied to the explorer list, the checklist intro and answers,
+  and the quote copy. Panel summary text (lead 17/27, "Now reading" 17/25) and section kickers (14px uppercase) and
+  checklist column headings (15px uppercase) keep their canvas sizes; see below.
+- The phone link (`tel:`) is an inline link inside a sentence and is not enlarged to 44px; WCAG 2.5.8 exempts
+  inline links. Every button and tab is at least 48px.
+- Failure screenshots written by Vitest under `packages/ui/src/test/__screenshots__/` during red runs were deleted
+  and are not committed.
+
+### Canvas mismatches for the owner
+1. Quote section copy, size details (m², price) and "Your quote request" label: canvas `--on-panel-muted`
+   (#b8bcc4, the dark theme's `ink-muted`); now on-panel white, per plan section "3.4 Responsive layout".
+2. Checklist answers and reasons: canvas 18/28; now 18/30 (plan body).
+3. Reading paragraphs in the explorer, checklist and page intro: canvas regular weight, but the live site rendered
+   them at 300 in slate grey (#555555) through the global `p` rule; now title colour, weight 400. This was a live
+   defect, not a design choice.
+4. Kept as on the canvas, for a decision: panel lead 17/27 and "Now reading" 17/25 on desktop and tablet (the
+   summary must fit beside a fixed 400px drawing); section kickers 14px and checklist column headings 15px
+   (uppercase eyebrows, not reading labels).
+
+### Open for the owner
+- **Tab change on the live site does not return to layer 1.** The site scrolls inside `div.theme-template`
+  (`html` and `body` have `overflow: hidden`), but `LayerExplorer` moves the page with `window.scrollTo`
+  (`packages/ui/src/components/LayerExplorer/LayerExplorer.tsx:215` deep-link alignment, `:236` tab change). On the
+  built page, choosing Roof while reading foundation layer 8 left the scroll position unchanged and showed Roof
+  layer 7. The unit tests scroll `window`, so they pass. Fixing it means changing the explorer's scroll target;
+  outside this task, not changed.
+- **Gap above the sticky panel.** On this page the header is `position: absolute` (overlay) and scrolls away, so
+  the sticky offsets of 64px and 56px (task T13, `STICKY_TOP_OFFSET` in `HowWeBuild.tsx`) leave a strip above
+  the panel where the list shows through (visible at all three widths). An offset of 0 would close it; the 64/56
+  values are fixed by task T13, so this was not changed.
+- Confirm the ochre focus ring on the dark section, and the items in "Canvas mismatches for the owner".
+- Manual checks remain for T24: VoiceOver and NVDA on the tabs and "Now reading", Lighthouse accessibility, CLS.

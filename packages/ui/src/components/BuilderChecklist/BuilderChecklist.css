@@ -84,6 +84,9 @@
 }
 
 .builder-checklist__intro {
+  /* Set explicitly: the site's global `p` rule (light weight, slate colour) would otherwise apply. */
+  color: var(--builder-checklist-ink);
+  font-weight: 400;
   max-width: 640px;
   margin: 20px 0 24px;
   font-size: 18px;
@@ -186,10 +189,14 @@
   line-height: 28px;
 }
 
+/**
+ * Answers and reasons are body text: 18/30 (plan section "3.4 Responsive
+ * layout"). The canvas table sets them 18/28; the plan's body rule applies.
+ */
 .builder-checklist__answer,
 .builder-checklist__reason {
   font-size: 18px;
-  line-height: 28px;
+  line-height: 30px;
 }
 
 /** The answer carries the weight of the comparison, as on the canvas. */

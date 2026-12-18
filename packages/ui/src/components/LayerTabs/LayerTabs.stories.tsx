@@ -44,6 +44,12 @@ const meta: Meta<typeof LayerTabs> = {
   title: 'Components/LayerTabs',
   component: LayerTabs,
   parameters: {
+    /*
+     * Accessibility violations fail the story test run for this component
+     * (specs/014-info-page/implementation-script.md, section "Worklist",
+     * task T23); the project default in .storybook/preview.ts only reports them.
+     */
+    a11y: { test: 'error' },
     layout: 'padded',
   },
   tags: ['autodocs'],
@@ -53,6 +59,20 @@ const meta: Meta<typeof LayerTabs> = {
     ariaLabel: 'Part of the building',
     onSelect: logSelect,
   },
+  /*
+   * Every tab names `story-layer-panel` in `aria-controls`, so the story
+   * renders that tab panel beside the tabs; without it the reference would be
+   * dangling (axe rule aria-valid-attr-value). The panel is labelled by the
+   * selected tab, as in LayerExplorer.
+   */
+  render: (args) => (
+    <div>
+      <LayerTabs {...args} />
+      <p id="story-layer-panel" role="tabpanel" aria-labelledby={`story-layer-panel-tab-${args.activeId}`} style={{ marginTop: 16 }}>
+        Selected part: {args.activeId}
+      </p>
+    </div>
+  ),
 };
 
 export default meta;
@@ -71,7 +91,7 @@ function InteractiveTabs(): React.ReactElement {
   return (
     <div>
       <LayerTabs tabs={TABS} activeId={activeId} onSelect={setActiveId} ariaLabel="Part of the building" />
-      <p id="story-layer-panel" role="tabpanel" style={{ marginTop: 16 }}>
+      <p id="story-layer-panel" role="tabpanel" aria-labelledby={`story-layer-panel-tab-${activeId}`} style={{ marginTop: 16 }}>
         Selected part: {activeId}
       </p>
     </div>

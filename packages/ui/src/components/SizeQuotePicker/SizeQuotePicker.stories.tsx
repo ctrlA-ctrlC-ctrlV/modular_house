@@ -61,6 +61,12 @@ const meta: Meta<typeof SizeQuotePicker> = {
   title: 'Components/SizeQuotePicker',
   component: SizeQuotePicker,
   parameters: {
+    /*
+     * Accessibility violations fail the story test run for this component
+     * (specs/014-info-page/implementation-script.md, section "Worklist",
+     * task T23); the project default in .storybook/preview.ts only reports them.
+     */
+    a11y: { test: 'error' },
     layout: 'fullscreen',
     viewport: { options: VIEWPORTS },
   },

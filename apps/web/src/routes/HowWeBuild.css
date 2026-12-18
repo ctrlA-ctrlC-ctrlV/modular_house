@@ -134,6 +134,8 @@
   max-width: 680px;
   margin: 18px 0 0;
   color: var(--how-we-build-title);
+  /* Regular weight: the site's global `p` rule sets a light weight (300), too thin for reading text. */
+  font-weight: 400;
   font-size: 20px;
   line-height: 32px;
 }

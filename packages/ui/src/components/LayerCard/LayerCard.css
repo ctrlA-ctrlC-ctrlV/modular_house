@@ -89,6 +89,8 @@
 }
 
 .layer-card__meta {
+  /* Set explicitly: the site's global `p` rule (slate colour) would otherwise apply. */
+  color: var(--layer-card-ink);
   display: inline-flex;
   flex-wrap: wrap;
   margin: 10px 0 0;

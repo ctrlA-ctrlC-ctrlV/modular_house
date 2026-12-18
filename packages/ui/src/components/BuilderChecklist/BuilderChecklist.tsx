@@ -70,7 +70,10 @@ export interface BuilderChecklistLabels {
   copied: string;
 }
 
-/** Button texts used by the How We Build page (specs/014-info-page/design/README.md). */
+/**
+ * Button texts used by the How We Build page (specs/014-info-page/design/README.md,
+ * section "Page copy outside `content.js`", Checklist).
+ */
 export const DEFAULT_BUILDER_CHECKLIST_LABELS: Readonly<BuilderChecklistLabels> = {
   copy: 'Copy the Checklist',
   copied: 'Copied to clipboard',

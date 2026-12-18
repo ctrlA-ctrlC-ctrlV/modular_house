@@ -370,6 +370,35 @@ describe('BuilderChecklist', () => {
       expect(head.getBoundingClientRect().height).toBeLessThanOrEqual(1);
     });
 
+    /* Breakpoint edges: rows stack at 640px and below, the table holds from 641px. */
+    it.each([
+      { width: 640, rowDisplay: 'block' },
+      { width: 641, rowDisplay: 'table-row' },
+    ])('renders rows as $rowDisplay at $width px', async ({ width, rowDisplay }) => {
+      await page.viewport(width, 900);
+      const { container } = renderChecklist();
+      const firstRow = container.querySelector('tbody tr');
+      if (!firstRow) {
+        throw new Error('Table row missing');
+      }
+      expect(getComputedStyle(firstRow).display).toBe(rowDisplay);
+    });
+
+    /* Section padding per breakpoint, from the canvas artboards (PicPageD, PicPageT, PicPageM2). */
+    it.each([
+      { width: 1440, padding: '120px 70px 110px' },
+      { width: 834, padding: '88px 40px 72px' },
+      { width: 390, padding: '64px 20px 72px' },
+    ])('uses the canvas section padding at $width px', async ({ width, padding }) => {
+      await page.viewport(width, 900);
+      const { container } = renderChecklist();
+      const section = container.querySelector('section');
+      if (!section) {
+        throw new Error('Section missing');
+      }
+      expect(getComputedStyle(section).padding).toBe(padding);
+    });
+
     it('keeps the copy button at least 44px tall', async () => {
       await page.viewport(390, 844);
       renderChecklist();

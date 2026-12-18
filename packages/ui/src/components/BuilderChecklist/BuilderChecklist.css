@@ -12,7 +12,10 @@
  * LAYOUT:
  * - Desktop (>= 1025px): 70px side padding; table columns 36% / 32% / 32%
  *   (specs/014-info-page/design/canvas/PicPageD.dc.html, `.qa`).
- * - Tablet (641-1024px): 40px side padding, same table.
+ * - Tablet (641-1024px): 40px side padding, same table. The tablet canvas
+ *   (PicPageT.dc.html) already stacks the rows; the table is kept here, as
+ *   specs/014-info-page/plan.md, section "3.2 New components",
+ *   BuilderChecklist, stacks only under 640px.
  * - Phone (<= 640px): 20px side padding; each row becomes a numbered block of
  *   label/value pairs, and the column headers are visually hidden but stay
  *   in the accessibility tree
@@ -210,7 +213,7 @@
 /** Tablet: narrower side padding and a smaller heading. */
 @media (max-width: 1024px) {
   .builder-checklist {
-    padding: 96px 40px 88px;
+    padding: 88px 40px 72px;
   }
 
   .builder-checklist__heading {
@@ -225,7 +228,7 @@
  */
 @media (max-width: 640px) {
   .builder-checklist {
-    padding: 72px 20px 64px;
+    padding: 64px 20px 72px;
   }
 
   .builder-checklist__heading {
@@ -236,10 +239,6 @@
   .builder-checklist__intro {
     font-size: 17px;
     line-height: 27px;
-  }
-
-  .builder-checklist__copy {
-    width: 100%;
   }
 
   .builder-checklist__table {

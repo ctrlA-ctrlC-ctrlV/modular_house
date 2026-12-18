@@ -1,5 +1,42 @@
 # Change log: T14 `BuilderChecklist`
 
+## [2026-12-18T19:43:58+00:00] - fix(ui): address the T14 review nits in the builder checklist
+
+**Outcome sought:** as the first entry; this entry answers the PASS-WITH-NITS review (`review-log.md`, top entry,
+2026-12-18).
+**Sources:** `specs/014-info-page/T14-builder-checklist/review-log.md`, findings 1 to 6;
+`specs/014-info-page/design/canvas/PicPageT.dc.html` and `PicPageM2.dc.html` (checklist section padding).
+
+### Red
+- Test: new in `BuilderChecklist.test.tsx`: `renders rows as $rowDisplay at $width px` (640px block, 641px
+  table-row; finding 4) and `uses the canvas section padding at $width px` (1440, 834, 390; finding 1)
+- Failure seen: against the first commit's CSS the padding cases fail at 834px (`96px 40px 88px`) and 390px
+  (`72px 20px 64px`); with the phone breakpoint changed to `max-width: 600px`, `renders rows as 'block' at 640 px`
+  fails (`Tests  1 failed | 22 passed (23)`), so the reviewer's surviving mutation is now caught
+
+### Green
+- Files changed: `BuilderChecklist.css` (tablet padding `88px 40px 72px` and phone padding `64px 20px 72px`, as
+  the canvas; full-width phone button removed, finding 2; header records the tablet canvas conflict, finding 3);
+  `BuilderChecklist.tsx` (README reference names its section, finding 5); `BuilderChecklist.test.tsx` (above);
+  this change log
+- Passing run: `npx vitest run --project unit src/components/BuilderChecklist` (in `packages/ui`) ->
+  `Tests  23 passed (23)`; `--project storybook` -> `Tests  4 passed (4)`
+
+### Checks
+- `pnpm --filter @modular-house/ui lint` and `typecheck` -> exit 0
+
+### Deviations
+- The tablet canvas (`PicPageT.dc.html`) stacks the checklist as a numbered list at 834px; the plan
+  (`specs/014-info-page/plan.md`, section "3.2 New components", BuilderChecklist) and task T14 stack it only at
+  640px and below. The code follows the plan, which ranks above the design files in
+  `specs/014-info-page/implementation-script.md`, section "Sources of truth, in order" (finding 3).
+
+### Open for the owner
+- Tablet checklist layout: keep the table at 641-1024px (plan) or stack it as on the tablet canvas?
+- Phase 6 manual pass: check the phone layout with VoiceOver on iOS Safari. If `display: block` drops the table
+  semantics there, add explicit `role` attributes; where the semantics hold, the visible "Our answer: " label is
+  read after the column header (finding 6).
+
 ## [2026-12-18T19:30:37+00:00] - feat(ui): add the builder checklist table with a copy-to-clipboard button
 
 **Outcome sought:** `BuilderChecklist/BuilderChecklist.tsx`. Props: `heading`, `intro`, `rows:

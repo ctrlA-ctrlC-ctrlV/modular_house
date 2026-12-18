@@ -21,14 +21,18 @@
 
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { BUILDER_CHECKLIST } from '../how-we-build-checklist';
 import type { BuilderChecklistRow } from '../../types/how-we-build';
 
-/** Absolute path of the canvas copy export, resolved from the web app root. */
+/** Directory of this test file, so the path below does not depend on the working directory. */
+const TEST_DIR = dirname(fileURLToPath(import.meta.url));
+
+/** Absolute path of the canvas copy export (apps/web/src/data/__tests__ -> repository root). */
 const CONTENT_JS_PATH = resolve(
-  process.cwd(),
-  '../../specs/014-info-page/design/canvas/content.js',
+  TEST_DIR,
+  '../../../../../specs/014-info-page/design/canvas/content.js',
 );
 
 /** Text fields of a row, checked for emptiness and placeholder text. */
@@ -66,7 +70,9 @@ function isChecklistTuples(value: unknown): value is ReadonlyArray<readonly [str
  */
 function readCanvasChecklist(): ReadonlyArray<readonly [string, string, string]> {
   const source = readFileSync(CONTENT_JS_PATH, 'utf-8');
-  const match = /"checklist":\s*(\[[\s\S]*?\n {1}\])/.exec(source);
+  // The array closes on a line holding one space of indent followed by `]`,
+  // which is how content.js indents its top-level keys.
+  const match = /"checklist":\s*(\[[\s\S]*?\n \])/.exec(source);
   if (!match) {
     throw new Error('The "checklist" array was not found in content.js');
   }

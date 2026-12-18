@@ -301,6 +301,8 @@ routing change.
   Tests first: `apps/web/src/data/__tests__/how-we-build-checklist.test.ts`: 9 rows, unique ids, no
   empty field, no field that still contains placeholder text such as "TODO" or "Lorem".
   Done when: `pnpm --filter @modular-house/web typecheck` (which runs both tsconfigs) passes.
+  > note: the canvas uses straight apostrophes in `checklist`, so the data keeps them; the hero image source
+  > is left to T16. See `T03-builder-checklist-data/change-log.md`.
 
 - [ ] **T04. Page data and data-integrity tests.** Folder: `T04-how-we-build-data`. [step 1]
   Needs: canvas copy export.

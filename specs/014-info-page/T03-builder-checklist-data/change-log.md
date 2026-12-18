@@ -1,5 +1,32 @@
 # Change log: T03 Builder checklist data, free of the UI package
 
+## [2026-12-18T16:00:00+00:00] - test(web): address the T03 review nits in the checklist data
+
+**Outcome sought:** as below; this entry answers the PASS-WITH-NITS review (`review-log.md`, 2026-12-18).
+**Sources:** `specs/014-info-page/T03-builder-checklist-data/review-log.md`, findings 1 to 5.
+
+### Red
+- Not applicable: path resolution, comments and documentation only.
+
+### Green
+- Files changed: `apps/web/src/data/__tests__/how-we-build-checklist.test.ts` (path to `content.js` resolved
+  from `import.meta.url`, not `process.cwd()`; the redundant `{1}` quantifier replaced by a commented single
+  space); `apps/web/src/types/how-we-build.ts` (EXTENSION POINTS in the header);
+  `specs/014-info-page/implementation-script.md` (`> note:` under T03); this change log (plan reference
+  names its path)
+- Passing run: `npx vitest run src/data/__tests__/how-we-build-checklist.test.ts` (in `apps/web`) ->
+  `Tests  4 passed (4)`; the same file also passes with the working directory set to `C:\`
+  (`vitest run --config <apps/web>/vitest.config.ts --root <apps/web> <file>`)
+
+### Checks
+- `pnpm --filter @modular-house/web lint` and `typecheck` -> exit 0
+
+### Deviations
+- none
+
+### Open for the owner
+- none
+
 ## [2026-12-18T15:35:00+00:00] - feat(web): add the how we build checklist data and page copy types
 
 **Outcome sought:** `apps/web/src/types/how-we-build.ts` exports `BuilderChecklistRow` (`id`, `question`,
@@ -34,7 +61,7 @@ section "Decisions already made", item 2; `specs/014-info-page/design/README.md`
 - `pnpm --filter @modular-house/web lint` -> exit 0
 - `pnpm --filter @modular-house/web test:run` -> `Test Files 70 passed (70)`, `Tests 588 passed (588)`
 
-### Figures used (draft copy, plan section "8. Open Before Launch")
+### Figures used (draft copy, `specs/014-info-page/plan.md`, section "8. Open Before Launch")
 - EN1090 light gauge steel; 60-year structural warranty; 190mm wall insulation including 100mm outside the
   frame; 350mm roof insulation (300mm Rockwool plus 50mm EPS); 100mm EPS under the floor; 18mm roof deck;
   "roughly 30% faster than traditional methods".

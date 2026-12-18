@@ -17,6 +17,12 @@
  *   (packages/ui/src/components/LayerExplorer/layer-explorer.types.ts) and are
  *   not repeated here.
  *
+ * EXTENSION POINTS:
+ * - A new checklist column is a new optional member of BuilderChecklistRow,
+ *   so existing rows stay valid.
+ * - Copy for further page sections is added as new interfaces here, keeping
+ *   all page-level copy types free of the UI package.
+ *
  * SOURCES:
  * - specs/014-info-page/implementation-script.md, section "Decisions already
  *   made", items 1 and 2; section "Worklist", task T03.

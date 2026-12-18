@@ -42,5 +42,6 @@ export { EventNewsBanner, type EventNewsBannerProps } from './components/EventNe
 export { LocationMap, type LocationMapProps, type LocationMapTravelMode } from './components/LocationMap/LocationMap';
 export { type KnownBuildPartId, type BuildPartId, type LayerIllustration, type LayerOptionGroup, type BuildLayer, type BuildPart } from './components/LayerExplorer/layer-explorer.types';
 export { getMarkerNumber, getProgressSegments, getSegmentIndex, formatPartLabel } from './components/LayerExplorer/layer-explorer.utils';
+export { LayerTabs, type LayerTabsProps, type LayerTabItem } from './components/LayerTabs/LayerTabs';
 export * from './types';
 // Add your shared UI components here

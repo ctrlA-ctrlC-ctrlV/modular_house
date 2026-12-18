@@ -407,7 +407,7 @@ routing change.
 All Phase 2 work is in `packages/ui/src/components/`. Tests run in Chromium (see "Decisions already
 made" item 6). Run `pnpm --filter @modular-house/ui test` and `pnpm --filter @modular-house/ui lint`.
 
-- [ ] **T07. `LayerTabs`.** Folder: `T07-layer-tabs`.
+- [x] **T07. `LayerTabs`.** Folder: `T07-layer-tabs`.
   Sources: plan section "3.2 New components", `LayerTabs`; section "3.4 Responsive layout"
   (tab heights).
   Outcome: `LayerTabs/LayerTabs.tsx` with `LayerTabsProps` (`tabs: ReadonlyArray<{ id: BuildPartId;
@@ -418,6 +418,7 @@ made" item 6). Run `pnpm --filter @modular-house/ui test` and `pnpm --filter @mo
   Tests first: ARIA attributes; only the active tab has `tabIndex=0`; each key moves focus and calls
   `onSelect` with the right id; wrapping at both ends; computed height at 1440px and 390px viewports.
   Done when: tests pass and a story shows three tabs with the active state.
+  > note: `LayerTabItem` exported; optional `className`; fixed heights. See `T07-layer-tabs/change-log.md`.
 
 - [ ] **T08. `LayerCard`.** Folder: `T08-layer-card`.
   Sources: plan section "3.2 New components", `LayerCard`; section "3.4 Responsive layout"

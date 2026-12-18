@@ -24,7 +24,8 @@
  *                                   shows about 1240 CSS px of a 2:1 image)
  * - Sharing image: 1200x630 JPEG, how-we-build-share.jpg in the parent folder
  *   (apps/web/public/resource/how-we-build/), the Open Graph and Twitter
- *   image of the page (task T18). It covers 1200x630 from the full,
+ *   image of the page (specs/014-info-page/implementation-script.md, section
+ *   "Worklist", task T18). It covers 1200x630 from the full,
  *   uncropped photograph, centred, so the frame and both workers stay in
  *   shot; no hero text covers a sharing preview.
  *

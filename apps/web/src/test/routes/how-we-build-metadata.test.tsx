@@ -31,6 +31,7 @@ import App from '../../App';
 import { routesMetadata } from '../../routes-metadata';
 import { componentMap } from '../../route-config';
 import { BUILDER_CHECKLIST } from '../../data/how-we-build-checklist';
+import { HOW_WE_BUILD_HERO } from '../../data/how-we-build-data';
 import { generateSitemapXml } from '../../../scripts/sitemap-generator';
 import { PUBLIC_DIR } from '../utils/image-files';
 
@@ -108,7 +109,8 @@ describe('/how-we-build metadata', () => {
     expect(seo?.openGraph?.image).toMatch(/^https:\/\/modularhouse\.ie\/resource\/how-we-build\//);
     expect(seo?.twitter?.cardType).toBe('summary_large_image');
     expect(seo?.twitter?.image).toBe(seo?.openGraph?.image);
-    expect(seo?.twitter?.imageAlt).toBeTruthy();
+    // routes-metadata.ts repeats the hero alt text as a literal; this keeps the two in step.
+    expect(seo?.twitter?.imageAlt).toBe(HOW_WE_BUILD_HERO.imageAlt);
   });
 
   it('has a sitemap priority of 0.7', () => {
@@ -142,7 +144,9 @@ describe('/how-we-build structured data', () => {
   it('names the page in the breadcrumb under Home', () => {
     const items = getSchema('BreadcrumbList')?.itemListElement;
     expect(Array.isArray(items)).toBe(true);
-    expect(Array.isArray(items) ? items : []).toHaveLength(2);
+    const names = (Array.isArray(items) ? items : []).map((item: unknown) => (isRecord(item) ? item.name : undefined));
+
+    expect(names).toEqual(['Home', getRoute().seo?.title]);
   });
 });
 

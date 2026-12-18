@@ -1,5 +1,31 @@
 # Change log: T18 Metadata and structured data
 
+## [2026-12-18T21:05:00+00:00] - test(web): address the T18 review nits in the metadata checks
+
+**Outcome sought:** as the first entry; this entry answers the PASS-WITH-NITS review (`review-log.md`, top entry,
+2026-12-18).
+**Sources:** `specs/014-info-page/T18-how-we-build-metadata/review-log.md`, findings 1 to 3.
+
+### Red
+- Test-strengthening and comment change; the stronger assertions pass on the existing metadata.
+
+### Green
+- Files changed: `apps/web/src/test/routes/how-we-build-metadata.test.tsx` (breadcrumb names are 'Home' and the
+  route title, finding 1; the Twitter alt equals `HOW_WE_BUILD_HERO.imageAlt`, finding 2);
+  `apps/web/scripts/export-hero-image.ts` (names `specs/014-info-page/implementation-script.md`, section "Worklist",
+  finding 3); this change log (references in the first entry name directory and section, finding 3)
+- Passing run: `npx vitest run src/test/routes/how-we-build-metadata.test.tsx` (in `apps/web`) -> `Tests  10 passed
+  (10)`
+
+### Checks
+- `pnpm --filter @modular-house/web typecheck` and `lint` -> exit 0
+
+### Deviations
+- none
+
+### Open for the owner
+- none beyond the first entry
+
 ## [2026-12-18T20:37:22+00:00] - feat(web): add the how we build metadata, faq schema and sharing image
 
 **Outcome sought:** a `routesMetadata` entry with title, description, canonical, Open Graph image, Twitter card,
@@ -46,12 +72,14 @@ scripts stay free of the UI package), and section "Worklist", task T18; patterns
   House"; description "What’s inside every Modular House, layer by layer: the foundation, walls and roof of our
   engineered steel structure, and the questions to ask any builder before you buy."; Twitter alt text is the hero alt
   "Steel frame going up on site", written as a literal because `how-we-build-data.ts` imports UI package types and
-  cannot be read from `routes-metadata.ts` (implementation-script.md, "Decisions already made", item 2).
-- No `Product` schema: the page sells nothing directly and prices stay in the garden room schema (plan section "4.
-  Page and Routing" lists only `WebPage`, `BreadcrumbList` and `FAQPage`).
+  cannot be read from `routes-metadata.ts` (`specs/014-info-page/implementation-script.md`, section "Decisions
+  already made", item 2).
+- No `Product` schema: the page sells nothing directly and prices stay in the garden room schema (`specs/014-info-page/plan.md`,
+  section "4. Page and Routing", lists only `WebPage`, `BreadcrumbList` and `FAQPage`).
 - Sitemap `changefreq: 'monthly'`, as `/about`, the other 0.7 page.
 
 ### Open for the owner
 - Confirm the search title and description above (not supplied in the design copy).
-- The FAQPage repeats the draft checklist answers (plan section "8. Open Before Launch", first bullet); confirm them
+- The FAQPage repeats the draft checklist answers (`specs/014-info-page/plan.md`, section "8. Open Before
+  Launch", first bullet); confirm them
   before launch, since they are published to search engines.

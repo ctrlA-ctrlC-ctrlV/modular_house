@@ -194,6 +194,19 @@ function readWebpSize(bytes: Buffer): ImageSize {
   throw new Error(`Unsupported WebP chunk "${chunk}"`);
 }
 
+/**
+ * Reads the dimensions of an AVIF file from its image spatial extents
+ * ('ispe') property: a 4-byte box size, the type 'ispe', 4 bytes of version
+ * and flags, then the width and height as big-endian 32-bit integers.
+ */
+function readAvifSize(bytes: Buffer): ImageSize {
+  const typeOffset = bytes.indexOf('ispe', 0, 'ascii');
+  if (typeOffset < 4) {
+    throw new Error('AVIF file has no ispe property');
+  }
+  return { width: bytes.readUInt32BE(typeOffset + 8), height: bytes.readUInt32BE(typeOffset + 12) };
+}
+
 /** Reads the width and height of an SVG file from its root `viewBox`. */
 function readSvgSize(text: string): ImageSize {
   const match = /<svg\b[^>]*\bviewBox="\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)\s*"/.exec(text);
@@ -205,9 +218,13 @@ function readSvgSize(text: string): ImageSize {
 
 /** Reads the intrinsic size of a drawing by its extension. */
 function readDrawingSize(filePath: string): ImageSize {
-  return filePath.endsWith('.svg')
-    ? readSvgSize(readFileSync(filePath, 'utf-8'))
-    : readWebpSize(readFileSync(filePath));
+  if (filePath.endsWith('.svg')) {
+    return readSvgSize(readFileSync(filePath, 'utf-8'));
+  }
+  if (filePath.endsWith('.avif')) {
+    return readAvifSize(readFileSync(filePath));
+  }
+  return readWebpSize(readFileSync(filePath));
 }
 
 /** Returns the URLs listed in a `srcset` string, without width descriptors. */
@@ -441,6 +458,9 @@ describe('HOW_WE_BUILD_PARTS illustrations', () => {
         const avifPath = toPublicPath(url.replace(/\.webp$/, '.avif'));
         expect(existsSync(avifPath), `${layer.id}: AVIF of ${url}`).toBe(true);
         expect(statSync(avifPath).size, `${layer.id}: AVIF of ${url}`).toBeLessThan(MAX_DRAWING_BYTES);
+        expect(readDrawingSize(avifPath), `${layer.id}: AVIF of ${url}`).toEqual(
+          readDrawingSize(toPublicPath(url)),
+        );
       });
       const [oneX, twoX] = urls.map((url) => readDrawingSize(toPublicPath(url)));
       expect(twoX, layer.id).toEqual({ width: oneX.width * 2, height: oneX.height * 2 });

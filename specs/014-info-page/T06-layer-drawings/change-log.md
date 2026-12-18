@@ -1,5 +1,36 @@
 # Change log: T06 Layer drawings exported and checked
 
+## [2026-12-18T15:34:26+00:00] - test(web): address the T06 review nits in the layer drawing checks
+
+**Outcome sought:** as below; this entry answers the PASS-WITH-NITS review (`review-log.md`, 2026-12-18).
+**Sources:** `specs/014-info-page/T06-layer-drawings/review-log.md`, findings 1 to 5.
+
+### Red
+- Mutation used as the failing case for finding 2: `floor-dpm@2x.avif` replaced by the 1x AVIF ->
+  `AssertionError: floor-dpm: AVIF of /resource/how-we-build/foundation/floor-dpm@2x.webp: expected
+  { width: 640, height: 360 } to deeply equal { width: 1280, height: 720 }`; file restored.
+
+### Green
+- Files changed: `apps/web/src/data/__tests__/how-we-build-data.test.ts` (AVIF dimensions read from the `ispe`
+  property and compared with the WebP of the same name, finding 2); `apps/web/scripts/export-layer-drawings.ts`
+  (header says the 400px box applies to desktop and tablet, finding 4; JSDoc on `main`, finding 5); this change
+  log (the Sources line of the entry below now names `specs/014-info-page/design/canvas/PicExplorerD.dc.html`,
+  finding 1)
+- Passing run: `npx vitest run src/data/__tests__/how-we-build-data.test.ts` (in `apps/web`) ->
+  `Tests  23 passed (23)`
+
+### Checks
+- `pnpm --filter @modular-house/web lint` and `typecheck` -> exit 0
+
+### Deviations
+- Finding 3 is carried forward to T12: the `srcSet` uses width descriptors, and `LayerIllustration` has no
+  `sizes` member, so without one the browser assumes `100vw` and picks the 1280w file on most screens. T12
+  either adds an optional `sizes` member (additive) or the panel's default renderer supplies `sizes` for its
+  reserved box.
+
+### Open for the owner
+- none
+
 ## [2026-12-18T15:29:54+00:00] - feat(web): export the how we build layer drawings
 
 **Outcome sought:** the 8 foundation drawings from `specs/014-info-page/design/drawings/foundation/` become AVIF
@@ -11,7 +42,7 @@ The wall SVGs (12, plus the 6 `-ab` versions) and roof SVGs (7) are copied uncha
 **Sources:** `specs/014-info-page/plan.md`, sections "2. Assets" and "3.4 Responsive layout" (400px drawing box,
 20px padding); `specs/014-info-page/design/README.md`, sections "Folder contents" and "Asset notes for T06 and
 T16"; `specs/014-info-page/implementation-script.md`, section "Decisions already made", item 10;
-`specs/014-info-page/canvas` artboard `PicExplorerD.dc.html` (drawing box markup).
+`specs/014-info-page/design/canvas/PicExplorerD.dc.html` (drawing box markup).
 
 ### Red
 - Test: `apps/web/src/data/__tests__/how-we-build-data.test.ts` - `HOW_WE_BUILD_PARTS illustrations > declares the

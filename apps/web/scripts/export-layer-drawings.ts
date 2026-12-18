@@ -15,10 +15,10 @@
  *   1x and 2x:
  *     <layer>.webp, <layer>.avif         640x360  (1x)
  *     <layer>@2x.webp, <layer>@2x.avif   1280x720 (2x)
- *   The drawing box is 400px tall with 20px padding at every breakpoint, so
+ *   On desktop and tablet the drawing box is 400px tall with 20px padding, so
  *   a 16:9 drawing is shown at most 360px tall and 640px wide
  *   (specs/014-info-page/plan.md, section "3.4 Responsive layout"); the phone
- *   box is smaller and is served by the same 1x/2x pair.
+ *   box (250px) is smaller and is served by the same 1x/2x pair.
  * - Vector parts (wall, roof): every SVG is copied unchanged, keeping its file
  *   name (specs/014-info-page/implementation-script.md, section "Decisions
  *   already made", item 10).
@@ -143,6 +143,7 @@ function exportVector(sourcePath: string, outputDir: string): ExportedFile {
   return { output, bytes: fs.statSync(output).size };
 }
 
+/** Exports every part's drawings, prints one line per file and fails on any file over the limit. */
 async function main(): Promise<void> {
   const written: ExportedFile[] = [];
 

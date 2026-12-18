@@ -1,0 +1,597 @@
+# AI implementation script: How We Build page (`/how-we-build`)
+
+> Owner: fill in the Owner inputs, set the SESSION GOAL, then paste this whole file into a new chat.
+> Run one phase per chat. The worklist below keeps the progress.
+
+---
+
+**SESSION GOAL:** Phase 1
+
+You are implementing `specs/014-info-page/plan.md` (the How We Build page) in this monorepo
+(`apps/web`, `apps/api`, `packages/ui`) on branch `014-info-page`. Work only on the phase in the SESSION
+GOAL, one task at a time, in the order given. Every task is test-first: a failing test, the smallest
+change that makes it pass, then a tidy-up with the tests still green.
+
+This script replaces Batch D of `specs/014-info-page/fixing_old_bugs/agent-implementation-prompt.md`
+(section "Worklist", "Batch D: the info page"). Plan section "Summary" records that the How We Build
+page supersedes the planning-permission page assumed there. Tasks D1, D3 and D4 of that batch are carried
+over below as T01, T20 and T22.
+
+## Owner inputs
+
+Never guess a blank value. A blank input blocks only the tasks listed beside it.
+
+- **Canvas copy export** (`content.js` from the design canvas "How we build — page redesign"), saved
+  in the repo or a local path (blocks T04, T05 wording, T14 wording): `____`
+- **Exported layer drawings** from the canvas uploads: folder path, or "not yet" (blocks T06):
+  `____`
+- **Hero photograph**: path, or "use the stand-in" (plan section 2, "Assets") (blocks T16 image only):
+  `____`
+- **Quote link parameter**: keep `/contact?product=garden-room-<m²>`, or use a new `size` parameter
+  (plan section 8, "Open Before Launch", fourth bullet) (blocks T15, T18): `____`
+  (suggested: keep `product`, since `apps/web/src/routes/Contact.tsx` already maps it)
+
+## Sources of truth, in order
+
+1. This file: the owner inputs, the worklist and the rules.
+2. `specs/014-info-page/plan.md`: scope, design and behaviour. Section names are quoted in each task.
+3. `specs/014-info-page/fixing_old_bugs/codebase-questions.md`: where things live, especially
+   "Q7. Where do prices and floor plans come from?", "Q13. What does adding a public page involve?" and
+   "Q14. Which components could an info page reuse?". Line numbers may have moved.
+4. `specs/014-info-page/fixing_old_bugs/improvement-plan.md`: sections "2. Correct the prices given to
+   Google" and "4. Build the info page", for the decisions this page inherits.
+5. `.docs/COMMIT_CONVENTION.md`: commit types, as narrowed by the commit rule below.
+
+If two sources conflict, or the code no longer matches the plan, stop and ask. Two conflicts are already
+resolved in this script and must not be re-opened; see "Decisions already made" below.
+
+## Decisions already made
+
+These settle points where `plan.md` and the current code disagree. Each task that is affected says so.
+
+1. **Where the explorer types live.** Plan section "1. Data Model" places `BuildPart`, `BuildLayer`,
+   `LayerOptionGroup` and `LayerIllustration` in `apps/web/src/types/how-we-build.ts`. The UI package
+   cannot import from `apps/web`, so these four interfaces are owned by `packages/ui`
+   (`packages/ui/src/components/LayerExplorer/layer-explorer.types.ts`) and exported from
+   `packages/ui/src/index.ts`. `apps/web/src/types/how-we-build.ts` holds only the page-level types that
+   must stay free of `@modular-house/ui` (hero copy, intro copy, checklist row).
+2. **Files read by the build scripts stay free of the UI package.** `routes-metadata.ts` is
+   type-checked by `apps/web/tsconfig.node.json`, which cannot resolve `@modular-house/ui`. The commit
+   `9953b1e` ("type-check the house extension FAQs without the built UI package") moved FAQ data into
+   `apps/web/src/data/house-extension-faqs.ts` for this reason. The builder checklist therefore lives in
+   its own UI-free file, `apps/web/src/data/how-we-build-checklist.ts`, and is added to
+   `tsconfig.node.json`.
+3. **`partLabel` is derived, not stored.** Plan section "1. Data Model" lists `partLabel` on
+   `BuildPart` but describes it as "derived, not hand-typed". It is computed by a helper and is not a
+   data field.
+4. **Part ids keep autocomplete without collapsing to `string`.** The plan's
+   `'foundation' | 'wall' | 'roof' | string` reduces to `string`. Use
+   `type KnownBuildPartId = 'foundation' | 'wall' | 'roof'` and
+   `type BuildPartId = KnownBuildPartId | (string & {})`.
+5. **Hooks are colocated.** `packages/ui/src/hooks/` does not exist. Hooks live beside the component that
+   owns them, as `packages/ui/src/components/PromoBanner/useCountdown.ts` does.
+6. **UI tests run in a real browser.** `packages/ui/vite.config.ts` runs `src/**/*.test.{ts,tsx}` in
+   Vitest browser mode (Playwright, Chromium). `apps/web` tests run in jsdom with the mocks in
+   `apps/web/src/test/setup.ts` (which already stubs `IntersectionObserver` and `matchMedia`).
+7. **Contact slugs are derived once.** `routes-metadata.ts` builds `garden-room-${areaM2}` for the
+   offer links. The size picker uses the same derivation, moved into one shared helper, rather than a
+   second copy.
+
+## Start of session
+
+1. Run `git status` and check the branch. `CLAUDE.md` and `.claude/settings.json` may hold the owner's
+   uncommitted changes: leave them alone and never commit them. If anything else is uncommitted, stop
+   and report it.
+2. Find the first unticked task in your phase and check that its owner inputs are filled in.
+3. Use `graphify query "<question>"` to locate code before searching or reading files, and
+   `graphify explain "<symbol>"` for a single component or hook. Read raw files only for lines the graph
+   has already located. Put this rule in the prompt of any subagent that explores code.
+4. State the phase in two or three lines, then begin.
+
+## For each task
+
+1. **Create the task folder** `specs/014-info-page/<task id>-<slug>/`, using the folder name printed
+   beside the task (for example `specs/014-info-page/T07-layer-tabs/`). Create `change-log.md` from the
+   template in "Log templates" before writing any code. Leave `review-log.md` to the reviewer.
+2. **Red.** Write the test listed under "Tests first". Run it and confirm it fails for the expected
+   reason (a missing export or a wrong value, not a syntax error). Paste the failing line into the change
+   log.
+3. **Green.** Make the smallest change that passes. Run the test again and paste the passing summary.
+4. **Refactor.** Tidy names and comments with the tests still green.
+5. Run lint, typecheck and the tests of every package you changed.
+6. Tick the box only when every "Done when" line is met. Add a `> note:` line below it for any deviation,
+   and record the same deviation in the change log.
+7. Commit the task by itself, including the ticked box and its task folder, following the commit rule.
+8. Hand the task to the reviewer (see "Reviewer instructions"). Start the next task only when the
+   reviewer's verdict is PASS or PASS-WITH-NITS. A FAIL is fixed in the same task folder, with a new
+   change-log entry.
+
+## Typing rules
+
+- Every component prop set is an exported `interface` named `<Component>Props`, with a JSDoc line on
+  every member and `@default` on every optional member, matching
+  `packages/ui/src/components/StatsBar/StatsBar.tsx` ("SECTION 1: TYPE DEFINITIONS").
+- Every hook has an exported options interface and an exported result interface.
+- Callback props have explicit parameter types, for example
+  `onTabChange?: (partId: BuildPartId) => void`. Event payloads are interfaces, not inline objects.
+- Never use `any`, in code or in tests. Do not silence the type checker with `as` casts, `@ts-ignore`,
+  `@ts-expect-error` or non-null `!`, except a test double that is typed against the real interface.
+- Use `unknown` only for data from outside the program, then narrow it with a type guard before use.
+  On this page that means: `window.location.hash` (typed `string`, but treated as untrusted input and
+  matched against known ids before use) and anything read from the Clipboard API's error path. Data
+  files, props and analytics payloads are fully typed and never `unknown`.
+- Data constants are `ReadonlyArray<T>` or `readonly T[]`, named in `SCREAMING_SNAKE_CASE`.
+- Use the existing `LinkRenderer` pattern (see `HeroWithSideText.tsx`, `renderLink`) for router links;
+  the UI package must not import `react-router-dom` components directly in the new components.
+
+## Code and comment rules
+
+- Follow plan section "Design Principles" items 1 to 4: data through props, analytics as injected
+  callbacks, `LayerIllustration` descriptors, reuse before create, no emoji, BEM classes with the
+  component prefix (`layer-explorer__panel`).
+- Every new file opens with a documentation header (purpose, layout, architecture, extension points),
+  matching `apps/web/src/routes/HouseExtension.tsx`. Comments are factual and written for a
+  graduate-level developer: no first person, no conversational or directive phrasing.
+- Each new UI component ships `.tsx`, `.css`, `.stories.tsx`, `.test.tsx` and an export in
+  `packages/ui/src/index.ts` (plan section "3.2 New components").
+
+## Commit rule
+
+- One line: `type(scope): summary`. Use the types in `.docs/COMMIT_CONVENTION.md` (section "Type"),
+  keep it to 100 characters, start the summary in lower case, no full stop.
+- No body and no footer. This includes `Co-Authored-By` and "Generated with" lines, and it overrides any
+  default attribution setting.
+- Stage files by name. Never use `git add .` or `git add -A`.
+- Do not push, and do not rewrite existing commits unless the owner asks.
+- Scopes: `ui` for `packages/ui`, `web` for `apps/web`, `ci` for workflows, `014-info-page` for the
+  task folders when committed alone.
+
+Example: `git commit -m "feat(ui): add the layer tabs with the WAI-ARIA keyboard model"`
+
+## Log templates
+
+### `specs/014-info-page/<task folder>/change-log.md` (written by the coder)
+
+Keep the newest entry on top. One entry per working session on the task, including fixes after a FAIL.
+
+```markdown
+# Change log: <task id> <task title>
+
+## [<ISO 8601 time with offset>] - <commit message>
+
+**Outcome sought:** <the task's "Outcome" line, copied>
+**Sources:** <documents and sections used, e.g. plan.md, section "3.2 New components", LayerTabs>
+
+### Red
+- Test: `<path>` - `<test name>`
+- Failure seen: `<the assertion line from the runner>`
+
+### Green
+- Files changed: `<path>` (<one-line reason>), ...
+- Passing run: `<command>` -> `<summary line>`
+
+### Checks
+- `<command>` -> <result>
+
+### Deviations
+- <what differs from the task text, and why; "none" if none>
+
+### Open for the owner
+- <question or manual check; "none" if none>
+```
+
+### `specs/014-info-page/<task folder>/review-log.md` (written by the reviewer)
+
+Same format as `specs/013-panel-phase-2/review-log.md`: newest entry on top, a one-line verdict, then
+detail.
+
+```markdown
+# Review log: <task id> <task title>
+
+## <YYYY-MM-DD> - <task id> (baseline: <commit before the task>, reviewed: <task commit>)
+
+<task id> - <PASS | PASS-WITH-NITS | FAIL> - <fragment summarising the verdict>
+
+**Done when, line by line:**
+- [x] <line> - <evidence: command run and result, or file and line>
+
+**Re-run by the reviewer:** `<command>` -> <result>
+
+**Typing audit:** `any` found: <none | locations>. `unknown` uses: <none | each one and why it is
+external input>.
+
+**Diff audit:** `git diff --name-only <baseline> <task commit>` lists <n> files; each is named in the
+change log: <yes | no, list>. Dependency or lockfile changes: <none | list>.
+
+**Findings:** <numbered list with file:line, severity (blocking | nit), and the fix asked for>
+```
+
+## Reviewer instructions
+
+Run the review in a fresh chat (or a separate agent), not in the coder's session.
+
+1. Read the task in this file and its `change-log.md`. Do not trust the change log's claims: re-run the
+   tests named under "Tests first" and the checks, and confirm that each test fails if the change is
+   reverted (revert locally, run, restore).
+2. Check every "Done when" line against evidence and write the verdict in `review-log.md`.
+3. Audit typing: `git diff <baseline> <commit> | grep -nE "\bany\b|as unknown as|@ts-(ignore|expect-error)"`
+   and justify or reject every hit against "Typing rules".
+4. Check that every document reference in new files and logs names the document, its directory and its
+   section.
+5. Commit only the review log: `docs(014-info-page): review <task id>`.
+
+## Worklist
+
+Tasks are numbered in the order to run them. The step of plan section "7. Task Order" that each task
+belongs to is shown in brackets. T01 runs first, ahead of plan step 6, because it guards every later
+routing change.
+
+### Phase 1: data and guard rails (plan steps 1 and 2)
+
+- [ ] **T01. Every listed route has a component.** Folder: `T01-route-coverage-guard`. [step 6, done
+  first as a guard]
+  Sources: plan section "6. Testing", "Route" bullet; `fixing_old_bugs/codebase-questions.md`, "Q13.
+  What does adding a public page involve?" ("Main risk"); `fixing_old_bugs/agent-implementation-prompt.md`,
+  task D1.
+  Outcome: a test that compares `routesMetadata` paths (apart from `*`) with the keys of `componentMap`
+  in `apps/web/src/route-config.tsx`, so a page that is listed but not mapped can no longer ship as a
+  200 "not found" page.
+  Tests first: `apps/web/src/test/routes/route-coverage.test.tsx`. Prove it can fail by removing one
+  entry from a copy of the map inside the test (do not edit `route-config.tsx` to prove it).
+  Done when: the test passes on the current code, and the failure case in the test shows the missing
+  path by name.
+
+- [ ] **T02. Explorer types and pure helpers in the UI package.** Folder: `T02-explorer-types`. [step 1]
+  Sources: plan section "1. Data Model"; this file, "Decisions already made" items 1, 3 and 4.
+  Outcome: `packages/ui/src/components/LayerExplorer/layer-explorer.types.ts` exports
+  `KnownBuildPartId`, `BuildPartId`, `LayerIllustration`, `LayerOptionGroup`, `BuildLayer` and
+  `BuildPart` (without `partLabel`), and `layer-explorer.utils.ts` exports pure helpers:
+  `getMarkerNumber(marker: string): string` ('1A' -> '1'), `getProgressSegments(layers): number`
+  (distinct numeric markers), `getSegmentIndex(layers, layerId): number` and
+  `formatPartLabel(index: number, total: number): string` ('Part 1 of 3'). All are exported from
+  `packages/ui/src/index.ts`.
+  Tests first: `layer-explorer.utils.test.ts` covering plain markers, A/B markers sharing one segment,
+  and a part with no option groups.
+  Done when: the Wall shape (9 positions, A/B at 1, 2 and 9) gives 9 segments; `pnpm --filter
+  @modular-house/ui typecheck` passes.
+
+- [ ] **T03. Builder checklist data, free of the UI package.** Folder: `T03-builder-checklist-data`.
+  [step 1]
+  Sources: plan section "1. Data Model" (last paragraph, `BUILDER_CHECKLIST`); plan section "4. Page and
+  Routing" (`FAQPage` built from the checklist); this file, "Decisions already made" item 2.
+  Outcome: `apps/web/src/types/how-we-build.ts` exports `BuilderChecklistRow`
+  (`id`, `question`, `ourAnswer`, `whyItMatters`) and the page copy types (`HowWeBuildHeroCopy`,
+  `HowWeBuildIntroCopy`), with no imports from `@modular-house/ui`.
+  `apps/web/src/data/how-we-build-checklist.ts` exports `BUILDER_CHECKLIST` (9 rows, copy from the
+  canvas export). Both files are added to `apps/web/tsconfig.node.json` "include", with its header
+  comment updated.
+  Tests first: `apps/web/src/data/__tests__/how-we-build-checklist.test.ts`: 9 rows, unique ids, no
+  empty field, no field that still contains placeholder text such as "TODO" or "Lorem".
+  Done when: `pnpm --filter @modular-house/web typecheck` (which runs both tsconfigs) passes.
+
+- [ ] **T04. Page data and data-integrity tests.** Folder: `T04-how-we-build-data`. [step 1]
+  Needs: canvas copy export.
+  Sources: plan section "1. Data Model" ("Data rules" and "Other data in the same file").
+  Outcome: `apps/web/src/data/how-we-build-data.ts` exports `HOW_WE_BUILD_PARTS:
+  ReadonlyArray<BuildPart>` (Foundation 8 layers top to ground, Wall 9 positions outside to inside with
+  A/B at 1, 2 and 9, Roof 7 top to ceiling), `HOW_WE_BUILD_HERO`, `HOW_WE_BUILD_STATS` (190mm, 350mm,
+  100mm, 60 yr, typed as the UI package's `StatItem`) and `HOW_WE_BUILD_INTRO`. Illustration paths point
+  to `/resource/how-we-build/{part}/{layer-id}.webp`; the files arrive in T06.
+  Tests first: `apps/web/src/data/__tests__/how-we-build-data.test.ts`: layer counts per part; part
+  ids are `foundation`, `wall`, `roof` in that order; markers unique within a part; both members of an
+  option group share the numeric marker; every layer has exactly one of `thicknessMm` or `tag`; layer
+  ids unique across the page (they are DOM ids); four stats with the plan's values; progress segments
+  per part equal the distinct numeric markers (using T02's helper).
+  Done when: all of the above pass. Illustration existence is not tested yet (T06).
+
+- [ ] **T05. Quote sizes derived from the product catalogue.** Folder: `T05-quote-sizes-selector`.
+  [step 1]
+  Needs: quote link parameter.
+  Sources: plan section "1. Data Model" ("Sizes and prices are not duplicated"); `fixing_old_bugs/
+  improvement-plan.md`, section "2. Correct the prices given to Google"; `fixing_old_bugs/
+  codebase-questions.md`, "Q7. Where do prices and floor plans come from?"; this file, "Decisions
+  already made" item 7.
+  Outcome: a React-free helper `toContactProductSlug(product)` (returns `garden-room-<areaM2>`) is
+  shared by `routes-metadata.ts` (`GARDEN_ROOM_OFFERS`) and a new `selectQuoteSizes()` that returns
+  `ReadonlyArray<QuoteSize>` (`id`, `name`, `areaM2`, `priceCents`, `contactSlug`, `inStock`) from
+  `CONFIGURATOR_PRODUCTS`. `PRODUCT_SLUG_MAP` moves out of `apps/web/src/routes/Contact.tsx` into a
+  React-free module so tests and the selector can read it; `Contact.tsx` imports it unchanged.
+  Tests first: `apps/web/src/data/__tests__/how-we-build-sizes.test.ts`: one size per product; name,
+  area and price equal the product data; every `contactSlug` is a key of `PRODUCT_SLUG_MAP`. The
+  existing `apps/web/src/test/routes/garden-room-offers.test.tsx` must still pass.
+  Done when: changing a product price makes no How We Build test fail except by design (the size picker
+  follows the catalogue), and no price literal appears in any How We Build file.
+
+- [ ] **T06. Layer drawings exported and checked.** Folder: `T06-layer-drawings`. [step 2]
+  Needs: exported layer drawings.
+  Sources: plan section "2. Assets".
+  Outcome: drawings in `apps/web/public/resource/how-we-build/{part}/{layer-id}.{avif,webp}`, 1x and 2x
+  for the reserved box widths, each under 150KB, produced with `pnpm --filter @modular-house/web
+  optimise:images` (`apps/web/scripts/optimise-images.ts`) or an extension of it. `srcSet` added to
+  each `LayerIllustration` in the data file.
+  Tests first: extend `how-we-build-data.test.ts`: every illustration `src` and every `srcSet` entry
+  exists under `apps/web/public`; every file is under 150KB; `width` and `height` match the file.
+  Done when: the tests pass, and the change log lists each source file used. If the Wall or Roof
+  drawings are drafts (plan section 8, second bullet), record that under "Open for the owner".
+
+### Phase 2: explorer components and hooks (plan steps 3 and 4)
+
+All Phase 2 work is in `packages/ui/src/components/`. Tests run in Chromium (see "Decisions already
+made" item 6). Run `pnpm --filter @modular-house/ui test` and `pnpm --filter @modular-house/ui lint`.
+
+- [ ] **T07. `LayerTabs`.** Folder: `T07-layer-tabs`.
+  Sources: plan section "3.2 New components", `LayerTabs`; section "3.4 Responsive layout"
+  (tab heights).
+  Outcome: `LayerTabs/LayerTabs.tsx` with `LayerTabsProps` (`tabs: ReadonlyArray<{ id: BuildPartId;
+  label: string; controlsId: string }>`, `activeId`, `onSelect`, `ariaLabel`). A `role="tablist"` of
+  `role="tab"` buttons with `aria-selected`, `aria-controls`, roving `tabIndex`; Left/Right wrap,
+  Home/End jump; selection follows focus. 52px tall, 48px at 640px and below; selected tab changes its
+  fill colour, not only an underline.
+  Tests first: ARIA attributes; only the active tab has `tabIndex=0`; each key moves focus and calls
+  `onSelect` with the right id; wrapping at both ends; computed height at 1440px and 390px viewports.
+  Done when: tests pass and a story shows three tabs with the active state.
+
+- [ ] **T08. `LayerCard`.** Folder: `T08-layer-card`.
+  Sources: plan section "3.2 New components", `LayerCard`; section "3.4 Responsive layout"
+  (typography).
+  Outcome: `LayerCard/LayerCard.tsx` renders one `article` with `id={layer.id}`, an `h3` "<marker>.
+  <name>", "<n>mm" or the tag, the option chip when present, and a `dl` with "What it is", "Why it
+  matters to you", "Question to ask any builder". `scroll-margin-top` reads the CSS custom property
+  `--layer-explorer-scroll-offset`. Props: `layer: BuildLayer`, `isCurrent: boolean`.
+  Tests first: thickness shown as "90mm" and tag shown only without thickness; chip rendered only with
+  an option group; `dl` has three `dt`/`dd` pairs in order; `isCurrent` sets `aria-current="true"` and a
+  BEM modifier; `scroll-margin-top` resolves from the custom property.
+  Done when: tests pass and stories cover a plain layer, a tagged layer and an A/B option.
+
+- [ ] **T09. `useDwell`.** Folder: `T09-use-dwell`.
+  Sources: plan section "3.3 New hooks", `useDwell`; section "5. Analytics" (`layer_view`, 1s, once
+  per layer per page view).
+  Outcome: `LayerExplorer/useDwell.ts`, `useDwell<T extends string>(value: T | null, ms: number,
+  callback: (value: T) => void): void`. Fires once per distinct value after it stays unchanged for
+  `ms`; never fires twice for the same value in one mount; cancels on change and on unmount.
+  Tests first (fake timers): fires after `ms`; does not fire if the value changes first; does not
+  fire again when the value returns; no call after unmount.
+  Done when: tests pass.
+
+- [ ] **T10. `useHashSelection`.** Folder: `T10-use-hash-selection`.
+  Sources: plan section "3.3 New hooks", `useHashSelection`; section "3.2 New components",
+  `LayerExplorer` (hash bullet).
+  Outcome: `LayerExplorer/useHashSelection.ts`. Options: `parts: ReadonlyArray<BuildPart>`,
+  `defaultPartId`. Result: `activePartId`, `selectPart(id)`, `initialLayerId` (set when the hash named a
+  layer). Reads `window.location.hash` once on mount as untrusted input, narrows it with a type guard
+  against known part and layer ids, and writes the part id back with `history.replaceState` (no new
+  history entries, no scroll). Safe when `window` is undefined (prerender).
+  Tests first: `#wall` selects Wall; `#walls-frame` selects Wall and returns that layer id; an unknown
+  or malformed hash (`#<script>`, `#`, empty) falls back to the default; `selectPart` updates the hash
+  without adding history; rendering with `renderToString` does not throw.
+  Done when: tests pass.
+
+- [ ] **T11. `useCurrentLayer`.** Folder: `T11-use-current-layer`.
+  Sources: plan section "3.3 New hooks", `useCurrentLayer`.
+  Outcome: `LayerExplorer/useCurrentLayer.ts`. Options: `layerIds`, `panelRef`, and an optional
+  `createObserver` factory (defaults to `IntersectionObserver`) so tests and future scrolling models can
+  replace it. Root margin is the bottom edge of the sticky panel. Current layer is the last one whose
+  heading has passed that edge; at the end of the list the last layer is current; with nothing passed,
+  the first layer is current. Result: `{ currentLayerId, index }`. Observers disconnect on unmount and
+  when `layerIds` change.
+  Tests first: with a fake observer, drive entries and assert the current id; end-of-list rule; reset
+  on new `layerIds`; disconnect on unmount. One test uses the real `IntersectionObserver` in Chromium
+  with a scrolled fixture.
+  Done when: tests pass.
+
+- [ ] **T12. `LayerPanel`.** Folder: `T12-layer-panel`.
+  Sources: plan section "3.2 New components", `LayerPanel`; section "3.4 Responsive layout" (panel
+  column).
+  Outcome: `LayerPanel/LayerPanel.tsx`. Props: `part: BuildPart`, `partIndex`, `partCount`,
+  `currentLayer: BuildLayer`, `renderIllustration?: (illustration: LayerIllustration) => ReactNode`
+  (default renders `<picture>` with AVIF and WebP sources and reserved `width`/`height`). Shows title,
+  lead, layer count, `formatPartLabel`, "Now reading: <marker>. <name>" in an `aria-live="polite"`
+  region updated only after 500ms without change, and a segmented progress bar (T02 helpers). 200ms
+  cross-fade between drawings, none under `prefers-reduced-motion`. A sentinel and observer add the
+  `layer-panel--overlaid` modifier (shadow-overlay token, 300ms fade) once the list scrolls beneath.
+  The panel writes its measured height to `--layer-explorer-scroll-offset` for T08.
+  Tests first: live region text changes only after 500ms and only once for rapid changes; progress
+  shows the right filled segment for '1A' and '1B'; reduced-motion class under an emulated media query;
+  custom `renderIllustration` replaces the default; reserved box keeps its size while the image loads.
+  Done when: tests pass.
+
+- [ ] **T13. `LayerExplorer`.** Folder: `T13-layer-explorer`.
+  Sources: plan section "3.2 New components", `LayerExplorer`; section "3.4 Responsive layout";
+  section "2. Assets" (last bullet, preload).
+  Outcome: `LayerExplorer/LayerExplorer.tsx` composes T07, T08, T12 and hooks T09 to T11. Props:
+  `parts`, `initialPartId?`, `stickyTopOffset: { desktop: number; phone: number }` (64 and 56),
+  `onTabChange?`, `onLayerView?`, `onReachedEnd?`, `renderIllustration?`. Owns only `activePartId` and
+  `currentLayerId`. A tab change swaps panel and list, jumps (no smooth scroll) to the top of the panel
+  and makes layer 1 current. `onLayerView` fires through `useDwell` at 1000ms; `onReachedEnd` fires once
+  per part per mount. The next layer's drawing is preloaded when the current layer changes. At 640px and
+  below the part summary is the first list item.
+  Tests first: tab change resets to layer 1 and calls `onTabChange` once; `#roof` on mount opens Roof;
+  each callback's payload type and count; preload `<link>` or `Image` request for the next drawing;
+  phone layout order at 390px.
+  Done when: tests pass, and stories exist for each part at 1440, 834 and 390 widths (plan section
+  "6. Testing", "Storybook").
+
+### Phase 3: closing sections (plan step 5)
+
+- [ ] **T14. `BuilderChecklist`.** Folder: `T14-builder-checklist`.
+  Sources: plan section "3.2 New components", `BuilderChecklist`.
+  Outcome: `BuilderChecklist/BuilderChecklist.tsx`. Props: `heading`, `intro`, `rows:
+  ReadonlyArray<ChecklistRow>` (structurally the same as `BuilderChecklistRow` from T03), `columnLabels`,
+  `onCopy?: (result: 'clipboard' | 'fallback') => void`. A three-column table with `th scope="row"` for
+  the question; label/value pairs at 640px and below. "Copy the Checklist" writes plain text with the
+  Clipboard API; when that is missing or rejects, a fallback selects a hidden textarea and uses
+  `document.execCommand('copy')`. The label reads "Copied to clipboard" for 3s, announced politely. The
+  rejection reason is caught as `unknown` and never read beyond logging its type.
+  Tests first: table semantics; copied text format; success path; fallback path when
+  `navigator.clipboard` is undefined and when `writeText` rejects; label returns after 3s; `onCopy`
+  payload.
+  Done when: tests pass; a story uses generic rows (the component is not named after this page).
+
+- [ ] **T15. `SizeQuotePicker`.** Folder: `T15-size-quote-picker`.
+  Needs: quote link parameter.
+  Sources: plan section "3.2 New components", `SizeQuotePicker`.
+  Outcome: `SizeQuotePicker/SizeQuotePicker.tsx`. Props: `heading`, `copy`, `phone: { display: string;
+  href: string }`, `sizes: ReadonlyArray<QuoteSizeOption>`, `defaultSizeId`, `formatPrice: (cents:
+  number) => string`, `buildQuoteHref: (size: QuoteSizeOption) => string`, `onSizePick?`,
+  `onQuoteClick?`, `renderLink: LinkRenderer`. A `role="group"` of buttons with `aria-pressed`, a live
+  summary ("The Studio, 25m², from €43,450."), and a "Get a Free Quote" link built by `buildQuoteHref`
+  (the page supplies `/contact?product=<contactSlug>`, plus `&interest=true` when not in stock, matching
+  `GARDEN_ROOM_OFFERS` in `routes-metadata.ts`).
+  Tests first: exactly one button pressed; picking updates summary and link; callbacks receive the size
+  id; unknown `defaultSizeId` falls back to the first size; `renderLink` is used for the link.
+  Done when: tests pass. The price shown comes from props only; no price literal in the component.
+
+### Phase 4: page, routing and links (plan step 6)
+
+- [ ] **T16. Hero choice.** Folder: `T16-hero-choice`.
+  Needs: hero photograph (or "use the stand-in").
+  Sources: plan section "3.1 Reused", Hero row; `fixing_old_bugs/codebase-questions.md`, "Q14. Which
+  components could an info page reuse?".
+  Outcome: a recorded decision between `HeroBoldBottomText` (has `titleLine2` in the accent colour, no
+  kicker) and `HeroWithSideText` (has `subtitle` and a `ReactNode` `title`) for kicker "How we build",
+  accent "layer by layer", CTA "See What's Inside" to `#explore`, overlay, 620px. If neither fits, add
+  one optional prop with a default that leaves current output unchanged.
+  Tests first (only if a prop is added): a snapshot or DOM assertion that an existing caller renders the
+  same markup without the new prop, and a test of the new prop.
+  Done when: the change log names the chosen component and why; existing hero tests pass.
+
+- [ ] **T17. `HowWeBuild` route and registration.** Folder: `T17-how-we-build-route`.
+  Sources: plan section "4. Page and Routing" (first two bullets); `fixing_old_bugs/
+  codebase-questions.md`, "Q13. What does adding a public page involve?"; pattern:
+  `apps/web/src/test/routes/cookie-policy.test.tsx`.
+  Outcome: `apps/web/src/routes/HowWeBuild.tsx` composes Header (transparent over the hero), hero,
+  `StatsBar` (dark tone; if `StatsBarBackground` has no dark value, add `'dark'` as a new union member
+  with its own CSS, leaving existing values unchanged), explorer intro, `LayerExplorer` with
+  `id="explore"`, `BuilderChecklist`, `SizeQuotePicker`, footer, in plan order ("Summary", page order).
+  Data comes only from T03 to T05. `'/how-we-build': HowWeBuild` is added to `componentMap`. No SEO tags
+  in the component.
+  Tests first: `apps/web/src/test/routes/how-we-build.test.tsx`: renders at `/how-we-build` with one
+  `h1`; sections appear in plan order; the explorer has three tabs; T01's guard still passes (it checks
+  metadata against the map, so mapping the route before T18 adds metadata is safe).
+  Done when: tests pass.
+
+- [ ] **T18. Metadata and structured data.** Folder: `T18-how-we-build-metadata`.
+  Sources: plan section "4. Page and Routing" (third and fourth bullets); patterns:
+  `apps/web/src/data/house-extension-faqs.ts` and `apps/web/src/test/routes/house-extension-faqs.test.tsx`.
+  Outcome: a `routesMetadata` entry with title, description, canonical, Open Graph image, Twitter card,
+  sitemap priority 0.7, and `WebPage`, `BreadcrumbList` and `FAQPage` schema. The `FAQPage` items are
+  generated from `BUILDER_CHECKLIST` (question and our answer).
+  Tests first: schema question and answer text equals the checklist exactly; the route is in the sitemap
+  set; T01's guard passes with the new path.
+  Done when: tests pass and `pnpm --filter @modular-house/web typecheck` passes (node config included).
+
+- [ ] **T19. Navigation and contextual links.** Folder: `T19-how-we-build-links`.
+  Sources: plan section "3.1 Reused", Header and Footer rows; plan section "4. Page and Routing", last
+  bullet; pattern: `apps/web/src/test/components/footer-cookie-link.test.tsx`.
+  Outcome: "How We Build" in the header nav list (`apps/web/src/components/Header.tsx`), "How we build"
+  in the footer (`apps/web/src/components/Footer.tsx`), and a "See what's inside the walls" link on
+  `GardenRoom.tsx` and `HouseExtension.tsx`, placed through existing props or data, not by editing the
+  shared components' markup.
+  Tests first: each link exists with the correct `href` and accessible name.
+  Done when: tests pass.
+
+- [ ] **T20. Build verification in CI.** Folder: `T20-build-verification`.
+  Sources: plan section "4. Page and Routing" ("Prerender and sitemap ..."); `fixing_old_bugs/
+  agent-implementation-prompt.md`, task D4; `fixing_old_bugs/codebase-questions.md`, "Q13" ("CI does
+  not run `verify:build` or `verify:sitemap`").
+  Outcome: `/how-we-build` added to the routes checked by `apps/web/scripts/verify-build.ts` (title,
+  canonical, `h1`, JSON-LD present), and `.github/workflows/ci.yml` runs `verify:build` and
+  `verify:sitemap` after the web build.
+  Tests first: add the route to `verify-build.ts` with a deliberately wrong expected title, run
+  `pnpm build` and `verify:build`, and confirm it fails naming `/how-we-build`; then set the real title.
+  Done when: `pnpm build`, `verify:build` and `verify:sitemap` pass locally, and the CI change is
+  committed (`ci(web): ...`). Do not push.
+
+### Phase 5: analytics (plan step 7)
+
+- [ ] **T21. Typed analytics adapter.** Folder: `T21-analytics-adapter`.
+  Sources: plan section "5. Analytics"; `apps/web/src/analytics/consent.ts` (`hasAnalyticsConsent`);
+  `apps/web/src/types/google-analytics.d.ts`.
+  Outcome: `apps/web/src/analytics/events.ts` exports `AnalyticsEventMap` (event name to payload
+  interface: `tab_view { tab }`, `layer_view { tab; layer }`, `reached_end { tab }`, `size_pick { size }`,
+  `quote_click { size }`, `checklist_copy` with an empty payload) and
+  `trackEvent<K extends keyof AnalyticsEventMap>(name: K, params: AnalyticsEventMap[K]): void`. It calls
+  `window.gtag('event', name, params)` only with consent, and does nothing when `window` or `gtag` is
+  undefined.
+  Tests first: `events.test.ts`: no call without consent; no throw without `window.gtag`; correct call
+  with consent; a type-level test (`expectTypeOf`) that a wrong payload does not compile.
+  Done when: tests pass.
+
+- [ ] **T22. Wire analytics on the page.** Folder: `T22-analytics-wiring`.
+  Sources: plan section "5. Analytics" (table); plan section "Design Principles", item 1 (analytics as
+  injected callbacks).
+  Outcome: `HowWeBuild.tsx` passes thin callbacks from T21 to `LayerExplorer`, `BuilderChecklist` and
+  `SizeQuotePicker`. No UI package file mentions `gtag`, `dataLayer` or `trackEvent`.
+  Tests first: extend `how-we-build.test.tsx` with a mocked `trackEvent`: tab click sends `tab_view`;
+  size pick and quote click send their events; copy sends `checklist_copy`. A grep test asserts that
+  `packages/ui/src` contains no `gtag` or `dataLayer`.
+  Done when: tests pass.
+
+### Phase 6: responsive, accessibility and release checks (plan step 8)
+
+- [ ] **T23. Responsive and accessibility pass.** Folder: `T23-responsive-a11y`.
+  Sources: plan section "3.4 Responsive layout" (table and typography paragraph); plan section "6.
+  Testing", "Manual" bullet.
+  Outcome: layout matches the table at 1440, 834 and 390 widths; body 18/30 (17/27 phone), labels 16px,
+  layer names 26px (22px phone); reading text uses the `title` colour token, never `ink-muted`; touch
+  targets at least 44px; 2px accent focus ring; links underlined.
+  Tests first: browser-mode tests in `packages/ui` reading computed styles at each viewport for the
+  values above; Storybook a11y addon run on every new story with no violations.
+  Done when: tests pass, and the change log lists any canvas mismatch found in Storybook review for the
+  owner.
+
+- [ ] **T24. Release checks and launch list.** Folder: `T24-release-checks`.
+  Sources: plan section "7. Task Order", step 8; plan section "8. Open Before Launch".
+  Outcome: all checks below run and are recorded; `specs/014-info-page/T24-release-checks/
+  launch-checklist.md` lists every item of plan section 8 with its status, plus the manual checks of
+  plan section "6. Testing" (VoiceOver and NVDA, Lighthouse accessibility 100, CLS < 0.05, usability with
+  customers aged 45+) for the owner.
+  Done when: every check passes or its failure is recorded as it is; `graphify update .` has run.
+
+## Rules
+
+- Do only what the worklist says. Not included: the three "Archive" canvas pages (plan header), a fourth
+  part, interactive drawings, and anything from `fixing_old_bugs/improvement-plan.md` outside sections 2
+  and 4.
+- Do not change prices, warranty terms or legal wording. Copy comes from the canvas export only; it is
+  marked draft (plan section 8, first bullet), so record every figure used in the change log.
+- Do not add dependencies or database migrations without asking.
+- Never deploy, run `docker-compose.prod.yml`, or send real emails.
+- Reused components are changed only by adding an optional prop or union member with a default that
+  leaves existing pages unchanged, and only with a regression test.
+
+## Stop and ask when
+
+- A required owner input is blank.
+- A test still fails after three honest attempts. Report what you tried and the error.
+- The fix needs work outside the worklist, or the code contradicts a "Decisions already made" item.
+
+## Checks before finishing a phase
+
+```
+pnpm --filter @modular-house/ui test
+pnpm --filter @modular-house/web test:run
+pnpm lint
+pnpm typecheck
+```
+
+From Phase 4 onwards, also run:
+
+```
+pnpm build
+pnpm --filter @modular-house/web verify:build
+pnpm --filter @modular-house/web verify:sitemap
+```
+
+Run `graphify update .` after code changes. Report any failure as it is, including ones that were there
+before you started.
+
+## Handoff
+
+Finish with:
+- **Completed:** task IDs, commits and task folders
+- **Reviews:** verdict per task from each `review-log.md`, or "awaiting review"
+- **Checks:** commands run and their results
+- **Deviations:** what changed from the task text, and why
+- **Needs the owner:** open questions or manual checks
+- **Next:** the first unticked task

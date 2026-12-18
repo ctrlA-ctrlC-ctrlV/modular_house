@@ -8,6 +8,7 @@ import Contact from './routes/Contact';
 import Privacy from './routes/Privacy';
 import Terms from './routes/Terms';
 import CookiePolicy from './routes/CookiePolicy';
+import HowWeBuild from './routes/HowWeBuild';
 import { AppRoute } from './types/seo';
 import NotFound from './routes/NotFound';
 import { routesMetadata } from './routes-metadata';
@@ -32,6 +33,8 @@ export const componentMap: Readonly<Record<string, React.ComponentType>> = {
   '/privacy': Privacy,
   '/terms': Terms,
   '/cookie-policy': CookiePolicy,
+  /* Served as a public route once routes-metadata.ts lists the path. */
+  '/how-we-build': HowWeBuild,
   '*': NotFound,
 };
 

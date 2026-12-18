@@ -35,7 +35,7 @@ const meta: Meta<typeof StatsBar> = {
   argTypes: {
     backgroundColor: {
       control: 'select',
-      options: ['primary', 'secondary'],
+      options: ['primary', 'secondary', 'dark'],
       description: 'Background colour variant for the section.',
     },
     className: {
@@ -115,5 +115,19 @@ export const PrimaryBackground: Story = {
   args: {
     stats: aboutPageStats,
     backgroundColor: 'primary',
+  },
+};
+
+/* =============================================================================
+   STORY 3: DarkBackground
+   -----------------------------------------------------------------------------
+   Same stats on the dark (near-black) background, for a stat strip placed
+   directly under a dark hero photograph.
+   ============================================================================= */
+
+export const DarkBackground: Story = {
+  args: {
+    stats: aboutPageStats,
+    backgroundColor: 'dark',
   },
 };

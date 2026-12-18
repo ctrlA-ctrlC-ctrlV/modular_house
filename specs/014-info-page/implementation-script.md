@@ -575,7 +575,7 @@ made" item 6). Run `pnpm --filter @modular-house/ui test` and `pnpm --filter @mo
   > note: `HeroWithSideText` with one optional `showExploreLink` prop; `export:hero` script; low encoder qualities;
   > alt text not rendered. See `T16-hero-choice/change-log.md`.
 
-- [ ] **T17. `HowWeBuild` route and registration.** Folder: `T17-how-we-build-route`.
+- [x] **T17. `HowWeBuild` route and registration.** Folder: `T17-how-we-build-route`.
   Sources: plan section "4. Page and Routing" (first two bullets); `fixing_old_bugs/
   codebase-questions.md`, "Q13. What does adding a public page involve?"; pattern:
   `apps/web/src/test/routes/cookie-policy.test.tsx`; section copy (checklist and quote headings,
@@ -598,6 +598,8 @@ made" item 6). Run `pnpm --filter @modular-house/ui test` and `pnpm --filter @mo
   `message`; no link to `/contact?product=` is rendered. T01's guard still passes (it checks metadata
   against the map, so mapping the route before T18 adds metadata is safe).
   Done when: tests pass.
+  > note: test renders through `componentMap` until T18; intro and explorer share `section#explore`; `tel:` href
+  > derived from the display number. See `T17-how-we-build-route/change-log.md`.
 
 - [ ] **T18. Metadata and structured data.** Folder: `T18-how-we-build-metadata`.
   Sources: plan section "4. Page and Routing" (third and fourth bullets); patterns:

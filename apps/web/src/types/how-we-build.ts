@@ -108,6 +108,66 @@ export interface HowWeBuildIntroCopy {
   text: string;
 }
 
+/**
+ * Copy of the builder checklist section. The column labels are structurally
+ * the same as `ChecklistColumnLabels` of `BuilderChecklist` in
+ * @modular-house/ui, kept local so this file stays free of the UI package.
+ */
+export interface HowWeBuildChecklistCopy {
+  /** Id of the section, an in-page anchor. */
+  sectionId: string;
+  /** Short label above the heading. */
+  kicker: string;
+  /** Section heading. */
+  heading: string;
+  /** Paragraph under the heading. */
+  intro: string;
+  /** Label of the copy button before it is pressed. */
+  copyLabel: string;
+  /** Label of the copy button after a successful copy. */
+  copiedLabel: string;
+  /** Column headings of the checklist table. */
+  columnLabels: {
+    /** First column: the question to ask any builder. */
+    question: string;
+    /** Second column: how Modular House answers. */
+    ourAnswer: string;
+    /** Third column: why the answer matters. */
+    whyItMatters: string;
+  };
+}
+
+/** A telephone number as shown on the page and as dialled. */
+export interface HowWeBuildPhone {
+  /** Number as shown, e.g. '+353 83 028 0000'. */
+  display: string;
+  /** `tel:` link target. */
+  href: string;
+}
+
+/**
+ * Copy of the quote section (size picker and quote button). The sizes and
+ * prices are not copy: they come from `selectQuoteSizes()`.
+ */
+export interface HowWeBuildQuoteCopy {
+  /** Id of the section, an in-page anchor. */
+  sectionId: string;
+  /** Short label above the heading. */
+  kicker: string;
+  /** Section heading. */
+  heading: string;
+  /** Paragraph under the heading, up to (not including) the phone number. */
+  copy: string;
+  /** Phone number linked at the end of `copy`. */
+  phone: HowWeBuildPhone;
+  /** Accessible name of the size button group. */
+  groupLabel: string;
+  /** Label above the summary of the picked size. */
+  summaryLabel: string;
+  /** Label of the button that opens the quick enquiry form. */
+  ctaLabel: string;
+}
+
 /* =============================================================================
    SECTION 3: QUOTE SIZES
    ============================================================================= */

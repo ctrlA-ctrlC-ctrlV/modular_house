@@ -11,7 +11,7 @@
  * 1. Drawing sizes and the illustration factory.
  * 2. Layers of each part, in canvas reading order.
  * 3. HOW_WE_BUILD_PARTS, the explorer data passed to LayerExplorer.
- * 4. Section copy: hero, stats and explorer intro.
+ * 4. Section copy: hero, stats, explorer intro, checklist and quote.
  * 5. Hero photograph sources.
  *
  * ARCHITECTURE:
@@ -49,7 +49,14 @@
  */
 
 import type { BuildLayer, BuildPart, KnownBuildPartId, LayerIllustration, StatItem } from '@modular-house/ui';
-import type { HowWeBuildHeroCopy, HowWeBuildHeroImage, HowWeBuildIntroCopy } from '../types/how-we-build';
+import type {
+  HowWeBuildChecklistCopy,
+  HowWeBuildHeroCopy,
+  HowWeBuildHeroImage,
+  HowWeBuildIntroCopy,
+  HowWeBuildPhone,
+  HowWeBuildQuoteCopy,
+} from '../types/how-we-build';
 
 /* =============================================================================
    SECTION 1: DRAWINGS
@@ -507,6 +514,54 @@ export const HOW_WE_BUILD_INTRO: HowWeBuildIntroCopy = {
   kicker: 'Inside the structure',
   heading: 'What’s inside, layer by layer',
   text: 'Choose the foundation, the walls or the roof. Then scroll down to read about each layer — the picture shows which one you are reading, and the numbers match.',
+};
+
+/**
+ * Builder checklist section copy. The rows are BUILDER_CHECKLIST
+ * (how-we-build-checklist.ts); the canvas note "Draft wording for review ..."
+ * is a design note and is not shipped.
+ */
+export const HOW_WE_BUILD_CHECKLIST_COPY: HowWeBuildChecklistCopy = {
+  sectionId: 'checklist',
+  kicker: 'Compare before you buy',
+  heading: 'Questions to ask any builder',
+  intro: 'Garden room quotes can look alike on paper. These questions show what’s really inside the walls. Here’s how we answer each one.',
+  copyLabel: 'Copy the Checklist',
+  copiedLabel: 'Copied to clipboard',
+  columnLabels: {
+    question: 'Ask any builder',
+    ourAnswer: 'Our answer',
+    whyItMatters: 'Why it matters',
+  },
+};
+
+/**
+ * Builds a phone link from a number as displayed: the `tel:` target is the
+ * display text without spaces, so the number is written once. Writing it once
+ * also keeps the digit groups short, which the "no price literal" guard of
+ * src/data/__tests__/how-we-build-sizes.test.ts relies on.
+ *
+ * @param display - Number as shown, e.g. '+353 83 028 0000'.
+ */
+function toPhoneLink(display: string): HowWeBuildPhone {
+  return { display, href: `tel:${display.replace(/\s+/g, '')}` };
+}
+
+/**
+ * Quote section copy (dark). `copy` stops before the phone number:
+ * SizeQuotePicker appends the phone link and the closing full stop, giving the
+ * README sentence "... Call us on +353 83 028 0000.". The number is the one
+ * published in the LocalBusiness schema of routes-metadata.ts.
+ */
+export const HOW_WE_BUILD_QUOTE_COPY: HowWeBuildQuoteCopy = {
+  sectionId: 'quote',
+  kicker: 'Ready when you are',
+  heading: 'Pick a size and we’ll send you a free quote',
+  copy: 'Every size is built the same way, with all the layers above. Prefer to talk it through? Call us on',
+  phone: toPhoneLink('+353 83 028 0000'),
+  groupLabel: 'Garden room size',
+  summaryLabel: 'Your quote request',
+  ctaLabel: 'Get a Free Quote',
 };
 
 /* =============================================================================

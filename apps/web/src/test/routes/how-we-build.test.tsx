@@ -200,6 +200,14 @@ describe('/how-we-build page structure', () => {
     expect(tabs).toHaveLength(3);
   });
 
+  it('sticks the explorer panel to the top of the viewport, since the overlay header scrolls away', () => {
+    const container = renderPage();
+    const explorer = getSection(container, '.layer-explorer');
+
+    expect(explorer.style.getPropertyValue('--layer-explorer-sticky-desktop')).toBe('0px');
+    expect(explorer.style.getPropertyValue('--layer-explorer-sticky-phone')).toBe('0px');
+  });
+
   it('lists every checklist row in the builder checklist', () => {
     const container = renderPage();
     const checklist = getSection(container, '#checklist');

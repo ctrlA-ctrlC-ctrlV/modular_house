@@ -1,5 +1,72 @@
 # Change log: T23 Responsive and accessibility pass
 
+## [2026-12-19T00:30:00+00:00] - fix(ui): scroll the page container from the layer explorer and stick its panel to the top
+
+**Outcome sought:** close the two items of the first entry's "Open for the owner": (1) tab changes and layer deep
+links must move the element that scrolls the page; (2) no strip above the sticky panel on this page. The owner
+decided on 2026-12-18 to fix both as a T23 follow-up, with a sticky offset of 0 on the How We Build page.
+**Sources:** first entry below, section "Open for the owner"; `review-log.md` (2026-12-18, PASS-WITH-NITS),
+findings 1 to 3; `specs/014-info-page/plan.md`, section "3.2 New components", LayerExplorer (tab change returns to
+the panel top; `stickyTopOffset` 64 desktop, 56 phone).
+
+### Red
+- `packages/ui/src/components/LayerExplorer/LayerExplorer.test.tsx`, new block "LayerExplorer inside a scroll
+  container" (fixture: a fixed, full-viewport `overflow-y: auto` box, as `div.theme-template` on the site):
+  - `moves the container, not the window, to the top of the panel when changing tab inside the list` ->
+    `AssertionError: expected -400 to be 80`
+  - `scrolls a layer deep link into the reading position inside the container` ->
+    `AssertionError: expected 0 to be greater than 0`
+  - `follows a jump of the container to the end of the list` passed before the change (the IntersectionObserver
+    already reports that jump); kept as regression coverage for the new container scroll listener.
+- `packages/ui/src/components/LayerExplorer/scroll-container.test.ts` (new) -> `Failed to import test file`
+  (module missing).
+- `apps/web/src/test/routes/how-we-build.test.tsx`, `sticks the explorer panel to the top of the viewport, since
+  the overlay header scrolls away` -> `AssertionError: expected '64px' to be '0px'`
+
+### Green
+- Files changed:
+  - `packages/ui/src/components/LayerExplorer/scroll-container.ts` (new): `findScrollContainer` (nearest ancestor
+    with `overflow-y` auto, scroll or overlay whose content overflows; `null` for the window), `getScrollTop`,
+    `scrollContainerBy` (instant scroll of the container or the window).
+  - `packages/ui/src/components/LayerExplorer/LayerExplorer.tsx`: the deep-link alignment and the tab-change jump
+    call `scrollContainerBy(findScrollContainer(root), delta)` instead of `window.scrollTo`; header documents it.
+    Pages that scroll the window still get one `window.scrollTo({ behavior: 'instant' })`, as the existing tests
+    require.
+  - `packages/ui/src/components/LayerExplorer/useCurrentLayer.ts`: also listens to the scroll container's scroll
+    events (element scroll events do not reach `window`); header updated, the old limitation removed.
+  - `apps/web/src/routes/HowWeBuild.tsx`: `STICKY_TOP_OFFSET` is `{ desktop: 0, phone: 0 }`, with the reason.
+  - `packages/ui/src/test/how-we-build-responsive.test.tsx`: header names #fefefe for the dark `title`
+    (review finding 1).
+  - Tests named under Red.
+- Passing runs: `npx vitest run --project unit src/components/LayerExplorer` (in `packages/ui`) ->
+  `Tests 70 passed (70)`; `npx vitest run src/test/routes/how-we-build.test.tsx` (in `apps/web`) ->
+  `Tests 20 passed (20)`
+
+### Checks
+- `pnpm --filter @modular-house/ui test` -> `Test Files 67 passed (67)`, `Tests 487 passed | 1 skipped (488)`
+- `pnpm --filter @modular-house/web test:run` -> `Test Files 77 passed (77)`, `Tests 679 passed (679)`
+- `pnpm lint` -> exit 0; `pnpm typecheck` -> exit 0; `pnpm build` -> exit 0
+- `pnpm --filter @modular-house/web verify:build` -> `All verified routes passed checks.`;
+  `verify:sitemap` -> `Verification SUCCESS. All routes are present in the sitemap.`
+- Built site (Playwright, scrolling `div.theme-template`), at 1440x900 and 390x844:
+  - reading foundation layer 8 (1440) or 4 (390), then Roof: the container returned to the explorer
+    (scrollTop 2681 -> 1181 at 1440, 2737 -> 1237 at 390) and `roof-epdm`, Roof layer 1, was current;
+  - `/how-we-build/#walls-frame`: `walls-frame` current on load;
+  - panel top 0 while reading; no list text above the panel (screenshot at 390).
+
+### Deviations
+- `stickyTopOffset` on this page is 0, not the 64/56 of plan section "3.2 New components": owner decision of
+  2026-12-18. The prop and its plan defaults are unchanged; the page passes 0 because its header is an overlay
+  that scrolls away.
+- Review finding 2 (`font-weight: 400` on `.how-we-build__intro-text` has no failing test): `apps/web` runs in
+  jsdom, which does not compute cascaded styles, so the rule is verified by the screenshot review only.
+- Review finding 3 (put the scroll issues on the T24 launch list): both are now fixed, so they are not launch
+  items.
+
+### Open for the owner
+- none beyond the first entry's remaining items (ochre focus ring on dark, canvas mismatches list, T24 manual
+  checks)
+
 ## [2026-12-18T23:40:00+00:00] - fix(ui): apply the plan's reading text and accessibility rules to the how we build sections
 
 **Outcome sought:** layout matches the table at 1440, 834 and 390 widths; body 18/30 (17/27 phone), labels 16px,

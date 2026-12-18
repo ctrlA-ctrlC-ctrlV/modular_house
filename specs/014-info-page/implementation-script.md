@@ -682,8 +682,8 @@ made" item 6). Run `pnpm --filter @modular-house/ui test` and `pnpm --filter @mo
   Done when: tests pass, and the change log lists any canvas mismatch found in Storybook review for the
   owner.
   > note: tests load the site stylesheet (its global `p` rule greyed reading text on the live page); quote copy
-  > moved off `on-panel-muted`. Open: explorer scrolls `window`, not the site's scroll container, and the 64/56
-  > sticky offset leaves a gap. See `T23-responsive-a11y/change-log.md`.
+  > moved off `on-panel-muted`. Follow-up (owner decision): the explorer scrolls the page's scroll container,
+  > not only `window`, and the page passes a sticky offset of 0. See `T23-responsive-a11y/change-log.md`.
 
 - [ ] **T24. Release checks and launch list.** Folder: `T24-release-checks`.
   Sources: plan section "7. Task Order", step 8; plan section "8. Open Before Launch".

@@ -35,6 +35,10 @@
  *   renderer would make (getLayerIllustrationPreload).
  * - A layer deep link (`#walls-frame`) scrolls that layer's heading just
  *   above the panel's bottom edge, so it is the current layer at once.
+ * - Both jumps (tab change and deep link) move the element that scrolls the
+ *   page, found by findScrollContainer: the window, or a full-height scroll
+ *   container when the page sets `overflow: hidden` on `html` and `body`, as
+ *   the Modular House site does (scroll-container.ts).
  *
  * EXTENSION POINTS:
  * - `renderIllustration` replaces the drawing renderer of the panel.
@@ -60,6 +64,7 @@ import type { BuildLayer, BuildPart, BuildPartId, LayerIllustration } from './la
 import { useHashSelection } from './useHashSelection';
 import { findLayerHeading, measurePanelEdge, useCurrentLayer } from './useCurrentLayer';
 import { useDwell } from './useDwell';
+import { findScrollContainer, scrollContainerBy } from './scroll-container';
 import { LayerTabs, getLayerTabId, type LayerTabItem } from '../LayerTabs/LayerTabs';
 import { LayerPanel, getLayerIllustrationPreload } from '../LayerPanel/LayerPanel';
 import { LayerCard } from '../LayerCard/LayerCard';
@@ -212,7 +217,7 @@ export const LayerExplorer: React.FC<LayerExplorerProps> = ({
     }
     const edge = measurePanelEdge(panelRef.current);
     const headingTop = findLayerHeading(card).getBoundingClientRect().top;
-    window.scrollTo({ top: Math.ceil(window.scrollY + headingTop - edge + 1), behavior: 'instant' });
+    scrollContainerBy(findScrollContainer(rootRef.current), Math.ceil(headingTop - edge + 1));
   }, [initialLayerId]);
 
   /* ---- Tab change ---- */
@@ -233,7 +238,7 @@ export const LayerExplorer: React.FC<LayerExplorerProps> = ({
         const offset = Number.isFinite(stickyTop) ? stickyTop : 0;
         const rootTop = root.getBoundingClientRect().top;
         if (rootTop < offset) {
-          window.scrollTo({ top: window.scrollY + rootTop - offset, behavior: 'instant' });
+          scrollContainerBy(findScrollContainer(root), rootTop - offset);
         }
       }
     },

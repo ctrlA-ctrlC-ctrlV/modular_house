@@ -87,12 +87,16 @@ import './HowWeBuild.css';
    ============================================================================= */
 
 /**
- * Height of the fixed site header at each breakpoint, used by the explorer to
- * keep its sticky panel and scrolled-to cards clear of the header
- * (specs/014-info-page/implementation-script.md, section "Worklist", task
- * T13: 64px desktop, 56px phone).
+ * Distance from the top of the viewport at which the explorer panel sticks,
+ * at each breakpoint. Zero on this page: the header is an overlay
+ * (`positionOver`) that scrolls away with the hero, so nothing is fixed at
+ * the top, and the 64px and 56px offsets of plan section "3.2 New
+ * components" (sized for a fixed header) left a strip above the panel in
+ * which the list showed through. Owner decision of 2026-12-18, recorded in
+ * specs/014-info-page/T23-responsive-a11y/change-log.md. A page with a fixed
+ * header passes that header's height instead.
  */
-const STICKY_TOP_OFFSET: StickyTopOffset = { desktop: 64, phone: 56 };
+const STICKY_TOP_OFFSET: StickyTopOffset = { desktop: 0, phone: 0 };
 
 /** `sourcePage` value recorded with every enquiry sent from this page (accepted by the API since T05A). */
 const ENQUIRY_SOURCE_PAGE = 'how-we-build';

@@ -15,7 +15,8 @@
  *   - Typography: body 18/30 (17/27 phone), labels 16px, layer names 26px
  *     (22px phone).
  *   - Colour: reading text uses the `title` token (#121414 on light
- *     sections, #ffffff on the dark quote section), never `ink-muted`.
+ *     sections; on the dark quote section the site's `--brand-white`,
+ *     #fefefe, which stands for the canvas #ffffff), never `ink-muted`.
  *   - Interaction: touch targets at least 44px, a 2px focus ring, and
  *     underlined links.
  *

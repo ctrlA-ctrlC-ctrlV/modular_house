@@ -34,6 +34,10 @@
  * - Passive window scroll and resize listeners measure at most once per
  *   animation frame; resize covers a panel or list that changes size without
  *   any scrolling.
+ * - Scroll events are taken from the window and, when the page scrolls
+ *   inside a container (findScrollContainer, resolved from the panel when
+ *   the ids change), from that container too: element scroll events do not
+ *   reach the window.
  * - The state stores the ids it belongs to, so a new list reads as layer 1
  *   from its first render, before the first measurement.
  * - The observer, the listeners and a pending frame are removed on unmount
@@ -44,8 +48,9 @@
  *   trigger source.
  *
  * LIMITATIONS:
- * - Measurement uses the window viewport; a list inside its own scroll
- *   container would need that container's scroll events as well.
+ * - Measurement uses the window viewport, which is also the visible area of
+ *   a full-height page scroll container. A list inside a smaller scrolling
+ *   box would need that box as the measurement frame.
  *
  * SOURCES:
  * specs/014-info-page/plan.md, section "3.3 New hooks", useCurrentLayer;
@@ -55,6 +60,7 @@
  */
 
 import { useEffect, useRef, useState, type RefObject } from 'react';
+import { findScrollContainer } from './scroll-container';
 
 /* =============================================================================
    SECTION 1: TYPE DEFINITIONS
@@ -256,11 +262,15 @@ export function useCurrentLayer({
     };
     window.addEventListener('scroll', scheduleMeasure, { passive: true });
     window.addEventListener('resize', scheduleMeasure, { passive: true });
+    /* The page scroll container, when the page does not scroll the window. */
+    const scrollContainer = findScrollContainer(panelRef.current);
+    scrollContainer?.addEventListener('scroll', scheduleMeasure, { passive: true });
 
     return () => {
       observer.disconnect();
       window.removeEventListener('scroll', scheduleMeasure);
       window.removeEventListener('resize', scheduleMeasure);
+      scrollContainer?.removeEventListener('scroll', scheduleMeasure);
       if (frame !== 0) {
         window.cancelAnimationFrame(frame);
       }

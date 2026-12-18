@@ -355,3 +355,72 @@ describe('LayerExplorer', () => {
     });
   });
 });
+
+/* =============================================================================
+   TESTS -- PAGE SCROLLED INSIDE A CONTAINER
+   =============================================================================
+   The site sets `overflow: hidden` on `html` and `body` and scrolls the page
+   inside a full-height container (`div.theme-template`), so the window never
+   scrolls. The fixture reproduces that layout; tab changes and layer deep
+   links must move the container (specs/014-info-page/T23-responsive-a11y/
+   change-log.md, section "Open for the owner").
+   ============================================================================= */
+
+/** Renders the explorer inside a fixed, full-viewport scroll container, as on the site. */
+function renderExplorerInContainer(props: Partial<LayerExplorerProps> = {}): HTMLElement {
+  render(
+    <div data-testid="page-scroller" style={{ position: 'fixed', inset: 0, overflowY: 'auto' }}>
+      <div style={{ height: 600 }} />
+      <LayerExplorer parts={PARTS} stickyTopOffset={STICKY_TOP} {...props} />
+      <div style={{ height: 3000 }} />
+    </div>,
+  );
+  return screen.getByTestId('page-scroller');
+}
+
+describe('LayerExplorer inside a scroll container', () => {
+  beforeEach(async () => {
+    window.history.replaceState(window.history.state, '', window.location.pathname);
+    await page.viewport(1440, 900);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    cleanup();
+    window.history.replaceState(window.history.state, '', ORIGINAL_URL);
+  });
+
+  it('moves the container, not the window, to the top of the panel when changing tab inside the list', async () => {
+    const scroller = renderExplorerInContainer();
+    const explorer = one('.layer-explorer');
+    scroller.scrollTop = explorer.getBoundingClientRect().top + 400;
+    const windowScrollTo = vi.spyOn(window, 'scrollTo');
+
+    clickTab('Wall');
+
+    expect(explorer.getBoundingClientRect().top).toBe(STICKY_TOP.desktop);
+    expect(windowScrollTo).not.toHaveBeenCalled();
+    await expect.poll(currentCardId).toBe('w-clad');
+  });
+
+  it('scrolls a layer deep link into the reading position inside the container', async () => {
+    window.history.replaceState(window.history.state, '', '#w-frame');
+    const scroller = renderExplorerInContainer();
+
+    expect(scroller.scrollTop).toBeGreaterThan(0);
+    await expect.poll(currentCardId).toBe('w-frame');
+    const panelBottom = one('.layer-panel').getBoundingClientRect().bottom;
+    expect(one('#w-frame').getBoundingClientRect().top).toBeLessThan(panelBottom);
+    expect(one('#w-frame h3').getBoundingClientRect().bottom).toBeGreaterThan(panelBottom);
+  });
+
+  it('follows a jump of the container to the end of the list', async () => {
+    const scroller = renderExplorerInContainer();
+    await expect.poll(currentCardId).toBe('f-one');
+    const lastCard = one('#f-three');
+
+    scroller.scrollTop += lastCard.getBoundingClientRect().bottom - (window.innerHeight - 10);
+
+    await expect.poll(currentCardId).toBe('f-three');
+  });
+});

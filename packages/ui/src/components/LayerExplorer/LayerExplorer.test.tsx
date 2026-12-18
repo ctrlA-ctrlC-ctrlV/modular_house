@@ -235,8 +235,11 @@ describe('LayerExplorer', () => {
       await page.viewport(width, height);
       const onLayerView = vi.fn<(event: { partId: string; layerId: string }) => void>();
       window.history.replaceState(window.history.state, '', '#w-frame');
+      const scrollTo = vi.spyOn(window, 'scrollTo');
 
       renderExplorer({ onLayerView });
+
+      expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ behavior: 'instant' }));
 
       expect(cardIds()).toContain('w-frame');
       await expect.poll(currentCardId).toBe('w-frame');
@@ -251,6 +254,17 @@ describe('LayerExplorer', () => {
       );
       expect(onLayerView.mock.calls.map(([event]) => event.layerId)).not.toContain('w-clad');
     });
+  });
+
+  it('makes a card current when a native anchor scroll brings it in, through its scroll margin', async () => {
+    renderExplorer();
+    await expect.poll(currentCardId).toBe('f-one');
+
+    // A plain in-page link or the browser's fragment scroll aligns the card by
+    // its scroll-margin-top, without the explorer's own deep-link handling.
+    one('#f-two').scrollIntoView({ block: 'start' });
+
+    await expect.poll(currentCardId).toBe('f-two');
   });
 
   describe('analytics callbacks', () => {

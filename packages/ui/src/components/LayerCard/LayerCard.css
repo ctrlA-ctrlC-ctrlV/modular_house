@@ -32,6 +32,7 @@
   --layer-card-border: var(--brand-bd-color, #e5e7de);
   --layer-card-accent: var(--brand-link, #b55329);
   --layer-card-font: var(--font-sans, 'Inter', system-ui, sans-serif);
+  --layer-card-padding-top: 32px;
 }
 
 /* =============================================================================
@@ -45,16 +46,22 @@
  * "Worklist", task T12). Every card reserves the 16px leading space of the
  * current-layer bar, so the text does not shift when the current layer
  * changes; only the bar colour changes.
+ *
+ * The scroll margin is the panel offset less the top padding and 1px, so an
+ * anchor scroll (an in-page link, or the browser's fragment scroll) puts the
+ * heading just above the panel edge, where useCurrentLayer counts the layer
+ * as reached (specs/014-info-page/T13-layer-explorer/review-log.md, re-review
+ * finding 2).
  */
 .layer-card {
   display: grid;
   grid-template-columns: 300px minmax(0, 1fr);
   column-gap: 48px;
   align-items: start;
-  padding: 32px 0 32px 16px;
+  padding: var(--layer-card-padding-top) 0 32px 16px;
   box-shadow: inset 4px 0 0 transparent;
   transition: box-shadow 0.2s ease;
-  scroll-margin-top: var(--layer-explorer-scroll-offset, 0px);
+  scroll-margin-top: calc(var(--layer-explorer-scroll-offset, 0px) - var(--layer-card-padding-top) - 1px);
   color: var(--layer-card-ink);
   font-family: var(--layer-card-font);
 }

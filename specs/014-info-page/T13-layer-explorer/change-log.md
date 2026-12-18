@@ -1,5 +1,41 @@
 # Change log: T13 `LayerExplorer`
 
+## [2026-12-18T18:14:58+00:00] - fix(ui): address the T13 re-review nits in the explorer and card
+
+**Outcome sought:** as the first entry; this entry answers the PASS-WITH-NITS re-review (`review-log.md`, top
+entry, 2026-12-18).
+**Sources:** `specs/014-info-page/T13-layer-explorer/review-log.md`, re-review findings 1 to 3.
+
+### Red
+- Test: the deep-link tests now assert `window.scrollTo` with `behavior: 'instant'` (finding 1); new `makes a card
+  current when a native anchor scroll brings it in, through its scroll margin` in `LayerExplorer.test.tsx`
+  (finding 2); `LayerCard.test.tsx` expects a scroll margin of offset - 32px - 1px (`479px` for a 512px offset)
+- Failure seen: `Tests  2 failed | 25 passed (27)`: the native anchor case stayed on `f-one`, and the card's margin
+  was `512px`
+
+### Green
+- Files changed: `packages/ui/src/components/LayerCard/LayerCard.css` (`--layer-card-padding-top: 32px` drives the
+  top padding, and `scroll-margin-top: calc(var(--layer-explorer-scroll-offset, 0px) - var(--layer-card-padding-top)
+  - 1px)`, so any anchor scroll lands the heading just above the panel edge); `LayerCard.test.tsx`,
+  `LayerExplorer.test.tsx` (above); this change log
+- Passing run: `npx vitest run --project unit src/components/LayerExplorer src/components/LayerCard
+  src/components/LayerPanel` (in `packages/ui`) -> `Tests  91 passed (91)`
+
+### Checks
+- `pnpm --filter @modular-house/ui lint` and `typecheck` -> exit 0
+
+### Deviations
+- `LayerCard` (T08) changes its scroll margin: plan section "3.2 New components" sets it to "header + measured panel
+  height"; it is now that value less the card's top padding and 1px, matching the current-layer rule of T11.
+  Supersedes the previous entry's note that only the browser's own fragment scroll uses the card-top alignment.
+- Finding 3 (a deep link the page cannot scroll far enough for ends on the last layer, by the end-of-list rule) is
+  carried to the owner; it needs a page-level decision (content below the explorer on the real page avoids it).
+
+### Open for the owner
+- On a page with too little content below the explorer, a deep link to a middle layer ends on the last layer.
+  The How We Build page has the checklist and quote sections below, so this is not expected there; confirm in the
+  phase 6 manual check.
+
 ## [2026-12-18T18:05:54+00:00] - fix(ui): make a deep-linked layer current in the layer explorer
 
 **Outcome sought:** as the first entry; this entry answers the FAIL review (`review-log.md`, 2026-12-18).

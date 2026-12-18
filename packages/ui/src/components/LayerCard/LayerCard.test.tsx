@@ -176,7 +176,7 @@ describe('LayerCard', () => {
     expect(getComputedStyle(current).paddingLeft).toBe(getComputedStyle(other).paddingLeft);
   });
 
-  it('takes its scroll-margin-top from --layer-explorer-scroll-offset', () => {
+  it('takes its scroll-margin-top from --layer-explorer-scroll-offset, less its top padding and 1px', () => {
     const { container } = render(
       <div data-testid="offset-host">
         <LayerCard layer={FRAME_LAYER} isCurrent={false} />
@@ -188,6 +188,8 @@ describe('LayerCard', () => {
       '512px',
     );
 
-    expect(getComputedStyle(getArticle(container)).scrollMarginTop).toBe('512px');
+    // 512px offset - 32px top padding - 1px: an anchor scroll puts the heading
+    // just above the panel edge, where the current-layer rule counts it.
+    expect(getComputedStyle(getArticle(container)).scrollMarginTop).toBe('479px');
   });
 });

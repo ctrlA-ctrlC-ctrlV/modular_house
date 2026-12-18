@@ -1,5 +1,40 @@
 # Change log: T20 Build verification in CI
 
+## [2026-12-18T21:30:00+00:00] - fix(ui): keep the quote picker phone link light on hover
+
+**Outcome sought:** as the first entry; this entry answers the PASS-WITH-NITS review (`review-log.md`, top entry,
+2026-12-18), findings 1 and 2.
+**Sources:** `specs/014-info-page/T20-build-verification/review-log.md`, findings 1 to 3;
+`apps/web/src/styles/style.css` (global `a:hover` rule).
+
+### Red
+- Test: `packages/ui/src/components/SizeQuotePicker/SizeQuotePicker.test.tsx` - `host page styles > keeps the phone
+  link light on hover` (the host rules now include `a:hover`; the link is hovered through the browser)
+- Failure seen: `AssertionError: expected 'rgb(159, 64, 23)' to be 'rgb(255, 255, 255)'`
+
+### Green
+- Files changed:
+  - `packages/ui/src/components/SizeQuotePicker/SizeQuotePicker.css`: `.size-quote-picker__phone:hover` keeps
+    `--size-quote-picker-ink`, with a comment on the host rule and its contrast
+  - `SizeQuotePicker.test.tsx`: the test above; `HOST_PAGE_CSS` gains the `a:hover` rule
+  - `apps/web/scripts/verify-build.ts`: the basic content check is numbered "Check 5", after the new "Check 4"
+  - this change log
+- Passing run: `npx vitest run --project unit src/components/SizeQuotePicker` (in `packages/ui`) -> `Tests  24 passed
+  (24)`
+
+### Checks
+- `pnpm lint` and `pnpm typecheck` -> exit 0
+- `pnpm --filter @modular-house/ui test` -> `Tests  420 passed | 1 skipped (421)`
+- `pnpm --filter @modular-house/web verify:build` -> `All verified routes passed checks.`
+
+### Deviations
+- none; review finding 4 needs no change (documented in the review log)
+
+### Open for the owner
+- Review finding 3, which predates T20: the sitemap generator reads `process.env.HOSTNAME`
+  (`apps/web/scripts/sitemap-generator.ts`), while `verify:sitemap` expects `https://modularhouse.ie`. On a runner or
+  container that exports `HOSTNAME`, the new "Verify sitemap" step would fail. Watch the first CI run.
+
 ## [2026-12-18T21:10:00+00:00] - ci(web): verify the prerendered pages and sitemap after the build
 
 **Outcome sought:** `/how-we-build` added to the routes checked by `apps/web/scripts/verify-build.ts` (title,

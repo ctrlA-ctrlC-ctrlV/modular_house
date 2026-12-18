@@ -227,7 +227,7 @@ function verifyRoute(routePath: string): void {
     }
   }
 
-  // Check 3: Basic content check (ensure root is not empty key-value)
+  // Check 5: Basic content check (ensure root is not empty key-value)
   // This is a heuristic: if <!--app-html--> was replaced by empty string, check length
   // But we trust 'generated content' implies more than zero length replacement usually.
   // We'll rely on absence of placeholder + presence of root.

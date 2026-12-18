@@ -313,7 +313,8 @@ describe('SizeQuotePicker', () => {
      * dark section that only inherits its colour turns dark on dark. The
      * rules below reproduce them with the colours seen in the built page.
      */
-    const HOST_PAGE_CSS = 'h2 { color: rgb(18, 20, 20); } p { color: rgb(85, 85, 85); }';
+    const HOST_PAGE_CSS =
+      'h2 { color: rgb(18, 20, 20); } p { color: rgb(85, 85, 85); } a:hover { color: rgb(159, 64, 23); }';
 
     /** Adds the host page rules for one test and returns a function that removes them. */
     function addHostPageStyles(): () => void {
@@ -336,6 +337,21 @@ describe('SizeQuotePicker', () => {
         // On-panel ink (canvas `--on-panel`, #ffffff when no brand token is defined).
         expect(getComputedStyle(heading).color).toBe('rgb(255, 255, 255)');
         expect(getComputedStyle(summary).color).toBe('rgb(255, 255, 255)');
+      } finally {
+        removeStyles();
+      }
+    });
+
+    it('keeps the phone link light on hover', async () => {
+      const removeStyles = addHostPageStyles();
+      try {
+        renderPicker();
+        const phone = screen.getByRole('link', { name: '+353 1 234 5678' });
+        await page.elementLocator(phone).hover();
+
+        // The host hover colour (the web app's `--brand-link-hover`) is about
+        // 3:1 on the dark ground; the link keeps the on-panel ink instead.
+        expect(getComputedStyle(phone).color).toBe('rgb(255, 255, 255)');
       } finally {
         removeStyles();
       }

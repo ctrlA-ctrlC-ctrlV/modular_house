@@ -124,6 +124,15 @@
   white-space: nowrap;
 }
 
+/*
+ * Hover keeps the on-panel ink: host pages recolour every hovered link
+ * (apps/web/src/styles/style.css, `a:hover`), and that brand hover colour has
+ * about 3:1 contrast on this dark ground. The underline carries the affordance.
+ */
+.size-quote-picker__phone:hover {
+  color: var(--size-quote-picker-ink);
+}
+
 .size-quote-picker__phone:focus-visible {
   outline: 2px solid var(--size-quote-picker-highlight);
   outline-offset: 2px;

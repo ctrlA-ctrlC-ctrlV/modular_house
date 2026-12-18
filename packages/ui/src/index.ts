@@ -95,5 +95,16 @@ export {
   type CopyEnvironment,
   type PlainTextClipboard,
 } from './components/BuilderChecklist/builder-checklist.utils';
+export {
+  SizeQuotePicker,
+  DEFAULT_SIZE_QUOTE_PICKER_LABELS,
+  formatDefaultSizeMeta,
+  formatDefaultQuoteSummary,
+  type SizeQuotePickerProps,
+  type SizeQuotePickerLabels,
+  type QuoteSizeOption,
+  type QuotePhoneLink,
+  type QuoteSizeFormatter,
+} from './components/SizeQuotePicker/SizeQuotePicker';
 export * from './types';
 // Add your shared UI components here

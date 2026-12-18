@@ -532,7 +532,7 @@ made" item 6). Run `pnpm --filter @modular-house/ui test` and `pnpm --filter @mo
   > note: optional `kicker`, `labels`, `id`, `className`; copy helpers in `builder-checklist.utils.ts`; no `onCopy`
   > when both paths fail. See `T14-builder-checklist/change-log.md`.
 
-- [ ] **T15. `SizeQuotePicker`.** Folder: `T15-size-quote-picker`.
+- [x] **T15. `SizeQuotePicker`.** Folder: `T15-size-quote-picker`.
   Sources: plan section "3.2 New components", `SizeQuotePicker`; this file, "Decisions already made"
   item 7; `design/README.md`, "Page copy outside `content.js`", Quote.
   Outcome: `SizeQuotePicker/SizeQuotePicker.tsx`. Props: `kicker`, `heading`, `copy`, `phone: {
@@ -546,6 +546,8 @@ made" item 6). Run `pnpm --filter @modular-house/ui test` and `pnpm --filter @mo
   quote button calls `onQuoteRequest` once with the picked id; unknown `defaultSizeId` falls back to
   the first size; the phone link has a `tel:` href.
   Done when: tests pass. The price shown comes from props only; no price literal in the component.
+  > note: optional `formatSizeMeta`, `formatSummary`, `labels`, `id`, `className`; the component appends the phone
+  > link and a full stop to `copy`. See `T15-size-quote-picker/change-log.md`.
 
 ### Phase 4: page, routing and links (plan step 6)
 

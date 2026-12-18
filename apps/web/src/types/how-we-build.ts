@@ -78,7 +78,8 @@ export interface HowWeBuildHeroCopy {
 /**
  * Responsive sources of the hero photograph. The URLs map onto the
  * `backgroundImage`, `backgroundImageWebP` and `backgroundImageAvif` props of
- * `HeroWithSideText` (specs/014-info-page/T16-hero-choice/change-log.md).
+ * `HeroWithSideText` (specs/014-info-page/T16-hero-choice/change-log.md,
+ * section "Decision: `HeroWithSideText`").
  * Every file is a 2:1 crop of the supplied photograph, under 300KB
  * (specs/014-info-page/plan.md, section "2. Assets").
  */

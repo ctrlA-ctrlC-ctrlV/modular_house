@@ -18,7 +18,7 @@
  * Pure functions over `Buffer` and string input, used by
  * src/data/__tests__/how-we-build-data.test.ts (layer drawings, task T06) and
  * src/data/__tests__/how-we-build-hero.test.ts (hero photograph, task T16) of
- * specs/014-info-page/implementation-script.md. The file sits outside the
+ * specs/014-info-page/implementation-script.md, section "Worklist". The file sits outside the
  * test include pattern (`*.test.ts`), so it is never collected as a suite.
  *
  * EXTENSION POINTS:

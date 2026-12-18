@@ -50,6 +50,7 @@ export const CustomContent: Story = {
     button1Text: 'View Models',
   },
 };
+
 /**
  * Explore link hidden (`showExploreLink={false}`): the call-to-action button
  * is the only link to the next section, as on an information page whose

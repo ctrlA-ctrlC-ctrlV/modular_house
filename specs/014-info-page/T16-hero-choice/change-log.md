@@ -1,5 +1,32 @@
 # Change log: T16 Hero choice and hero image
 
+## [2026-12-18T20:30:00+00:00] - docs(ui): address the T16 review nits in the hero image comments
+
+**Outcome sought:** as the first entry; this entry answers the PASS-WITH-NITS review (`review-log.md`, top entry,
+2026-12-18).
+**Sources:** `specs/014-info-page/T16-hero-choice/review-log.md`, findings 1 to 4 (finding 5 asks for no change).
+
+### Red
+- Comment and formatting change only; no test applies.
+
+### Green
+- Files changed: `packages/ui/src/components/HeroWithSideText/HeroWithSideText.tsx` (the WebP and AVIF prop docs say a
+  `srcset` with width descriptors is accepted; the render comment no longer claims a single candidate; finding 1);
+  `HeroWithSideText.stories.tsx` (blank line before `WithoutExploreLink`; finding 2);
+  `apps/web/src/test/utils/image-files.ts` (names section "Worklist"; finding 3);
+  `apps/web/src/types/how-we-build.ts` (names section "Decision: `HeroWithSideText`"; finding 4); this change log
+- Passing run: `npx vitest run --project unit src/components/HeroWithSideText` (in `packages/ui`) ->
+  `Tests  5 passed (5)`
+
+### Checks
+- `pnpm --filter @modular-house/ui lint`, `pnpm --filter @modular-house/web lint` and `typecheck` -> exit 0
+
+### Deviations
+- none
+
+### Open for the owner
+- none beyond the first entry
+
 ## [2026-12-18T20:03:08+00:00] - feat(web): pick the side text hero and export the how we build hero image
 
 **Outcome sought:** (a) a recorded decision between `HeroBoldBottomText` (has `titleLine2` in the accent colour, no

@@ -656,7 +656,7 @@ made" item 6). Run `pnpm --filter @modular-house/ui test` and `pnpm --filter @mo
   > note: wrong-payload checks use `expectTypeOf().not.toExtend` (no `@ts-expect-error`) and run under
   > `pnpm typecheck`; `checklist_copy` payload is `Record<string, never>`. See `T21-analytics-adapter/change-log.md`.
 
-- [ ] **T22. Wire analytics on the page.** Folder: `T22-analytics-wiring`.
+- [x] **T22. Wire analytics on the page.** Folder: `T22-analytics-wiring`.
   Sources: plan section "5. Analytics" (table); plan section "Design Principles", item 1 (analytics as
   injected callbacks).
   Outcome: `HowWeBuild.tsx` passes thin callbacks from T21 to `LayerExplorer`, `BuilderChecklist` and
@@ -665,6 +665,9 @@ made" item 6). Run `pnpm --filter @modular-house/ui test` and `pnpm --filter @mo
   size pick and quote click send their events; copy sends `checklist_copy`. A grep test asserts that
   `packages/ui/src` contains no `gtag` or `dataLayer`.
   Done when: tests pass.
+  > note: the scan exempts the pre-existing `PromoBanner.tsx` and `PromoBanner.test.tsx` (`dataLayer`,
+  > feature 011); `layer_view` and `reached_end` are wired but not tested at page level. See
+  > `T22-analytics-wiring/change-log.md`.
 
 ### Phase 6: responsive, accessibility and release checks (plan step 8)
 

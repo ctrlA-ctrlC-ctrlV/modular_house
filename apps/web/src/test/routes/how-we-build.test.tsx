@@ -5,8 +5,10 @@
  * PURPOSE:
  * Integration tests for the /how-we-build page: it is registered in the
  * route component map, renders one `h1`, composes its sections in the plan's
- * page order, offers the three explorer tabs, and turns a size pick into a
- * quick enquiry submitted with the page's source.
+ * page order, offers the three explorer tabs, turns a size pick into a
+ * quick enquiry submitted with the page's source, and reports reader actions
+ * through the typed analytics adapter. A source scan keeps the analytics
+ * transport out of the shared UI package.
  *
  * RENDERING:
  * The page is rendered through `componentMap['/how-we-build']` inside a
@@ -19,13 +21,18 @@
  * SOURCES:
  * - specs/014-info-page/plan.md, section "Summary" (page order) and section
  *   "4. Page and Routing".
+ * - specs/014-info-page/plan.md, section "5. Analytics" (event table) and
+ *   section "Design Principles", item 1 (analytics as injected callbacks).
  * - specs/014-info-page/implementation-script.md, section "Decisions already
  *   made", item 7 (the quote button opens EnquiryFormModal), and section
- *   "Worklist", task T17.
+ *   "Worklist", tasks T17 and T22.
  *
  * =============================================================================
  */
 
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { HelmetProvider } from 'react-helmet-async';
@@ -34,6 +41,7 @@ import { useEffect } from 'react';
 import { HeaderProvider, useHeaderConfig, type HeaderConfig } from '../../components/HeaderContext';
 import { componentMap } from '../../route-config';
 import { apiClient } from '../../lib/apiClient';
+import { trackEvent } from '../../analytics/events';
 import { BUILDER_CHECKLIST } from '../../data/how-we-build-checklist';
 import { HOW_WE_BUILD_PARTS } from '../../data/how-we-build-data';
 import { selectQuoteSizes } from '../../data/how-we-build-sizes';
@@ -49,6 +57,13 @@ vi.mock('../../lib/apiClient', () => ({
 
 /** The mocked enquiry submission, typed against the real client method. */
 const submitEnquiry = vi.mocked(apiClient.submitEnquiry);
+
+vi.mock('../../analytics/events', () => ({
+  trackEvent: vi.fn(),
+}));
+
+/** The mocked analytics adapter, typed against the real `trackEvent`. */
+const trackEventMock = vi.mocked(trackEvent);
 
 /** Path under test. */
 const PATH = '/how-we-build';
@@ -114,11 +129,13 @@ function requestCompactQuote(): void {
 beforeEach(() => {
   submitEnquiry.mockReset();
   submitEnquiry.mockResolvedValue({ ok: true, id: 'test-id', quoteNumber: 'Q0000001' });
+  trackEventMock.mockReset();
   headerConfigs.length = 0;
 });
 
 afterEach(() => {
   cleanup();
+  Reflect.deleteProperty(navigator, 'clipboard');
 });
 
 /* =============================================================================
@@ -244,5 +261,123 @@ describe('/how-we-build quote request', () => {
         sourcePage: 'how-we-build',
       }),
     );
+  });
+});
+
+/* =============================================================================
+   SECTION 4: ANALYTICS WIRING
+   =============================================================================
+   `trackEvent` is mocked, so these tests assert which events the page sends
+   and with which payload; consent and transport are covered by
+   src/analytics/events.test.ts. Each payload carries data ids, not labels.
+   ============================================================================= */
+
+describe('/how-we-build analytics', () => {
+  it('sends tab_view with the part id when another explorer tab is selected', () => {
+    renderPage();
+    const target = HOW_WE_BUILD_PARTS[1];
+
+    fireEvent.click(screen.getByRole('tab', { name: target.tabLabel }));
+
+    expect(trackEventMock).toHaveBeenCalledWith('tab_view', { tab: target.id });
+  });
+
+  it('sends size_pick with the size id when a size is picked', () => {
+    renderPage();
+    const sizes = screen.getByRole('group', { name: 'Garden room size' });
+
+    fireEvent.click(within(sizes).getByRole('button', { name: /^The Compact/ }));
+
+    expect(trackEventMock).toHaveBeenCalledWith('size_pick', { size: 'compact-15' });
+  });
+
+  it('sends quote_click with the picked size id when the quote button is pressed', () => {
+    renderPage();
+
+    requestCompactQuote();
+
+    expect(trackEventMock).toHaveBeenCalledWith('quote_click', { size: 'compact-15' });
+  });
+
+  it('sends quote_click for the default size when no size was picked', () => {
+    renderPage();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Get a Free Quote' }));
+
+    expect(trackEventMock).toHaveBeenCalledWith('quote_click', { size: 'studio-25' });
+    expect(trackEventMock).not.toHaveBeenCalledWith('size_pick', expect.anything());
+  });
+
+  it('sends checklist_copy with an empty payload once the checklist is copied', async () => {
+    const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    const container = renderPage();
+    const checklist = getSection(container, '#checklist');
+
+    fireEvent.click(within(checklist).getByRole('button', { name: /Copy/ }));
+
+    await waitFor(() => expect(trackEventMock).toHaveBeenCalledWith('checklist_copy', {}));
+    expect(writeText).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends nothing on first render', () => {
+    renderPage();
+    expect(trackEventMock).not.toHaveBeenCalled();
+  });
+});
+
+/* =============================================================================
+   SECTION 5: UI PACKAGE ISOLATION
+   =============================================================================
+   The UI package exposes analytics only as callback props (plan section
+   "Design Principles", item 1). This scan fails when a file under
+   packages/ui/src names the page's adapter or a Google Analytics global.
+   ============================================================================= */
+
+/** Absolute path of packages/ui/src, resolved from this test file. */
+const UI_SOURCE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../../../packages/ui/src');
+
+/** Identifiers that belong to the analytics transport, never to a UI component. */
+const ANALYTICS_TRANSPORT_PATTERN = /\b(gtag|dataLayer|trackEvent)\b/;
+
+/**
+ * Files that mentioned `dataLayer` before this feature: PromoBanner pushes its
+ * own Tag Manager event (feature 011-sales-discount). Paths are relative to
+ * packages/ui/src with forward slashes. No new entry is expected; the
+ * exemption covers only these files.
+ */
+const PRE_EXISTING_TRANSPORT_FILES: ReadonlyArray<string> = [
+  'components/PromoBanner/PromoBanner.tsx',
+  'components/PromoBanner/PromoBanner.test.tsx',
+];
+
+/**
+ * Lists every TypeScript source file under `root`, as forward-slash paths
+ * relative to `root`. Directories are excluded explicitly, because a folder
+ * name may itself end in `.ts`.
+ */
+function listSourceFiles(root: string): string[] {
+  return readdirSync(root, { recursive: true, encoding: 'utf8' })
+    .filter((relativePath) => /\.(ts|tsx)$/.test(relativePath))
+    .filter((relativePath) => statSync(path.join(root, relativePath)).isFile())
+    .map((relativePath) => relativePath.split(path.sep).join('/'));
+}
+
+describe('UI package analytics isolation', () => {
+  it('scans a non-empty packages/ui/src that contains the page components', () => {
+    const files = listSourceFiles(UI_SOURCE_ROOT);
+    expect(files).toContain('components/LayerExplorer/LayerExplorer.tsx');
+    expect(files).toContain('components/BuilderChecklist/BuilderChecklist.tsx');
+    expect(files).toContain('components/SizeQuotePicker/SizeQuotePicker.tsx');
+  });
+
+  it('has no file that mentions gtag, dataLayer or trackEvent, apart from the pre-existing PromoBanner files', () => {
+    const offenders = listSourceFiles(UI_SOURCE_ROOT).filter(
+      (relativePath) =>
+        !PRE_EXISTING_TRANSPORT_FILES.includes(relativePath) &&
+        ANALYTICS_TRANSPORT_PATTERN.test(readFileSync(path.join(UI_SOURCE_ROOT, relativePath), 'utf8')),
+    );
+
+    expect(offenders).toEqual([]);
   });
 });

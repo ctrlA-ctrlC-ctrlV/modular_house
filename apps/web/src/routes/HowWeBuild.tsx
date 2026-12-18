@@ -34,11 +34,17 @@
  * - No SEO tags: TemplateLayout injects them from routes-metadata.ts.
  * - The page holds only two pieces of state: whether the enquiry form is
  *   open, and the room size it opens with.
+ * - Analytics are injected callbacks (specs/014-info-page/plan.md, section
+ *   "Design Principles", item 1, and section "5. Analytics"): the UI
+ *   components expose optional callback props, and this page passes thin
+ *   wrappers that translate each callback into one typed `trackEvent` call
+ *   (src/analytics/events.ts). Consent gating and the Google tag transport
+ *   stay inside that adapter, so no component knows how events are sent.
  *
  * EXTENSION POINTS:
- * - Analytics callbacks (task T22) attach to the existing optional props of
- *   LayerExplorer (onTabChange, onLayerView, onReachedEnd), BuilderChecklist
- *   (onCopy) and SizeQuotePicker (onSizePick, onQuoteRequest).
+ * - A new tracked interaction is one event in AnalyticsEventMap plus one
+ *   wrapper in Section 2 of this file, passed to the component's callback
+ *   prop; neither the components nor trackEvent change.
  * - A new section is a new block in the returned tree, fed from the data
  *   file; spacing that belongs to the page goes in HowWeBuild.css.
  *
@@ -53,10 +59,13 @@ import {
   LayerExplorer,
   SizeQuotePicker,
   StatsBar,
+  type BuildPartId,
   type EnquiryFormData,
+  type LayerViewEvent,
   type StickyTopOffset,
 } from '@modular-house/ui';
 import { apiClient } from '../lib/apiClient';
+import { trackEvent } from '../analytics/events';
 import { useHeaderConfig } from '../components/HeaderContext';
 import { formatPriceCents } from '../components/ProductConfigurator/utils';
 import {
@@ -95,7 +104,52 @@ const ENQUIRY_PRODUCT = 'Garden Room';
 const EXPLORE_HEADING_ID = 'how-we-build-explore-heading';
 
 /* =============================================================================
-   SECTION 2: COMPONENT
+   SECTION 2: ANALYTICS CALLBACKS
+   =============================================================================
+   Thin adapters from component callbacks to the event table of
+   specs/014-info-page/plan.md, section "5. Analytics". They hold no state and
+   depend on nothing in the component, so they are declared at module scope:
+   their identity is stable across renders and the components never see a
+   changed callback prop. Payloads carry data ids (part, layer and size ids),
+   not display labels.
+   ============================================================================= */
+
+/** `tab_view`: the reader selected another explorer tab. */
+function trackTabView(partId: BuildPartId): void {
+  trackEvent('tab_view', { tab: partId });
+}
+
+/** `layer_view`: a layer stayed current for one second (once per layer per page view). */
+function trackLayerView(event: LayerViewEvent): void {
+  trackEvent('layer_view', { tab: event.partId, layer: event.layerId });
+}
+
+/** `reached_end`: the last layer of a part became current. */
+function trackReachedEnd(partId: BuildPartId): void {
+  trackEvent('reached_end', { tab: partId });
+}
+
+/**
+ * `checklist_copy`: the checklist text was copied. The copy path reported by
+ * BuilderChecklist (Clipboard API or selection fallback) is not part of the
+ * event, so the callback ignores its argument.
+ */
+function trackChecklistCopy(): void {
+  trackEvent('checklist_copy', {});
+}
+
+/** `size_pick`: the reader picked a room size. */
+function trackSizePick(sizeId: string): void {
+  trackEvent('size_pick', { size: sizeId });
+}
+
+/** `quote_click`: the reader pressed "Get a Free Quote" for a size. */
+function trackQuoteClick(sizeId: string): void {
+  trackEvent('quote_click', { size: sizeId });
+}
+
+/* =============================================================================
+   SECTION 3: COMPONENT
    ============================================================================= */
 
 const HowWeBuild: React.FC = () => {
@@ -131,12 +185,14 @@ const HowWeBuild: React.FC = () => {
   const [enquiryRoomSize, setEnquiryRoomSize] = useState('');
 
   /**
-   * Opens the enquiry form for the size picked in SizeQuotePicker. An id not
-   * found in the catalogue (not expected, since the picker only offers
-   * catalogue sizes) opens the form with the field left empty.
+   * Records the quote click, then opens the enquiry form for the size picked
+   * in SizeQuotePicker. An id not found in the catalogue (not expected, since
+   * the picker only offers catalogue sizes) opens the form with the field
+   * left empty.
    */
   const handleQuoteRequest = useCallback(
     (sizeId: string): void => {
+      trackQuoteClick(sizeId);
       const size = quoteSizes.find((candidate) => candidate.id === sizeId);
       setEnquiryRoomSize(size ? formatRoomSizeLabel(size) : '');
       setIsEnquiryOpen(true);
@@ -222,7 +278,13 @@ const HowWeBuild: React.FC = () => {
           <p className="how-we-build__intro-text">{HOW_WE_BUILD_INTRO.text}</p>
         </div>
 
-        <LayerExplorer parts={HOW_WE_BUILD_PARTS} stickyTopOffset={STICKY_TOP_OFFSET} />
+        <LayerExplorer
+          parts={HOW_WE_BUILD_PARTS}
+          stickyTopOffset={STICKY_TOP_OFFSET}
+          onTabChange={trackTabView}
+          onLayerView={trackLayerView}
+          onReachedEnd={trackReachedEnd}
+        />
       </section>
 
       {/* ===================================================================
@@ -239,12 +301,14 @@ const HowWeBuild: React.FC = () => {
           copy: HOW_WE_BUILD_CHECKLIST_COPY.copyLabel,
           copied: HOW_WE_BUILD_CHECKLIST_COPY.copiedLabel,
         }}
+        onCopy={trackChecklistCopy}
       />
 
       {/* ===================================================================
           Section 5 -- Size picker and quote (dark)
           ===================================================================
-          The picker reports the picked size; the page opens the enquiry
+          The picker reports each size pick (size_pick) and the quote request;
+          the page records quote_click and opens the enquiry
           form. Prices are formatted with the configurator's euro formatter.
           =================================================================== */}
       <SizeQuotePicker
@@ -259,6 +323,7 @@ const HowWeBuild: React.FC = () => {
         formatPrice={formatPriceCents}
         ctaLabel={HOW_WE_BUILD_QUOTE_COPY.ctaLabel}
         labels={{ summary: HOW_WE_BUILD_QUOTE_COPY.summaryLabel }}
+        onSizePick={trackSizePick}
         onQuoteRequest={handleQuoteRequest}
       />
 

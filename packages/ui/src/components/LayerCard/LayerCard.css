@@ -41,23 +41,33 @@
 /**
  * Two-column grid on desktop. `scroll-margin-top` keeps a deep-linked card
  * clear of the sticky header and panel; the panel writes its height to the
- * custom property (task T12).
+ * custom property (specs/014-info-page/implementation-script.md, section
+ * "Worklist", task T12). Every card reserves the 16px leading space of the
+ * current-layer bar, so the text does not shift when the current layer
+ * changes; only the bar colour changes.
  */
 .layer-card {
   display: grid;
   grid-template-columns: 300px minmax(0, 1fr);
   column-gap: 48px;
   align-items: start;
-  padding: 32px 0;
+  padding: 32px 0 32px 16px;
+  box-shadow: inset 4px 0 0 transparent;
+  transition: box-shadow 0.2s ease;
   scroll-margin-top: var(--layer-explorer-scroll-offset, 0px);
   color: var(--layer-card-ink);
   font-family: var(--layer-card-font);
 }
 
-/** Current layer: an accent bar on the leading edge, in addition to aria-current. */
+/** Current layer: the leading bar takes the accent colour, in addition to aria-current. */
 .layer-card--current {
   box-shadow: inset 4px 0 0 var(--layer-card-accent);
-  padding-left: 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .layer-card {
+    transition: none;
+  }
 }
 
 /* =============================================================================

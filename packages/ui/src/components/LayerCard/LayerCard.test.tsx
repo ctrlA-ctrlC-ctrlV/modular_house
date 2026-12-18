@@ -164,6 +164,18 @@ describe('LayerCard', () => {
     expect(otherArticle.classList.contains('layer-card--current')).toBe(false);
   });
 
+  it('keeps the same left padding whether or not the layer is current, so text does not shift', () => {
+    const { container } = render(
+      <div>
+        <LayerCard layer={FRAME_LAYER} isCurrent />
+        <LayerCard layer={MEMBRANE_LAYER} isCurrent={false} />
+      </div>,
+    );
+
+    const [current, other] = Array.from(container.querySelectorAll('article'));
+    expect(getComputedStyle(current).paddingLeft).toBe(getComputedStyle(other).paddingLeft);
+  });
+
   it('takes its scroll-margin-top from --layer-explorer-scroll-offset', () => {
     const { container } = render(
       <div data-testid="offset-host">

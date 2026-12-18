@@ -58,7 +58,7 @@ export interface LayerCardLabels {
 }
 
 /** Description terms used by the How We Build page. */
-export const DEFAULT_LAYER_CARD_LABELS: LayerCardLabels = {
+export const DEFAULT_LAYER_CARD_LABELS: Readonly<LayerCardLabels> = {
   whatItIs: 'What it is',
   whyItMatters: 'Why it matters to you',
   questionToAsk: 'Question to ask any builder',
@@ -74,7 +74,7 @@ export interface LayerCardProps {
    * Terms of the three description pairs.
    * @default DEFAULT_LAYER_CARD_LABELS
    */
-  labels?: LayerCardLabels;
+  labels?: Readonly<LayerCardLabels>;
   /**
    * Optional class name appended to the root element.
    * @default undefined
@@ -118,12 +118,8 @@ export const LayerCard: React.FC<LayerCardProps> = ({
     .filter(Boolean)
     .join(' ');
 
-  /** Description pairs in reading order. */
-  const descriptions: ReadonlyArray<readonly [string, string]> = [
-    [labels.whatItIs, layer.whatItIs],
-    [labels.whyItMatters, layer.whyItMatters],
-    [labels.questionToAsk, layer.questionToAsk],
-  ];
+  /** Field names of the description pairs, in reading order; also the React keys. */
+  const descriptionFields: ReadonlyArray<keyof LayerCardLabels> = ['whatItIs', 'whyItMatters', 'questionToAsk'];
 
   return (
     <article id={layer.id} className={rootClassName} aria-current={isCurrent ? 'true' : undefined}>
@@ -137,10 +133,10 @@ export const LayerCard: React.FC<LayerCardProps> = ({
         )}
       </header>
       <dl className="layer-card__details">
-        {descriptions.map(([term, description]) => (
-          <React.Fragment key={term}>
-            <dt className="layer-card__term">{term}</dt>
-            <dd className="layer-card__description">{description}</dd>
+        {descriptionFields.map((field) => (
+          <React.Fragment key={field}>
+            <dt className="layer-card__term">{labels[field]}</dt>
+            <dd className="layer-card__description">{layer[field]}</dd>
           </React.Fragment>
         ))}
       </dl>

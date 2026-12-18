@@ -1,5 +1,37 @@
 # Change log: T12 `LayerPanel`
 
+## [2026-12-18T17:46:41+00:00] - fix(ui): address the T12 review nits in the layer panel
+
+**Outcome sought:** as the first entry; this entry answers the PASS-WITH-NITS review (`review-log.md`, 2026-12-18).
+**Sources:** `specs/014-info-page/T12-layer-panel/review-log.md`, findings 1 to 7.
+
+### Red
+- Test: four new tests in `LayerPanel.test.tsx`: `shows the current descriptor when two layers share a drawing file`
+  (finding 1), `sizes raster drawings for phone, tablet and desktop slots` (finding 2), `puts a srcSet without WebP
+  candidates on a plain img, without a picture` (finding 3), `removes the scroll offset from its parent on unmount`
+  (finding 5). The fixture gains a sixth wall layer (marker 6), so the marker-5 test expects segment 6 empty
+  (finding 7).
+- Failure seen: `Tests  4 failed | 16 passed (20)` (the four new tests)
+
+### Green
+- Files changed: `packages/ui/src/components/LayerPanel/LayerPanel.tsx` (the current slot renders the descriptor
+  from props and the state keeps only the last and the leaving drawing; `sizes` gains `(max-width: 1024px) 50vw`;
+  a non-WebP `srcSet` goes on the `<img>` and no WebP source is emitted; the offset property is removed on
+  unmount); `LayerPanel.stories.tsx` (finding 6: header corrected, Phone uses `mobile2`, 414px);
+  `LayerPanel.test.tsx` (above); `packages/ui/src/index.ts` (finding 4: `measurePanelEdge` is no longer a package
+  export; it stays exported from `useCurrentLayer.ts` for `LayerPanel`); this change log
+- Passing run: `npx vitest run --project unit src/components/LayerPanel/LayerPanel.test.tsx` (in `packages/ui`) ->
+  `Tests  20 passed (20)`; storybook project -> `Tests  4 passed (4)`
+
+### Checks
+- `pnpm --filter @modular-house/ui lint` and `typecheck` -> exit 0
+
+### Deviations
+- none
+
+### Open for the owner
+- none
+
 ## [2026-12-18T17:36:53+00:00] - feat(ui): add the sticky layer panel with drawing, progress and announcements
 
 **Outcome sought:** `LayerPanel/LayerPanel.tsx` with props `part`, `partIndex`, `partCount`, `currentLayer`,

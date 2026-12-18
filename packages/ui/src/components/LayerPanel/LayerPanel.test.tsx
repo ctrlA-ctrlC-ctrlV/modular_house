@@ -64,6 +64,7 @@ const WALL_LAYERS: ReadonlyArray<BuildLayer> = [
   layer('walls-eps', '3', 'EPS insulation', svgDrawing('eps')),
   layer('walls-mem', '4', 'Breather membrane', svgDrawing('mem')),
   layer('walls-osb1', '5', 'OSB board', svgDrawing('osb1')),
+  layer('walls-frame', '6', 'Light steel frame', svgDrawing('frame')),
 ];
 
 const WALL: BuildPart = {
@@ -142,7 +143,7 @@ describe('LayerPanel', () => {
     it('shows the part label, layer count, title, lead with summary, and "Now reading" at once', () => {
       const { container, rerenderWall } = renderWall();
 
-      expect(one(container, '.layer-panel__kicker').textContent).toBe('Part 2 of 3 · 5 layers');
+      expect(one(container, '.layer-panel__kicker').textContent).toBe('Part 2 of 3 · 6 layers');
       expect(one(container, 'h2').textContent).toBe('The walls');
       expect(one(container, '.layer-panel__lead').textContent).toBe(
         'Every wall is built in layers. 212mm of structure and insulation before finishes.',
@@ -199,14 +200,14 @@ describe('LayerPanel', () => {
   describe('progress', () => {
     it('has one segment per position and fills segment 1 for both 1A and 1B', () => {
       const { container, rerenderWall } = renderWall(WALL_LAYERS[0]);
-      expect(container.querySelectorAll('.layer-panel__segment')).toHaveLength(5);
+      expect(container.querySelectorAll('.layer-panel__segment')).toHaveLength(6);
       expect(filledSegments(container)).toBe(1);
 
       rerenderWall(WALL_LAYERS[1]);
       expect(filledSegments(container)).toBe(1);
     });
 
-    it('fills segments 1 to 5 for marker 5', () => {
+    it('fills segments 1 to 5 for marker 5, and not segment 6', () => {
       const { container } = renderWall(WALL_LAYERS[6]);
 
       const segments = Array.from(container.querySelectorAll('.layer-panel__segment'));
@@ -216,6 +217,7 @@ describe('LayerPanel', () => {
         true,
         true,
         true,
+        false,
       ]);
     });
   });
@@ -245,6 +247,46 @@ describe('LayerPanel', () => {
       const image = one(container, 'picture img');
       expect(image.getAttribute('width')).toBe('640');
       expect(image.getAttribute('height')).toBe('360');
+    });
+
+    it('puts a srcSet without WebP candidates on a plain img, without a picture', () => {
+      const pngLayer = layer('floor-png', '1', 'Png', {
+        src: '/fixture/a.png',
+        srcSet: '/fixture/a.png 640w, /fixture/a@2x.png 1280w',
+        width: 640,
+        height: 360,
+        alt: 'png highlighted',
+      });
+      const { container } = render(
+        <LayerPanel part={{ ...FOUNDATION, layers: [pngLayer] }} partIndex={0} partCount={3} currentLayer={pngLayer} />,
+      );
+
+      expect(container.querySelector('picture')).toBeNull();
+      const image = one(container, '.layer-panel__figure img');
+      expect(image.getAttribute('srcset')).toBe('/fixture/a.png 640w, /fixture/a@2x.png 1280w');
+      expect(image.getAttribute('sizes')).toBeTruthy();
+    });
+
+    it('sizes raster drawings for phone, tablet and desktop slots', () => {
+      const { container } = render(
+        <LayerPanel part={FOUNDATION} partIndex={0} partCount={3} currentLayer={FOUNDATION_LAYERS[0]} />,
+      );
+
+      expect(one(container, 'picture source').getAttribute('sizes')).toContain('(max-width: 1024px)');
+    });
+
+    it('shows the current descriptor when two layers share a drawing file', () => {
+      const shared = svgDrawing('shared');
+      const first = layer('walls-a', '1', 'First', shared);
+      const second = layer('walls-b', '2', 'Second', { ...shared, alt: 'second alt' });
+      const part: BuildPart = { ...WALL, layers: [first, second] };
+      const { container, rerender } = render(
+        <LayerPanel part={part} partIndex={1} partCount={3} currentLayer={first} />,
+      );
+
+      rerender(<LayerPanel part={part} partIndex={1} partCount={3} currentLayer={second} />);
+
+      expect(one(container, '.layer-panel__drawing img').getAttribute('alt')).toBe('second alt');
     });
 
     it('uses a custom renderIllustration instead of the default', () => {
@@ -328,6 +370,21 @@ describe('LayerPanel', () => {
       await expect
         .poll(() => explorer.style.getPropertyValue('--layer-explorer-scroll-offset'))
         .toBe(`${Math.round(64 + panelHeight)}px`);
+    });
+
+    it('removes the scroll offset from its parent on unmount', () => {
+      const host = document.createElement('div');
+      document.body.appendChild(host);
+      const { unmount } = render(
+        <LayerPanel part={WALL} partIndex={1} partCount={3} currentLayer={WALL_LAYERS[0]} />,
+        { container: host },
+      );
+      expect(host.style.getPropertyValue('--layer-explorer-scroll-offset')).not.toBe('');
+
+      unmount();
+
+      expect(host.style.getPropertyValue('--layer-explorer-scroll-offset')).toBe('');
+      host.remove();
     });
 
     it('adds the overlaid modifier once the list scrolls beneath the panel, and removes it at the top', async () => {

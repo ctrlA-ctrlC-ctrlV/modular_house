@@ -55,7 +55,6 @@ export {
 export {
   useCurrentLayer,
   createIntersectionObserver,
-  measurePanelEdge,
   type UseCurrentLayerOptions,
   type UseCurrentLayerResult,
   type CreateLayerObserver,

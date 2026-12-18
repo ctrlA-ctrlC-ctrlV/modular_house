@@ -128,11 +128,12 @@ const CROSS_FADE_MS = 200;
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
 /**
- * `sizes` of raster drawings: full width less the phone padding below 641px,
- * otherwise the 640px the drawing occupies in the 400px box (360px of image
- * height inside 20px padding).
+ * `sizes` of raster drawings: full width less the phone padding up to 640px;
+ * about half the viewport on tablet, where the box spans 5 of 8 columns
+ * (about 420px of image at 834px); otherwise at most the 640px the drawing
+ * occupies in the 400px box (360px of image height inside 20px padding).
  */
-const RASTER_SIZES = '(max-width: 640px) calc(100vw - 40px), 640px';
+const RASTER_SIZES = '(max-width: 640px) calc(100vw - 40px), (max-width: 1024px) 50vw, 640px';
 
 /** Detects a `.webp` candidate URL in a srcSet. */
 const WEBP_CANDIDATE_TEST = /\.webp(?=\s|,|$)/;
@@ -147,10 +148,11 @@ const WEBP_CANDIDATE_PATTERN = /\.webp(?=\s|,|$)/g;
 /**
  * Default drawing renderer.
  *
- * - With `srcSet` (raster drawings): a `<picture>` with an AVIF source,
- *   derived by swapping `.webp` for `.avif` in each candidate (the export
- *   script writes both formats with the same stem), a WebP source, and a
- *   WebP `<img>` fallback.
+ * - With a WebP `srcSet` (raster drawings): a `<picture>` with an AVIF
+ *   source, derived by swapping `.webp` for `.avif` in each candidate (the
+ *   export script writes both formats with the same stem), a WebP source,
+ *   and a WebP `<img>` fallback.
+ * - With a `srcSet` of another format: an `<img>` carrying that `srcSet`.
  * - Without `srcSet` (SVG drawings): a plain `<img>`.
  * Both carry `width` and `height`, so the browser reserves the aspect ratio
  * before the file loads.
@@ -158,30 +160,27 @@ const WEBP_CANDIDATE_PATTERN = /\.webp(?=\s|,|$)/g;
  * @param illustration - Drawing descriptor of a layer.
  */
 export function renderLayerIllustration(illustration: LayerIllustration): ReactNode {
+  const { src, srcSet, width, height, alt } = illustration;
+  const isWebpSet = srcSet !== undefined && WEBP_CANDIDATE_TEST.test(srcSet);
   const image = (
     <img
       className="layer-panel__image"
-      src={illustration.src}
-      width={illustration.width}
-      height={illustration.height}
-      alt={illustration.alt}
+      src={src}
+      srcSet={srcSet !== undefined && !isWebpSet ? srcSet : undefined}
+      sizes={srcSet !== undefined && !isWebpSet ? RASTER_SIZES : undefined}
+      width={width}
+      height={height}
+      alt={alt}
       decoding="async"
     />
   );
-  if (!illustration.srcSet) {
+  if (srcSet === undefined || !isWebpSet) {
     return image;
   }
-  const hasWebpCandidates = WEBP_CANDIDATE_TEST.test(illustration.srcSet);
   return (
     <picture>
-      {hasWebpCandidates && (
-        <source
-          type="image/avif"
-          srcSet={illustration.srcSet.replace(WEBP_CANDIDATE_PATTERN, '.avif')}
-          sizes={RASTER_SIZES}
-        />
-      )}
-      <source type="image/webp" srcSet={illustration.srcSet} sizes={RASTER_SIZES} />
+      <source type="image/avif" srcSet={srcSet.replace(WEBP_CANDIDATE_PATTERN, '.avif')} sizes={RASTER_SIZES} />
+      <source type="image/webp" srcSet={srcSet} sizes={RASTER_SIZES} />
       {image}
     </picture>
   );
@@ -191,9 +190,14 @@ export function renderLayerIllustration(illustration: LayerIllustration): ReactN
    SECTION 3: COMPONENT IMPLEMENTATION
    ============================================================================= */
 
-/** Drawings in the box: the current one and, during a cross-fade, the previous one. */
+/**
+ * Cross-fade state: the drawing last rendered (to detect a swap) and, during
+ * a cross-fade, the one leaving. The current slot always renders the
+ * descriptor from props, so two layers sharing a file still show their own
+ * alt text and sizes.
+ */
 interface DrawingState {
-  current: LayerIllustration;
+  last: LayerIllustration;
   previous: LayerIllustration | null;
 }
 
@@ -228,9 +232,13 @@ export const LayerPanel: React.FC<LayerPanelProps> = ({
 
   /* ---- Drawing cross-fade (derived state, updated during render) ---- */
   const illustration = currentLayer.illustration;
-  const [drawings, setDrawings] = useState<DrawingState>({ current: illustration, previous: null });
-  if (drawings.current.src !== illustration.src) {
-    setDrawings({ current: illustration, previous: reducedMotion ? null : drawings.current });
+  const [drawings, setDrawings] = useState<DrawingState>({ last: illustration, previous: null });
+  if (drawings.last !== illustration) {
+    const swapped = drawings.last.src !== illustration.src;
+    setDrawings({
+      last: illustration,
+      previous: swapped && !reducedMotion ? drawings.last : drawings.previous,
+    });
   }
   useEffect(() => {
     if (!drawings.previous) {
@@ -297,6 +305,7 @@ export const LayerPanel: React.FC<LayerPanelProps> = ({
     return () => {
       resizeObserver?.disconnect();
       window.removeEventListener('resize', publish);
+      host.style.removeProperty('--layer-explorer-scroll-offset');
     };
   }, []);
 
@@ -328,10 +337,10 @@ export const LayerPanel: React.FC<LayerPanelProps> = ({
               </div>
             )}
             <div
-              key={drawings.current.src}
+              key={illustration.src}
               className={`layer-panel__drawing${drawings.previous ? ' layer-panel__drawing--entering' : ''}`}
             >
-              {renderIllustration(drawings.current)}
+              {renderIllustration(illustration)}
             </div>
           </div>
           <div className="layer-panel__summary">

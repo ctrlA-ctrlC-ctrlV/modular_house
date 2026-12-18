@@ -8,9 +8,11 @@
  * layers, so the cross-fade, "Now reading" and progress can be checked.
  *
  * STORIES:
- * 1. Desktop   -- 1440px-style layout (default viewport).
- * 2. Tablet    -- tablet viewport: drawing 5 columns, summary 3.
- * 3. Phone     -- phone viewport: drawing 250px, summary hidden.
+ * 1. Desktop   -- the Storybook canvas width; the desktop grid applies above
+ *                 1024px.
+ * 2. Tablet    -- `tablet` viewport (834px): drawing 5 columns, summary 3.
+ * 3. Phone     -- `mobile2` viewport (414px, the closest preset to the
+ *                 plan's 390px): drawing 250px, summary hidden.
  * 4. WithTabs  -- the part tabs placed in the header slot.
  *
  * FIXTURE DRAWINGS:
@@ -141,7 +143,7 @@ type Story = StoryObj<typeof LayerPanel>;
    STORIES
    ============================================================================= */
 
-/** Desktop layout, stepping through the wall layers. */
+/** Canvas-width layout (desktop grid above 1024px), stepping through the wall layers. */
 export const Desktop: Story = {
   render: () => <SteppingPanel withTabs={false} />,
 };
@@ -154,11 +156,11 @@ export const Tablet: Story = {
   },
 };
 
-/** Phone viewport: 250px drawing, "Now reading" and progress below. */
+/** Phone viewport (414px): 250px drawing, "Now reading" and progress below. */
 export const Phone: Story = {
   render: () => <SteppingPanel withTabs />,
   globals: {
-    viewport: { value: 'mobile1', isRotated: false },
+    viewport: { value: 'mobile2', isRotated: false },
   },
 };
 

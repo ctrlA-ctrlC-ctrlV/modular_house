@@ -382,7 +382,7 @@ routing change.
   > note: one extra test (an edit survives a parent re-render); values are merged into the form state.
   > See `T05B-enquiry-modal-initial-values/change-log.md`.
 
-- [ ] **T06. Layer drawings exported and checked.** Folder: `T06-layer-drawings`. [step 2]
+- [x] **T06. Layer drawings exported and checked.** Folder: `T06-layer-drawings`. [step 2]
   Needs: exported layer drawings.
   Sources: plan section "2. Assets"; `specs/014-info-page/design/README.md`, sections "Folder contents"
   and "Asset notes for T06 and T16"; this file, "Decisions already made" item 10.
@@ -399,6 +399,8 @@ routing change.
   (image header for WebP, `viewBox` for SVG); every A/B layer points to an `-ab` drawing.
   Done when: the tests pass, and the change log lists each source file used. Record under "Open for the
   owner" that the wall and roof drawings are drafts (plan section 8, second bullet).
+  > note: exported by a new `export:drawings` script (sibling of `optimise-images.ts`) at 640x360 and
+  > 1280x720; foundation `width`/`height` now 640x360. See `T06-layer-drawings/change-log.md`.
 
 ### Phase 2: explorer components and hooks (plan steps 3 and 4)
 

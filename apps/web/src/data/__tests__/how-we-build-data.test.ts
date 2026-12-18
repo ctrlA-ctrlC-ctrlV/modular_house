@@ -23,8 +23,10 @@
  *   the design copy.
  * - Three layers are spot-checked against content.js, read with `fs`.
  *
- * Illustration file existence is not tested here; task T06 adds it once the
- * drawings are exported.
+ * - Every illustration `src`, every `srcSet` candidate and the AVIF sibling
+ *   of every WebP candidate exist under apps/web/public, are under 150KB and
+ *   (for `src`) match the declared `width` and `height`: the WebP image
+ *   header for raster drawings, the `viewBox` for SVG drawings (task T06).
  *
  * SOURCES:
  * - specs/014-info-page/plan.md, section "1. Data Model" ("Data rules" and
@@ -32,13 +34,16 @@
  * - specs/014-info-page/design/README.md, sections "Mapping `content.js` to
  *   the data model", "Display rules from the canvas" and "Page copy outside
  *   `content.js`".
- * - specs/014-info-page/implementation-script.md, section "Worklist", task T04.
+ * - specs/014-info-page/plan.md, section "2. Assets" (150KB limit, AVIF and
+ *   WebP at 1x and 2x).
+ * - specs/014-info-page/implementation-script.md, section "Worklist", tasks
+ *   T04 and T06.
  *
  * =============================================================================
  */
 
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getMarkerNumber, getProgressSegments, type BuildLayer, type BuildPart } from '@modular-house/ui';
@@ -145,6 +150,73 @@ function readCanvasContent(): CanvasContent {
 }
 
 const CANVAS = readCanvasContent();
+
+/* =============================================================================
+   SECTION 1B: PUBLIC ASSET READERS
+   ============================================================================= */
+
+/** Root of the files served by the web app (apps/web/public). */
+const PUBLIC_DIR = resolve(TEST_DIR, '../../../public');
+
+/** Largest allowed drawing file (specs/014-info-page/plan.md, section "2. Assets"). */
+const MAX_DRAWING_BYTES = 150 * 1024;
+
+/** Intrinsic dimensions read from a drawing file. */
+interface ImageSize {
+  width: number;
+  height: number;
+}
+
+/** Maps a site URL such as '/resource/x.webp' to its file under apps/web/public. */
+function toPublicPath(url: string): string {
+  return resolve(PUBLIC_DIR, `.${url}`);
+}
+
+/**
+ * Reads the dimensions of a WebP file from its RIFF header. Supports the
+ * lossy ('VP8 '), lossless ('VP8L') and extended ('VP8X') chunk formats.
+ */
+function readWebpSize(bytes: Buffer): ImageSize {
+  if (bytes.toString('ascii', 0, 4) !== 'RIFF' || bytes.toString('ascii', 8, 12) !== 'WEBP') {
+    throw new Error('Not a WebP file');
+  }
+  const chunk = bytes.toString('ascii', 12, 16);
+  if (chunk === 'VP8 ') {
+    return { width: bytes.readUInt16LE(26) & 0x3fff, height: bytes.readUInt16LE(28) & 0x3fff };
+  }
+  if (chunk === 'VP8L') {
+    const bits = bytes.readUInt32LE(21);
+    return { width: (bits & 0x3fff) + 1, height: ((bits >> 14) & 0x3fff) + 1 };
+  }
+  if (chunk === 'VP8X') {
+    return { width: bytes.readUIntLE(24, 3) + 1, height: bytes.readUIntLE(27, 3) + 1 };
+  }
+  throw new Error(`Unsupported WebP chunk "${chunk}"`);
+}
+
+/** Reads the width and height of an SVG file from its root `viewBox`. */
+function readSvgSize(text: string): ImageSize {
+  const match = /<svg\b[^>]*\bviewBox="\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)\s*"/.exec(text);
+  if (!match) {
+    throw new Error('SVG has no viewBox on its root element');
+  }
+  return { width: Number(match[1]), height: Number(match[2]) };
+}
+
+/** Reads the intrinsic size of a drawing by its extension. */
+function readDrawingSize(filePath: string): ImageSize {
+  return filePath.endsWith('.svg')
+    ? readSvgSize(readFileSync(filePath, 'utf-8'))
+    : readWebpSize(readFileSync(filePath));
+}
+
+/** Returns the URLs listed in a `srcset` string, without width descriptors. */
+function parseSrcSetUrls(srcSet: string): string[] {
+  return srcSet
+    .split(',')
+    .map((candidate) => candidate.trim().split(/\s+/)[0])
+    .filter((url) => url !== '');
+}
 
 /* =============================================================================
    SECTION 2: LOOKUP HELPERS
@@ -337,10 +409,41 @@ describe('HOW_WE_BUILD_PARTS illustrations', () => {
     });
   });
 
-  it('has positive intrinsic dimensions', () => {
+  it('declares the width and height of the drawing file', () => {
     ALL_LAYERS.forEach((layer) => {
-      expect(layer.illustration.width, layer.id).toBeGreaterThan(0);
-      expect(layer.illustration.height, layer.id).toBeGreaterThan(0);
+      const size = readDrawingSize(toPublicPath(layer.illustration.src));
+      expect({ width: layer.illustration.width, height: layer.illustration.height }, layer.id).toEqual(size);
+    });
+  });
+
+  it('points every src and srcSet candidate to a file under 150KB in apps/web/public', () => {
+    ALL_LAYERS.forEach((layer) => {
+      const urls = [layer.illustration.src, ...parseSrcSetUrls(layer.illustration.srcSet ?? '')];
+      urls.forEach((url) => {
+        const filePath = toPublicPath(url);
+        expect(existsSync(filePath), `${layer.id}: ${url}`).toBe(true);
+        expect(statSync(filePath).size, `${layer.id}: ${url}`).toBeLessThan(MAX_DRAWING_BYTES);
+      });
+    });
+  });
+
+  it('gives raster drawings a 1x and 2x WebP srcSet with AVIF siblings, and SVG drawings none', () => {
+    ALL_LAYERS.forEach((layer) => {
+      const { src, srcSet } = layer.illustration;
+      if (src.endsWith('.svg')) {
+        expect(srcSet, layer.id).toBeUndefined();
+        return;
+      }
+      const urls = parseSrcSetUrls(srcSet ?? '');
+      expect(urls, layer.id).toHaveLength(2);
+      expect(urls[0], layer.id).toBe(src);
+      urls.forEach((url) => {
+        const avifPath = toPublicPath(url.replace(/\.webp$/, '.avif'));
+        expect(existsSync(avifPath), `${layer.id}: AVIF of ${url}`).toBe(true);
+        expect(statSync(avifPath).size, `${layer.id}: AVIF of ${url}`).toBeLessThan(MAX_DRAWING_BYTES);
+      });
+      const [oneX, twoX] = urls.map((url) => readDrawingSize(toPublicPath(url)));
+      expect(twoX, layer.id).toEqual({ width: oneX.width * 2, height: oneX.height * 2 });
     });
   });
 

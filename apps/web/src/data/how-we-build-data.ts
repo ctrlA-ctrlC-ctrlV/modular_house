@@ -63,11 +63,12 @@ interface DrawingSize {
 }
 
 /**
- * Foundation drawings: raster WebP exports of 1920x1080 with the callout baked
- * in. Responsive `srcSet` candidates are added when the files are exported
- * (task T06).
+ * Foundation drawings: raster exports with the callout baked in, resized from
+ * the 1920x1080 sources by `pnpm --filter @modular-house/web export:drawings`
+ * (apps/web/scripts/export-layer-drawings.ts) to 640x360 (1x, the `src`) and
+ * 1280x720 (2x), each as WebP and AVIF.
  */
-const FOUNDATION_DRAWING: DrawingSize = { width: 1920, height: 1080 };
+const FOUNDATION_DRAWING: DrawingSize = { width: 640, height: 360 };
 
 /** Roof drawings: SVG, `viewBox="-22 -359 546 546"` for all seven. */
 const ROOF_DRAWING: DrawingSize = { width: 546, height: 546 };
@@ -97,10 +98,16 @@ const DRAWING_FORMAT: Readonly<Record<KnownBuildPartId, 'webp' | 'svg'>> = {
  */
 type DrawingVariant = 'option-markers';
 
+/** Pixel density multiplier of the high-resolution raster variant. */
+const RASTER_HIGH_DENSITY = 2;
+
 /**
  * Builds the illustration descriptor of one layer.
  *
  * - `src` is `/resource/how-we-build/<part id>/<layer id>[-ab].<webp | svg>`.
+ * - Raster (WebP) drawings also get a `srcSet` of the 1x file and the
+ *   `@2x` file with width descriptors; AVIF files with the same names sit
+ *   beside them. Vector (SVG) drawings scale without a `srcSet`.
  * - `alt` follows the canvas rule
  *   "<name> highlighted in the <foundation | wall | roof> build-up"; the part
  *   id doubles as that word.
@@ -119,11 +126,20 @@ function createIllustration(
   variant?: DrawingVariant,
 ): LayerIllustration {
   const suffix = variant === 'option-markers' ? '-ab' : '';
-  return {
-    src: `${DRAWING_ROOT}/${partId}/${layerId}${suffix}.${DRAWING_FORMAT[partId]}`,
+  const format = DRAWING_FORMAT[partId];
+  const stem = `${DRAWING_ROOT}/${partId}/${layerId}${suffix}`;
+  const illustration: LayerIllustration = {
+    src: `${stem}.${format}`,
     width: size.width,
     height: size.height,
     alt: `${layerName} highlighted in the ${partId} build-up`,
+  };
+  if (format === 'svg') {
+    return illustration;
+  }
+  return {
+    ...illustration,
+    srcSet: `${stem}.${format} ${size.width}w, ${stem}@${RASTER_HIGH_DENSITY}x.${format} ${size.width * RASTER_HIGH_DENSITY}w`,
   };
 }
 

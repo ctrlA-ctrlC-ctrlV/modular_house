@@ -12,6 +12,9 @@
  * Controlled modal — the parent manages open/close state via the `isOpen`
  * prop. Body scroll is locked while the modal is open and restored on unmount.
  * Form submission is delegated to the parent via the `onSubmit` callback.
+ * The optional `initialValues` prop pre-fills fields each time the modal
+ * opens (for example the room size picked on /how-we-build); the fields stay
+ * editable, and callers that omit the prop see the original empty form.
  *
  * ACCESSIBILITY:
  * - role="dialog" with aria-modal="true"
@@ -60,6 +63,14 @@ export interface EnquiryFormModalProps {
   title?: string;
   /** Subtext displayed below the heading */
   subtext?: string;
+  /**
+   * Field values applied each time the modal opens, on top of the current
+   * form state. Only "Preferred Room Size" can be pre-filled; the field
+   * remains editable. Changes to this prop while the modal is open are
+   * ignored, so a parent re-render cannot overwrite the visitor's edits.
+   * @default undefined (no field is pre-filled)
+   */
+  initialValues?: Partial<Pick<EnquiryFormData, 'roomSize'>>;
 }
 
 /* =============================================================================
@@ -92,6 +103,7 @@ export const EnquiryFormModal: React.FC<EnquiryFormModalProps> = ({
   onSubmit,
   title = 'Get a Free Quote',
   subtext = 'Fill out this quick form and we\'ll get back to you within 24 hours.',
+  initialValues,
 }) => {
   const [formData, setFormData] = useState<EnquiryFormData>(INITIAL_FORM_DATA);
   const [status, setStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
@@ -99,6 +111,14 @@ export const EnquiryFormModal: React.FC<EnquiryFormModalProps> = ({
 
   const dialogRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
+
+  /*
+   * Latest `initialValues`, read only when the modal opens. Holding the prop
+   * in a ref keeps it out of the effect's dependencies, so a new object with
+   * the same content (a parent re-render) does not re-apply it.
+   */
+  const initialValuesRef = useRef(initialValues);
+  initialValuesRef.current = initialValues;
 
   /* ---------------------------------------------------------------------------
      Keyboard handler — Escape to close, Tab to trap focus
@@ -156,6 +176,17 @@ export const EnquiryFormModal: React.FC<EnquiryFormModalProps> = ({
       triggerRef.current?.focus();
     };
   }, [isOpen, handleKeyDown]);
+
+  /* ---------------------------------------------------------------------------
+     Apply initial values when the modal opens. Runs only on the transition
+     to open; without `initialValues` no state update is made, so existing
+     callers keep their original behaviour.
+     --------------------------------------------------------------------------- */
+  useEffect(() => {
+    const valuesOnOpen = initialValuesRef.current;
+    if (!isOpen || !valuesOnOpen) return;
+    setFormData(prev => ({ ...prev, ...valuesOnOpen }));
+  }, [isOpen]);
 
   /* ---------------------------------------------------------------------------
      Reset form state when modal closes

@@ -367,7 +367,7 @@ routing change.
   change.
   Done when: the test passes with the API suite run as in "Checks before finishing a phase".
 
-- [ ] **T05B. `EnquiryFormModal` can open with a room size filled in.** Folder:
+- [x] **T05B. `EnquiryFormModal` can open with a room size filled in.** Folder:
   `T05B-enquiry-modal-initial-values`. [prerequisite for step 6]
   Sources: this file, "Decisions already made" item 7; `packages/ui/src/components/EnquiryFormModal/
   EnquiryFormModal.tsx` (`EnquiryFormModalProps`, `INITIAL_FORM_DATA`).

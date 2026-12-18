@@ -35,13 +35,11 @@
  */
 
 import type {
-  AccordionFAQItem,
   InfiniteGalleryImage,
   FeatureShowcaseItem,
   FeatureShowcaseBadge,
   FooterCTAAction,
 } from '@modular-house/ui';
-import { HOUSE_EXTENSION_PLANNING_ANSWER } from './planning-rules';
 
 
 /* =============================================================================
@@ -283,59 +281,12 @@ export const HOUSE_EXTENSION_GALLERY: InfiniteGalleryImage[] = [
 /* =============================================================================
    SECTION 8: FAQ DATA
    -----------------------------------------------------------------------------
-   Frequently asked questions specific to house extensions. Each entry conforms
-   to the AccordionFAQItem interface and includes an id (for ARIA attributes),
-   a display number, the question title, and the answer description.
-
-   DUAL USE: This array is consumed by both:
-   - The AccordionFAQ component (visual FAQ section)
-   - The FAQPage JSON-LD schema in routes-metadata.ts (structured data)
-   Any update here automatically keeps both in sync.
+   The FAQ entries are defined in house-extension-faqs.ts, which has no
+   dependency on @modular-house/ui, so that the build scripts can read them for
+   the FAQPage schema. They are re-exported here for the page component.
    ============================================================================= */
 
-export const HOUSE_EXTENSION_FAQS: AccordionFAQItem[] = [
-  {
-    id: 'he-faq-1',
-    number: '01',
-    title: 'Do I need planning permission for a house extension in Dublin?',
-    description: HOUSE_EXTENSION_PLANNING_ANSWER,
-  },
-  {
-    id: 'he-faq-2',
-    number: '02',
-    title: 'How long does a house extension in Dublin take to build?',
-    description:
-      'A typical Modular House extension in Dublin takes 6 to 10 weeks from groundbreaking to handover, depending on size and complexity. This includes 1 to 2 weeks of foundation and structural steelwork, followed by 4 to 8 weeks of envelope, services, and finishing. Our steel-frame system reduces on-site time compared to traditional block construction.',
-  },
-  {
-    id: 'he-faq-3',
-    number: '03',
-    title: 'What is included in the quoted price?',
-    description:
-      'Our fixed-price quotation covers structural steelwork, foundations, insulation, external cladding, internal plastering, electrical first and second fix, plumbing, flooring, and all regulatory compliance documentation. Kitchen and bathroom fit-out is available as an add-on package. There are no hidden extras — every line item is disclosed before you sign.',
-  },
-  {
-    id: 'he-faq-4',
-    number: '04',
-    title: 'Will a house extension in Dublin add value to my home?',
-    description:
-      'A well-designed house extension in Dublin typically adds between 5% and 15% to the property value, depending on the size, quality of finish, and local market conditions. Extensions that add a bedroom, bathroom, or open-plan living kitchen tend to deliver the strongest returns. Our A-rated insulation and Building Energy Rating compliance further enhance resale appeal.',
-  },
-  {
-    id: 'he-faq-5',
-    number: '05',
-    title: 'Can I stay in my home during the build?',
-    description:
-      'Yes. Our steel-frame construction method generates significantly less dust and noise than traditional block building, and the build programme is designed to minimise disruption to daily living. We maintain a clean and safe site throughout, and critical services (water, electricity) are only briefly interrupted during connection phases.',
-  },
-  {
-    id: 'he-faq-6',
-    number: '06',
-    title: 'Why choose steel frame over traditional block construction?',
-    description:
-      'Steel-frame construction offers several advantages: faster build times (up to 30% quicker), superior thermal performance through continuous insulation without cold bridges, lighter foundations reducing ground disruption, and dimensional precision from factory-fabricated components. Steel does not rot, warp, or attract insects, and our frames carry a 60-year structural warranty.',
-  },
-];
+export { HOUSE_EXTENSION_FAQS } from './house-extension-faqs';
 
 
 /* =============================================================================

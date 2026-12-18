@@ -24,7 +24,7 @@
 
 import { BUILD_TIMESTAMP } from './build-timestamp';
 import { CONFIGURATOR_PRODUCTS } from './data/configurator-products';
-import { HOUSE_EXTENSION_FAQS } from './data/house-extension-data';
+import { HOUSE_EXTENSION_FAQS } from './data/house-extension-faqs';
 import { GARDEN_ROOM_PLANNING_ANSWER, HOME_PLANNING_ANSWER } from './data/planning-rules';
 import { generatePageSchema, generateWebSiteSchema } from './utils/schema-generators';
 import { RouteMetadata } from './types/seo';

@@ -6,7 +6,7 @@
    * environment rather than the browser.
    *
    * src/routes-metadata.ts, src/types/seo.ts, src/data/configurator-products.ts,
-   * src/data/house-extension-data.ts, src/data/planning-rules.ts and
+   * src/data/house-extension-faqs.ts, src/data/planning-rules.ts and
    * src/types/garden-room.ts are included explicitly because the prerender and
    * sitemap scripts import them. These files also appear in tsconfig.json's
    * "include": ["src"], which is intentional; the typecheck script runs both
@@ -31,7 +31,7 @@
     "src/utils/schema-generators.ts",
     "src/build-timestamp.ts",
     "src/data/configurator-products.ts",
-    "src/data/house-extension-data.ts",
+    "src/data/house-extension-faqs.ts",
     "src/data/planning-rules.ts",
     "src/types/garden-room.ts"
   ]

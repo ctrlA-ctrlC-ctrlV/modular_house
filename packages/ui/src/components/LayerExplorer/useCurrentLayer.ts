@@ -8,33 +8,43 @@
  *
  * RULES:
  * - The reading edge is the bottom of the sticky panel once it is stuck: its
- *   computed `top` plus its height.
- * - The current layer is the last one whose heading has passed above that
- *   edge.
- * - At the end of the list, when the last card is entirely visible below the
- *   edge, the last layer is current even if its heading has not reached the
- *   edge (the page may not scroll far enough for it to do so).
+ *   computed `top` plus its height, measured afresh on every measurement, so
+ *   a panel that changes height (breakpoints, wrapping text) is followed.
+ * - The current layer is the last one whose heading top is above that edge
+ *   (strictly: a heading exactly at the edge has not passed).
+ * - At the end of the list, when the last card lies entirely between the
+ *   edge and the viewport bottom, the last layer is current even if its
+ *   heading has not reached the edge (the page may not scroll far enough for
+ *   it to do so). When cards are shorter than about half the area below the
+ *   panel, this rule can move from layer n-2 straight to layer n, so layer
+ *   n-1 may never become current (and never fires a dwell event).
  * - When nothing has passed, the first layer is current.
  *
  * ARCHITECTURE:
- * - One observer per list: it watches every layer heading (the first `h1` to
+ * - Observer entries and scroll events are only triggers. Each trigger
+ *   measures every heading and the last card with getBoundingClientRect, so
+ *   a jump (Home, End, scrollbar drag, anchor link) that moves headings
+ *   across the edge without any of them producing an entry still gives the
+ *   right layer.
+ * - One observer per list watches every layer heading (the first `h1` to
  *   `h6` inside the element whose id is the layer id, or the element itself)
  *   plus the last card. Its root margin cuts the panel area off the top of
- *   the viewport, so heading crossings at the edge produce entries.
- * - Entries update a set of passed layer indices and an end-of-list flag; the
- *   index is derived from them on every callback.
+ *   the viewport, so it also reports layout changes that happen without
+ *   scrolling.
+ * - A passive window scroll listener measures at most once per animation
+ *   frame.
  * - The state stores the ids it belongs to, so a new list reads as layer 1
- *   from its first render, before the new observer reports.
- * - Observers are disconnected on unmount and when the ids change; a new
- *   array with the same ids keeps the observer.
+ *   from its first render, before the first measurement.
+ * - Observers and the scroll listener are removed on unmount and when the ids
+ *   change; a new array with the same ids keeps them.
  *
  * EXTENSION POINTS:
  * - `createObserver` replaces IntersectionObserver, for tests or another
- *   scrolling model (for example a scroll container with its own root).
+ *   trigger source.
  *
  * LIMITATIONS:
- * - The edge is measured when the observer is created. A panel that changes
- *   height later keeps the old root margin until the ids change.
+ * - Measurement uses the window viewport; a list inside its own scroll
+ *   container would need that container's scroll events as well.
  *
  * SOURCES:
  * specs/014-info-page/plan.md, section "3.3 New hooks", useCurrentLayer;
@@ -119,7 +129,7 @@ export const createIntersectionObserver: CreateLayerObserver = (callback, option
   return new IntersectionObserver((entries: IntersectionObserverEntry[]) => callback(entries), options);
 };
 
-/** Thresholds: crossings of the edge (0) and full visibility of the last card (1). */
+/** Thresholds: crossings of the edge (0) and full visibility of the last card (1); both only trigger a measurement. */
 const THRESHOLDS: ReadonlyArray<number> = [0, 1];
 
 /** Selector of the heading inside a layer card. */
@@ -175,49 +185,65 @@ export function useCurrentLayer({
       return undefined;
     }
 
-    /** Heading element -> layer index. */
-    const headingIndex = new Map<Element, number>();
-    layerIds.forEach((id, index) => {
+    /** Heading of each layer, in list order; null when its card is missing. */
+    const headings: ReadonlyArray<Element | null> = layerIds.map((id: string) => {
       const card = document.getElementById(id);
-      if (card) {
-        headingIndex.set(card.querySelector(HEADING_SELECTOR) ?? card, index);
-      }
+      return card ? (card.querySelector(HEADING_SELECTOR) ?? card) : null;
     });
     const lastCard = document.getElementById(layerIds[count - 1]);
 
-    const edge = measurePanelEdge(panelRef.current);
-    const passed = new Set<number>();
-    let lastCardVisible = false;
+    /** Measures every heading and the last card and stores the resulting index. */
+    const measure = (): void => {
+      const edge = measurePanelEdge(panelRef.current);
+      let next = 0;
+      headings.forEach((heading: Element | null, index: number) => {
+        if (heading && heading.getBoundingClientRect().top < edge) {
+          next = index;
+        }
+      });
+      if (lastCard) {
+        const rect = lastCard.getBoundingClientRect();
+        if (rect.top >= edge && rect.bottom <= window.innerHeight) {
+          next = count - 1;
+        }
+      }
+      setState((previous: IndexState) =>
+        previous.key === key && previous.index === next ? previous : { key, index: next },
+      );
+    };
 
-    const observer = createObserverRef.current(
-      (entries: ReadonlyArray<LayerObserverEntry>) => {
-        entries.forEach((entry: LayerObserverEntry) => {
-          const index = headingIndex.get(entry.target);
-          if (index !== undefined) {
-            const edgeTop = entry.rootBounds?.top ?? edge;
-            if (entry.boundingClientRect.top < edgeTop) {
-              passed.add(index);
-            } else {
-              passed.delete(index);
-            }
-          }
-          if (entry.target === lastCard) {
-            lastCardVisible = entry.isIntersecting && entry.intersectionRatio >= 1;
-          }
-        });
-        const next = lastCardVisible ? count - 1 : Math.max(0, ...passed);
-        setState((previous: IndexState) =>
-          previous.key === key && previous.index === next ? previous : { key, index: next },
-        );
-      },
-      { rootMargin: `${-Math.round(edge)}px 0px 0px 0px`, threshold: [...THRESHOLDS] },
-    );
-
-    headingIndex.forEach((_index: number, element: Element) => observer.observe(element));
-    if (lastCard && !headingIndex.has(lastCard)) {
+    const observer = createObserverRef.current(() => measure(), {
+      rootMargin: `${-Math.round(measurePanelEdge(panelRef.current))}px 0px 0px 0px`,
+      threshold: [...THRESHOLDS],
+    });
+    headings.forEach((heading: Element | null) => {
+      if (heading) {
+        observer.observe(heading);
+      }
+    });
+    if (lastCard && !headings.includes(lastCard)) {
       observer.observe(lastCard);
     }
-    return () => observer.disconnect();
+
+    /** Pending animation frame of the scroll listener, or 0. */
+    let frame = 0;
+    const onScroll = (): void => {
+      if (frame === 0) {
+        frame = window.requestAnimationFrame(() => {
+          frame = 0;
+          measure();
+        });
+      }
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('scroll', onScroll);
+      if (frame !== 0) {
+        window.cancelAnimationFrame(frame);
+      }
+    };
     // `key` stands for `layerIds`; the panel ref object is stable.
   }, [key]);
 

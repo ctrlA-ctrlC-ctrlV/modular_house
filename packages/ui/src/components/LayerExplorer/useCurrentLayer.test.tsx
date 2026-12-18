@@ -6,7 +6,9 @@
  * Validates which layer the explorer treats as the one being read: the last
  * layer whose heading has passed the bottom edge of the sticky panel, the
  * last layer at the end of the list, and the first layer when nothing has
- * passed. Also checks the observer life cycle (root margin from the panel,
+ * passed. Positions are measured live on every trigger, so a jump (Home,
+ * End, anchor link) gives the right layer even when no heading crossed the
+ * edge. Also checks the observer life cycle (root margin from the panel,
  * reset and disconnect on new ids, disconnect on unmount).
  *
  * SOURCES:
@@ -14,14 +16,16 @@
  * specs/014-info-page/implementation-script.md, section "Worklist", task T11.
  *
  * ENVIRONMENT:
- * Vitest browser mode (Playwright, Chromium). Most cases inject a fake
- * observer through `createObserver` and drive its entries; one case uses the
- * real IntersectionObserver with a scrolled fixture.
+ * Vitest browser mode (Playwright, Chromium) at 800x600. Positions are real:
+ * each case scrolls the window over a fixture with a 100px sticky panel and
+ * 300px cards. Most cases inject a fake observer through `createObserver` and
+ * deliver its entries as measurement triggers; one case uses the real
+ * IntersectionObserver.
  *
  * =============================================================================
  */
 
-import { describe, it, expect, afterEach, vi, type Mock } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi, type Mock } from 'vitest';
 import { page } from 'vitest/browser';
 import { render, cleanup, act, screen } from '@testing-library/react';
 import { useRef, type CSSProperties } from 'react';
@@ -39,8 +43,11 @@ import {
 
 const IDS: ReadonlyArray<string> = ['l1', 'l2', 'l3', 'l4'];
 
-/** Top of the observed area (bottom edge of the panel) used by fake entries. */
-const EDGE_TOP = 100;
+/** Panel height; with a sticky top of 0 it is also the reading edge. */
+const EDGE = 100;
+
+/** Card height, so the 500px area below the panel holds one whole card. */
+const CARD_HEIGHT = 300;
 
 /** Records one fake observer created by the hook. */
 interface FakeObserverRecord {
@@ -72,24 +79,26 @@ interface HarnessProps {
   createObserver?: CreateLayerObserver;
   /** Inline style of the panel element. */
   panelStyle?: CSSProperties;
-  /** Height of each layer card in pixels. */
-  cardHeight?: number;
 }
 
-/** Renders a panel and one card per id, and prints the hook result. */
-function Harness({ ids, createObserver, panelStyle, cardHeight = 40 }: HarnessProps) {
+/** Sticky panel used by most cases: top 0, 100px high. */
+const PANEL_STYLE: CSSProperties = { position: 'sticky', top: 0, height: EDGE, background: '#fff' };
+
+/** Renders a panel, one card per id and a tall spacer, and prints the hook result. */
+function Harness({ ids, createObserver, panelStyle = PANEL_STYLE }: HarnessProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const { currentLayerId, index } = useCurrentLayer({ layerIds: ids, panelRef, createObserver });
   return (
     <div>
-      <div ref={panelRef} style={panelStyle} data-testid="panel">
+      <div ref={panelRef} style={panelStyle}>
         <output data-testid="current">{`${currentLayerId ?? 'none'}:${index}`}</output>
       </div>
       {ids.map((id) => (
-        <article key={id} id={id} style={{ height: cardHeight }}>
-          <h3>{id}</h3>
+        <article key={id} id={id} style={{ height: CARD_HEIGHT, margin: 0 }}>
+          <h3 style={{ margin: 0, lineHeight: '30px' }}>{id}</h3>
         </article>
       ))}
+      <div style={{ height: 2000 }} />
     </div>
   );
 }
@@ -117,27 +126,34 @@ function card(id: string): Element {
   return element;
 }
 
-/** Builds an entry whose target top is `top` (viewport pixels). */
-function entryAt(
-  target: Element,
-  top: number,
-  { height = 30, ratio = top >= EDGE_TOP ? 1 : 0 }: { height?: number; ratio?: number } = {},
-): LayerObserverEntry {
+/** Scrolls the window so that `element`'s top sits `y` pixels below the viewport top. */
+function scrollElementTo(element: Element, y: number): void {
+  window.scrollTo(0, element.getBoundingClientRect().top + window.scrollY - y);
+}
+
+/** Builds an entry for `target` from its live position. */
+function liveEntry(target: Element): LayerObserverEntry {
+  const rect = target.getBoundingClientRect();
   return {
     target,
-    isIntersecting: ratio > 0,
-    intersectionRatio: ratio,
-    boundingClientRect: new DOMRect(0, top, 300, height),
-    rootBounds: new DOMRect(0, EDGE_TOP, 800, 500),
+    isIntersecting: rect.bottom > EDGE && rect.top < window.innerHeight,
+    intersectionRatio: 0,
+    boundingClientRect: rect,
+    rootBounds: new DOMRect(0, EDGE, window.innerWidth, window.innerHeight - EDGE),
   };
 }
 
-/** Delivers entries to the latest fake observer. */
-function deliver(records: FakeObserverRecord[], entries: ReadonlyArray<LayerObserverEntry>): void {
+/** Delivers one entry to the latest fake observer, as a measurement trigger. */
+function trigger(records: FakeObserverRecord[], target: Element): void {
   const latest = records[records.length - 1];
   act(() => {
-    latest.callback(entries);
+    latest.callback([liveEntry(target)]);
   });
+}
+
+/** Resolves after two animation frames, by which time a new observer has reported. */
+function nextFrames(): Promise<void> {
+  return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
 }
 
 /* =============================================================================
@@ -145,7 +161,12 @@ function deliver(records: FakeObserverRecord[], entries: ReadonlyArray<LayerObse
    ============================================================================= */
 
 describe('useCurrentLayer with a fake observer', () => {
+  beforeEach(async () => {
+    await page.viewport(800, 600);
+  });
+
   afterEach(() => {
+    window.scrollTo(0, 0);
     cleanup();
   });
 
@@ -154,7 +175,7 @@ describe('useCurrentLayer with a fake observer', () => {
     render(<Harness ids={IDS} createObserver={factory} />);
 
     expect(currentText()).toBe('l1:0');
-    deliver(records, [entryAt(heading('l1'), 150), entryAt(heading('l2'), 300)]);
+    trigger(records, heading('l1'));
     expect(currentText()).toBe('l1:0');
   });
 
@@ -162,29 +183,71 @@ describe('useCurrentLayer with a fake observer', () => {
     const { factory, records } = createFakeFactory();
     render(<Harness ids={IDS} createObserver={factory} />);
 
-    deliver(records, [entryAt(heading('l1'), 20), entryAt(heading('l2'), 60), entryAt(heading('l3'), 200)]);
+    scrollElementTo(heading('l2'), 60);
+    trigger(records, heading('l2'));
     expect(currentText()).toBe('l2:1');
 
-    deliver(records, [entryAt(heading('l3'), 90)]);
+    scrollElementTo(heading('l3'), 90);
+    trigger(records, heading('l3'));
     expect(currentText()).toBe('l3:2');
 
-    deliver(records, [entryAt(heading('l3'), 130), entryAt(heading('l2'), 105)]);
+    scrollElementTo(heading('l2'), 150);
+    trigger(records, heading('l2'));
     expect(currentText()).toBe('l1:0');
+  });
+
+  it('does not count a heading exactly at the edge as passed', () => {
+    const { factory, records } = createFakeFactory();
+    render(<Harness ids={IDS} createObserver={factory} />);
+
+    scrollElementTo(heading('l2'), EDGE);
+    trigger(records, heading('l2'));
+    expect(currentText()).toBe('l1:0');
+
+    scrollElementTo(heading('l2'), EDGE - 1);
+    trigger(records, heading('l2'));
+    expect(currentText()).toBe('l2:1');
+  });
+
+  it('measures every heading on each trigger, so a jump needs no crossing entry', () => {
+    const { factory, records } = createFakeFactory();
+    render(<Harness ids={IDS} createObserver={factory} />);
+
+    // Jump down: only the first heading is reported, but the third has passed.
+    scrollElementTo(heading('l3'), 50);
+    trigger(records, heading('l1'));
+    expect(currentText()).toBe('l3:2');
+
+    // Jump back to the top: again a single, unrelated entry.
+    window.scrollTo(0, 0);
+    trigger(records, heading('l4'));
+    expect(currentText()).toBe('l1:0');
+  });
+
+  it('re-measures on scroll even when the observer reports nothing', async () => {
+    const { factory } = createFakeFactory();
+    render(<Harness ids={IDS} createObserver={factory} />);
+
+    scrollElementTo(heading('l3'), 50);
+    await expect.poll(currentText).toBe('l3:2');
+
+    window.scrollTo(0, 0);
+    await expect.poll(currentText).toBe('l1:0');
   });
 
   it('makes the last layer current at the end of the list', () => {
     const { factory, records } = createFakeFactory();
     render(<Harness ids={IDS} createObserver={factory} />);
 
-    deliver(records, [entryAt(heading('l1'), 20), entryAt(heading('l2'), 60)]);
-    expect(currentText()).toBe('l2:1');
-
-    // The last card is entirely inside the observed area.
-    deliver(records, [entryAt(card('l4'), 400, { height: 120, ratio: 1 })]);
+    // The last card (300px) lies entirely between the edge and the viewport
+    // bottom; its heading has not reached the edge.
+    scrollElementTo(card('l4'), 250);
+    trigger(records, card('l4'));
     expect(currentText()).toBe('l4:3');
 
-    // Scrolling up until the last card is cut off again ends the rule.
-    deliver(records, [entryAt(card('l4'), 560, { height: 120, ratio: 0.3 })]);
+    // Cut off at the bottom again: the last passed heading decides.
+    scrollElementTo(card('l4'), 400);
+    trigger(records, card('l4'));
     expect(currentText()).toBe('l2:1');
   });
 
@@ -202,8 +265,10 @@ describe('useCurrentLayer with a fake observer', () => {
   it('resets to the first layer and re-observes when layerIds change', () => {
     const { factory, records } = createFakeFactory();
     const { rerender } = render(<Harness ids={IDS} createObserver={factory} />);
-    deliver(records, [entryAt(heading('l1'), 20), entryAt(heading('l2'), 60)]);
+    scrollElementTo(heading('l2'), 60);
+    trigger(records, heading('l2'));
     expect(currentText()).toBe('l2:1');
+    window.scrollTo(0, 0);
 
     const nextIds = ['r1', 'r2'];
     rerender(<Harness ids={nextIds} createObserver={factory} />);
@@ -224,13 +289,16 @@ describe('useCurrentLayer with a fake observer', () => {
     expect(records[0].disconnect).not.toHaveBeenCalled();
   });
 
-  it('disconnects on unmount', () => {
+  it('disconnects on unmount and stops measuring on scroll', async () => {
     const { factory, records } = createFakeFactory();
     const { unmount } = render(<Harness ids={IDS} createObserver={factory} />);
+    const removeListener = vi.spyOn(window, 'removeEventListener');
 
     unmount();
 
     expect(records[0].disconnect).toHaveBeenCalledTimes(1);
+    expect(removeListener.mock.calls.some(([type]) => type === 'scroll')).toBe(true);
+    removeListener.mockRestore();
   });
 
   it('reports no current layer for an empty list', () => {
@@ -251,23 +319,21 @@ describe('useCurrentLayer with the real IntersectionObserver', () => {
     cleanup();
   });
 
-  it('follows a scrolled list in Chromium', async () => {
+  it('follows jumps down and back up in Chromium after the first reports', async () => {
     await page.viewport(800, 600);
-    const ids = ['a1', 'a2', 'a3', 'a4', 'a5', 'a6'];
-    render(
-      <div>
-        <Harness ids={ids} panelStyle={{ position: 'sticky', top: 0, height: 100, background: '#fff' }} cardHeight={300} />
-        <div style={{ height: 2000 }} />
-      </div>,
-    );
+    render(<Harness ids={['a1', 'a2', 'a3', 'a4', 'a5', 'a6']} />);
 
     await expect.poll(currentText).toBe('a1:0');
+    await nextFrames();
 
-    // Scroll until the third heading sits 50px from the top: above the
-    // panel edge (100px), while the fourth heading is still below it.
-    const thirdTop = heading('a3').getBoundingClientRect().top + window.scrollY;
-    window.scrollTo(0, thirdTop - 50);
-
+    // Jump so the third heading sits 50px from the top, above the 100px edge.
+    scrollElementTo(heading('a3'), 50);
     await expect.poll(currentText).toBe('a3:2');
+
+    // Step further, then jump back to the top.
+    scrollElementTo(heading('a5'), 50);
+    await expect.poll(currentText).toBe('a5:4');
+    window.scrollTo(0, 0);
+    await expect.poll(currentText).toBe('a1:0');
   });
 });

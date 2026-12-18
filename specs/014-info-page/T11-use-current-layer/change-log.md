@@ -1,5 +1,45 @@
 # Change log: T11 `useCurrentLayer`
 
+## [2026-12-18T17:20:57+00:00] - fix(ui): measure layer positions live in the current layer hook
+
+**Outcome sought:** as the first entry; this entry answers the FAIL review (`review-log.md`, 2026-12-18).
+**Sources:** `specs/014-info-page/T11-use-current-layer/review-log.md`, findings 1 to 5.
+
+### Red
+- Test: `useCurrentLayer.test.tsx`, rewritten so positions come from real scrolling (800x600, 100px sticky panel,
+  300px cards) and fake entries are only triggers. New cases: `does not count a heading exactly at the edge as
+  passed` (finding 4), `measures every heading on each trigger, so a jump needs no crossing entry` and `re-measures
+  on scroll even when the observer reports nothing` (finding 1), `disconnects on unmount and stops measuring on
+  scroll`; the real-observer case now waits two animation frames for the first reports, then jumps down, steps on
+  and jumps back to the top (finding 2).
+- Failure seen: against the committed hook, `Tests  6 failed | 6 passed (12)`: the trailing-scroll, jump, scroll
+  listener, end-of-list, unmount-listener and real-observer cases (for example the real case stays on `a1:0` /
+  `a5:4` instead of following the jump).
+
+### Green
+- Files changed: `packages/ui/src/components/LayerExplorer/useCurrentLayer.ts` (observer entries and a passive,
+  frame-throttled window scroll listener only trigger `measure()`, which reads every heading and the last card with
+  `getBoundingClientRect` against the panel edge measured at that moment; header rewritten: rules, the n-1 skip of
+  the end-of-list rule (finding 3), live edge measurement (finding 5) and the window-viewport limitation);
+  `useCurrentLayer.test.tsx` (above); this change log
+- Passing run: `npx vitest run --project unit src/components/LayerExplorer/useCurrentLayer.test.tsx` (in
+  `packages/ui`) -> `Tests  12 passed (12)`
+
+### Checks
+- `pnpm --filter @modular-house/ui lint` and `typecheck` -> exit 0
+- `pnpm --filter @modular-house/ui test`:
+  - `Test Files  56 passed (56)`
+  - `Tests  301 passed | 1 skipped (302)`
+
+### Deviations
+- Supersedes the first entry's "edge measured when the observer is created": the edge is now measured on every
+  measurement; only the observer's root margin (a trigger setting) keeps its creation-time value.
+- A window scroll listener is added beside the observer, as the review suggested; the observer alone cannot
+  report jumps in which no target crosses a threshold.
+
+### Open for the owner
+- none
+
 ## [2026-12-18T17:12:08+00:00] - feat(ui): add the current layer hook driven by an injectable observer
 
 **Outcome sought:** `LayerExplorer/useCurrentLayer.ts`. Options: `layerIds`, `panelRef`, optional `createObserver`

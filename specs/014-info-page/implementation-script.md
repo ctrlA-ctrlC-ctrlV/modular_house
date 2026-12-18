@@ -472,8 +472,8 @@ made" item 6). Run `pnpm --filter @modular-house/ui test` and `pnpm --filter @mo
   on new `layerIds`; disconnect on unmount. One test uses the real `IntersectionObserver` in Chromium
   with a scrolled fixture.
   Done when: tests pass.
-  > note: end of list = last card fully visible below the edge; edge measured at observer creation. See
-  > `T11-use-current-layer/change-log.md`.
+  > note: end of list = last card fully visible below the edge; positions and edge measured live on each
+  > observer entry and scroll frame. See `T11-use-current-layer/change-log.md`.
 
 - [ ] **T12. `LayerPanel`.** Folder: `T12-layer-panel`.
   Sources: plan section "3.2 New components", `LayerPanel`; section "3.4 Responsive layout" (panel

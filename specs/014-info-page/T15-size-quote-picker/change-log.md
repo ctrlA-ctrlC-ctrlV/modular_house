@@ -1,5 +1,37 @@
 # Change log: T15 `SizeQuotePicker`
 
+## [2026-12-18T21:15:00+00:00] - fix(ui): keep the quote picker heading and summary light on host pages
+
+**Outcome sought:** as the first entry. This entry fixes a defect found while checking the built page during T20
+(`specs/014-info-page/T20-build-verification/change-log.md`): in the web app the heading "Pick a size and we’ll send
+you a free quote" rendered rgb(18, 20, 20) on the near-black section, and the summary sentence rgb(85, 85, 85).
+**Sources:** built page `apps/web/dist/client/how-we-build/index.html` served by `vite preview`, computed styles read
+in Chromium; matching rules found in the page's stylesheets: `h1, ..., h6:not(:where(.admin-root, .admin-root *))
+{ color: var(--brand-title) }` and the global paragraph colour of `apps/web/src/styles/style.css`.
+
+### Red
+- Test: `packages/ui/src/components/SizeQuotePicker/SizeQuotePicker.test.tsx` - `host page styles > keeps the heading
+  and the summary sentence light on the dark background` and `> leaves no text in the host page heading or paragraph
+  colours` (both add element-level `h2` and `p` colour rules, as the web app does)
+- Failure seen: `AssertionError: expected 'rgb(18, 20, 20)' to be 'rgb(255, 255, 255)'`; `expected [
+  'size-quote-picker__heading', …(1) ] to deeply equal []`
+
+### Green
+- Files changed: `packages/ui/src/components/SizeQuotePicker/SizeQuotePicker.css` (`color:
+  var(--size-quote-picker-ink)` on `__heading` and `__summary-text`, with a comment on why text colours are set per
+  element); `SizeQuotePicker.test.tsx` (the two tests above); this change log
+- Passing run: `npx vitest run --project unit src/components/SizeQuotePicker` (in `packages/ui`) -> `Tests  23 passed
+  (23)`
+
+### Checks
+- `pnpm --filter @modular-house/ui lint` -> exit 0 (run with the T20 checks)
+
+### Deviations
+- none
+
+### Open for the owner
+- none
+
 ## [2026-12-18T19:57:48+00:00] - docs(ui): address the T15 review nits in the size quote picker headers
 
 **Outcome sought:** as the first entry; this entry answers the PASS-WITH-NITS review (`review-log.md`, top entry,

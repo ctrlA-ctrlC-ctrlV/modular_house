@@ -95,8 +95,14 @@
   text-transform: uppercase;
 }
 
+/*
+ * Text colours are set on each text element rather than inherited from the
+ * section: host pages style h2 and p globally (apps/web/src/styles/style.css),
+ * and those element rules would otherwise paint dark text on this dark ground.
+ */
 .size-quote-picker__heading {
   margin: 0;
+  color: var(--size-quote-picker-ink);
   font-family: var(--size-quote-picker-font-display);
   font-size: 47px;
   font-weight: 500;
@@ -202,6 +208,7 @@
 
 .size-quote-picker__summary-text {
   margin: 0;
+  color: var(--size-quote-picker-ink);
   font-family: var(--size-quote-picker-font-display);
   font-size: 20px;
   font-weight: 500;

@@ -304,4 +304,56 @@ describe('SizeQuotePicker', () => {
       expect(cta.getBoundingClientRect().width).toBeCloseTo(controls?.getBoundingClientRect().width ?? 0, 0);
     });
   });
+
+  describe('host page styles', () => {
+    /**
+     * The web app styles every heading and paragraph globally
+     * (apps/web/src/styles/style.css: `h1..h6` to `--brand-title`, `p` to a
+     * mid grey). Those rules have element specificity, so any text in this
+     * dark section that only inherits its colour turns dark on dark. The
+     * rules below reproduce them with the colours seen in the built page.
+     */
+    const HOST_PAGE_CSS = 'h2 { color: rgb(18, 20, 20); } p { color: rgb(85, 85, 85); }';
+
+    /** Adds the host page rules for one test and returns a function that removes them. */
+    function addHostPageStyles(): () => void {
+      const style = document.createElement('style');
+      style.textContent = HOST_PAGE_CSS;
+      document.head.appendChild(style);
+      return () => style.remove();
+    }
+
+    it('keeps the heading and the summary sentence light on the dark background', () => {
+      const removeStyles = addHostPageStyles();
+      try {
+        const { container } = renderPicker();
+        const heading = container.querySelector('.size-quote-picker__heading');
+        const summary = container.querySelector('.size-quote-picker__summary-text');
+        if (!(heading instanceof HTMLElement) || !(summary instanceof HTMLElement)) {
+          throw new Error('Heading or summary missing');
+        }
+
+        // On-panel ink (canvas `--on-panel`, #ffffff when no brand token is defined).
+        expect(getComputedStyle(heading).color).toBe('rgb(255, 255, 255)');
+        expect(getComputedStyle(summary).color).toBe('rgb(255, 255, 255)');
+      } finally {
+        removeStyles();
+      }
+    });
+
+    it('leaves no text in the host page heading or paragraph colours', () => {
+      const removeStyles = addHostPageStyles();
+      try {
+        const { container } = renderPicker();
+        const hostColours = ['rgb(18, 20, 20)', 'rgb(85, 85, 85)'];
+        const offenders = [...container.querySelectorAll('h2, p')]
+          .filter((element) => hostColours.includes(getComputedStyle(element).color))
+          .map((element) => element.className);
+
+        expect(offenders).toEqual([]);
+      } finally {
+        removeStyles();
+      }
+    });
+  });
 });

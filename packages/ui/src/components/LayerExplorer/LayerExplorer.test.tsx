@@ -63,7 +63,8 @@ const PARTS: ReadonlyArray<BuildPart> = [
   part('roof', [layer('r-one', '1'), layer('r-two', '2'), layer('r-three', '3')]),
 ];
 
-const STICKY_TOP = { desktop: 64, phone: 56 };
+/** Sticky offsets that differ from the CSS fallbacks (64 and 56), so the props are seen to apply. */
+const STICKY_TOP = { desktop: 80, phone: 40 };
 
 /** URL at the start of the file, restored after each case. */
 const ORIGINAL_URL = window.location.href;
@@ -146,8 +147,8 @@ describe('LayerExplorer', () => {
     });
 
     it.each([
-      [1440, '64px'],
-      [390, '56px'],
+      [1440, '80px'],
+      [390, '40px'],
     ])('at %ipx the panel sticks at %s', async (width, top) => {
       await page.viewport(width, 900);
       renderExplorer();
@@ -173,9 +174,12 @@ describe('LayerExplorer', () => {
   });
 
   describe('tab change', () => {
-    it('swaps the list, makes layer 1 current, writes the hash and calls onTabChange once', () => {
+    it('swaps the list, makes layer 1 current, writes the hash and calls onTabChange once', async () => {
       const onTabChange = vi.fn<(partId: string) => void>();
       renderExplorer({ onTabChange });
+      const lastCard = one('#f-three');
+      window.scrollTo(0, lastCard.getBoundingClientRect().bottom + window.scrollY - (window.innerHeight - 10));
+      await expect.poll(currentCardId).toBe('f-three');
 
       clickTab('Roof');
 
@@ -199,6 +203,7 @@ describe('LayerExplorer', () => {
       clickTab('Wall');
 
       expect(explorer.getBoundingClientRect().top).toBe(STICKY_TOP.desktop);
+      expect(getComputedStyle(one('.layer-panel')).top).toBe(`${STICKY_TOP.desktop}px`);
       expect(scrollTo).toHaveBeenCalledTimes(1);
       expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ behavior: 'instant' }));
     });
@@ -223,15 +228,28 @@ describe('LayerExplorer', () => {
       expect(screen.getByRole('tab', { selected: true }).textContent).toBe('Roof');
     });
 
-    it('opens the part of a layer hash and scrolls that card into view', () => {
-      const scrollIntoView = vi.spyOn(HTMLElement.prototype, 'scrollIntoView');
+    it.each([
+      [1440, 900],
+      [390, 844],
+    ])('at %ix%i a layer hash opens its part and makes that middle layer current', async (width, height) => {
+      await page.viewport(width, height);
+      const onLayerView = vi.fn<(event: { partId: string; layerId: string }) => void>();
       window.history.replaceState(window.history.state, '', '#w-frame');
 
-      renderExplorer();
+      renderExplorer({ onLayerView });
 
       expect(cardIds()).toContain('w-frame');
-      expect(scrollIntoView).toHaveBeenCalledTimes(1);
-      expect(scrollIntoView.mock.contexts[0]).toBe(one('#w-frame'));
+      await expect.poll(currentCardId).toBe('w-frame');
+      expect(one('.layer-panel__now').textContent).toBe('Now reading: 2. Layer w-frame');
+      // The card is visible just below the panel, not hidden under it.
+      const cardTop = one('#w-frame').getBoundingClientRect().top;
+      const panelBottom = one('.layer-panel').getBoundingClientRect().bottom;
+      expect(cardTop).toBeLessThan(panelBottom);
+      expect(one('#w-frame h3').getBoundingClientRect().bottom).toBeGreaterThan(panelBottom);
+      await expect.poll(() => onLayerView.mock.calls.map(([event]) => event.layerId), { timeout: 3000 }).toContain(
+        'w-frame',
+      );
+      expect(onLayerView.mock.calls.map(([event]) => event.layerId)).not.toContain('w-clad');
     });
   });
 

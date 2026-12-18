@@ -4,8 +4,9 @@
  *
  * PURPOSE:
  * Visual documentation of the composed layer explorer for each part at the
- * three widths the design was drawn at (plan section "6. Testing",
- * "Storybook"): 1440 (desktop), 834 (tablet) and 390 (phone).
+ * three widths the design was drawn at (specs/014-info-page/plan.md,
+ * section "6. Testing", "Storybook"): 1440 (desktop), 834 (tablet) and 390
+ * (phone).
  *
  * STORIES:
  * Foundation, Wall and Roof, each as Desktop1440, Tablet834 and Phone390.

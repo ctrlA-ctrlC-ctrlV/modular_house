@@ -142,6 +142,18 @@ const THRESHOLDS: ReadonlyArray<number> = [0, 1];
 const HEADING_SELECTOR = 'h1, h2, h3, h4, h5, h6';
 
 /**
+ * Returns the element whose position decides whether a layer has been
+ * reached: the first heading inside the layer's card, or the card itself.
+ * Shared with LayerExplorer, which scrolls deep-linked layers by the same
+ * element.
+ *
+ * @param card - Element whose id is the layer id.
+ */
+export function findLayerHeading(card: Element): Element {
+  return card.querySelector(HEADING_SELECTOR) ?? card;
+}
+
+/**
  * Returns the distance in pixels from the top of the viewport to the bottom
  * of the stuck panel: its computed `top` (0 when not positioned) plus its
  * height. Shared with LayerPanel, which publishes the same value as the
@@ -195,7 +207,7 @@ export function useCurrentLayer({
     /** Heading of each layer, in list order; null when its card is missing. */
     const headings: ReadonlyArray<Element | null> = layerIds.map((id: string) => {
       const card = document.getElementById(id);
-      return card ? (card.querySelector(HEADING_SELECTOR) ?? card) : null;
+      return card ? findLayerHeading(card) : null;
     });
     const lastCard = document.getElementById(layerIds[count - 1]);
 

@@ -1,5 +1,42 @@
 # Change log: T13 `LayerExplorer`
 
+## [2026-12-18T18:05:54+00:00] - fix(ui): make a deep-linked layer current in the layer explorer
+
+**Outcome sought:** as the first entry; this entry answers the FAIL review (`review-log.md`, 2026-12-18).
+**Sources:** `specs/014-info-page/T13-layer-explorer/review-log.md`, findings 1 to 6.
+
+### Red
+- Test: `at 1440x900 / at 390x844 a layer hash opens its part and makes that middle layer current` (finding 1,
+  replacing the test that only checked a `scrollIntoView` call); the tab-change test now scrolls to the last layer
+  before clicking (finding 3); sticky offsets in the tests are 80 / 40, away from the CSS fallbacks (finding 2);
+  `passes the panel element to a callback ref, and null on unmount` in `LayerPanel.test.tsx` (finding 5)
+- Failure seen: `Tests  2 failed | 36 passed (38)`: both deep-link cases stayed on the previous layer (`w-render`)
+
+### Green
+- Files changed: `packages/ui/src/components/LayerExplorer/LayerExplorer.tsx` (the deep-link effect scrolls the
+  layer's heading to 1px above the panel's bottom edge with an instant `window.scrollTo`, instead of
+  `scrollIntoView`; header and the dwell constant name `specs/014-info-page/plan.md`, finding 4);
+  `useCurrentLayer.ts` (`findLayerHeading` exported and used, so both agree on the measured element);
+  `LayerExplorer.stories.tsx` (document reference, finding 4); `LayerExplorer.test.tsx` and `LayerPanel.test.tsx`
+  (above); this change log (finding 6: the suite result below; the first entry's empty result line was a logging
+  slip, the suite had passed with 60 files, 351 passed and 1 skipped)
+- Passing run: `npx vitest run --project unit src/components/LayerExplorer/LayerExplorer.test.tsx
+  src/components/LayerPanel/LayerPanel.test.tsx` (in `packages/ui`) -> `Tests  38 passed (38)`, twice
+
+### Checks
+- `pnpm --filter @modular-house/ui lint` and `typecheck` -> exit 0
+- `pnpm --filter @modular-house/ui test`:
+  - `Test Files  60 passed (60)`
+  - `Tests  353 passed | 1 skipped (354)`
+
+### Deviations
+- The deep-linked layer's heading sits 1px under the panel edge (its card's top padding is under the panel), so
+  the native `scroll-margin-top` alignment (card top at the edge) is only used by the browser's own fragment
+  scroll before the explorer adjusts it.
+
+### Open for the owner
+- none
+
 ## [2026-12-18T17:54:58+00:00] - feat(ui): compose the layer explorer from tabs, panel, cards and hooks
 
 **Outcome sought:** `LayerExplorer/LayerExplorer.tsx` composes T07, T08, T12 and hooks T09 to T11. Props: `parts`,

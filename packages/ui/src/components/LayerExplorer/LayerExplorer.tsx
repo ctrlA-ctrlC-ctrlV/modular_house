@@ -33,6 +33,8 @@
  *   becomes current.
  * - The next layer's drawing is preloaded with the request the default
  *   renderer would make (getLayerIllustrationPreload).
+ * - A layer deep link (`#walls-frame`) scrolls that layer's heading just
+ *   above the panel's bottom edge, so it is the current layer at once.
  *
  * EXTENSION POINTS:
  * - `renderIllustration` replaces the drawing renderer of the panel.
@@ -56,7 +58,7 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, type CSSProperties, type ReactNode } from 'react';
 import type { BuildLayer, BuildPart, BuildPartId, LayerIllustration } from './layer-explorer.types';
 import { useHashSelection } from './useHashSelection';
-import { useCurrentLayer } from './useCurrentLayer';
+import { findLayerHeading, measurePanelEdge, useCurrentLayer } from './useCurrentLayer';
 import { useDwell } from './useDwell';
 import { LayerTabs, getLayerTabId, type LayerTabItem } from '../LayerTabs/LayerTabs';
 import { LayerPanel, getLayerIllustrationPreload } from '../LayerPanel/LayerPanel';
@@ -126,7 +128,7 @@ export interface LayerExplorerProps {
   className?: string;
 }
 
-/** Dwell time before `onLayerView`, in milliseconds (plan section 5). */
+/** Dwell time before `onLayerView`, in milliseconds (specs/014-info-page/plan.md, section "5. Analytics"). */
 const LAYER_VIEW_DWELL_MS = 1000;
 
 /** Style object that also carries CSS custom properties. */
@@ -198,11 +200,19 @@ export const LayerExplorer: React.FC<LayerExplorerProps> = ({
     }
   }, [activePart, layers.length, index]);
 
-  /* ---- Deep link to a layer: bring its card into view once ---- */
+  /* ---- Deep link to a layer: scroll it into the reading position once ---- */
+  // The heading is placed 1px above the panel's bottom edge, the position at
+  // which useCurrentLayer counts a layer as reached. Aligning the card's top
+  // to the edge (scrollIntoView with the cards' scroll margin) would leave
+  // the heading below it and make the previous layer current.
   useEffect(() => {
-    if (initialLayerId) {
-      document.getElementById(initialLayerId)?.scrollIntoView({ block: 'start' });
+    const card = initialLayerId ? document.getElementById(initialLayerId) : null;
+    if (!card) {
+      return;
     }
+    const edge = measurePanelEdge(panelRef.current);
+    const headingTop = findLayerHeading(card).getBoundingClientRect().top;
+    window.scrollTo({ top: Math.ceil(window.scrollY + headingTop - edge + 1), behavior: 'instant' });
   }, [initialLayerId]);
 
   /* ---- Tab change ---- */

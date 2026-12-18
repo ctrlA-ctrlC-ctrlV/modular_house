@@ -162,6 +162,25 @@ describe('LayerPanel', () => {
       expect(ref.current?.classList.contains('layer-panel')).toBe(true);
     });
 
+    it('passes the panel element to a callback ref, and null on unmount', () => {
+      const received: Array<HTMLDivElement | null> = [];
+      const { unmount } = render(
+        <LayerPanel
+          ref={(element: HTMLDivElement | null) => {
+            received.push(element);
+          }}
+          part={WALL}
+          partIndex={1}
+          partCount={3}
+          currentLayer={WALL_LAYERS[0]}
+        />,
+      );
+
+      expect(received[0]?.classList.contains('layer-panel')).toBe(true);
+      unmount();
+      expect(received[received.length - 1]).toBeNull();
+    });
+
     it('renders the header slot inside the panel, above the drawing', () => {
       const { container } = render(
         <LayerPanel

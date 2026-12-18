@@ -379,6 +379,8 @@ routing change.
   value the visitor leaves in the field.
   Done when: tests pass, and the change log confirms `GardenRoom.tsx` and `HouseExtension.tsx` needed no
   change.
+  > note: one extra test (an edit survives a parent re-render); values are merged into the form state.
+  > See `T05B-enquiry-modal-initial-values/change-log.md`.
 
 - [ ] **T06. Layer drawings exported and checked.** Folder: `T06-layer-drawings`. [step 2]
   Needs: exported layer drawings.

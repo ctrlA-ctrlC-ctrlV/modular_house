@@ -1,5 +1,32 @@
 # Change log: T05B `EnquiryFormModal` can open with a room size filled in
 
+## [2026-12-18T15:22:46+00:00] - docs(014-info-page): address the T05B review nits
+
+**Outcome sought:** as below; this entry answers the PASS-WITH-NITS review (`review-log.md`, 2026-12-18).
+**Sources:** `specs/014-info-page/T05B-enquiry-modal-initial-values/review-log.md`, findings 1 to 3.
+
+### Red
+- Not applicable: worklist note and log only.
+
+### Green
+- Files changed: `specs/014-info-page/implementation-script.md` (`> note:` under T05B, finding 1); this
+  change log
+- Passing run: not re-run; no code changed.
+
+### Checks
+- none needed (documentation only)
+
+### Deviations
+- Finding 2 not applied: the pre-fill stays in `useEffect`. The modal is part of pages that are prerendered
+  with `renderToString` (`apps/web/scripts/prerender.ts`), where React 18 logs a warning for
+  `useLayoutEffect`. The empty field can show for one frame after opening, while focus moves to the close
+  button, which is not visible to the visitor in practice.
+
+### Open for the owner
+- Finding 3: "Send another enquiry" clears the whole form, including a pre-filled room size. This is the
+  existing behaviour on every page. Decide before Phase 4 (T17) whether the How We Build page should re-apply
+  the picked size after a successful enquiry.
+
 ## [2026-12-18T15:19:33+00:00] - feat(ui): let the enquiry form modal open with a room size filled in
 
 **Outcome sought:** one optional prop, `initialValues?: Partial<Pick<EnquiryFormData, 'roomSize'>>`, applied

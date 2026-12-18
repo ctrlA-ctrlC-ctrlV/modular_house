@@ -445,7 +445,7 @@ made" item 6). Run `pnpm --filter @modular-house/ui test` and `pnpm --filter @mo
   > note: positional signature kept; `UseDwellCallback<T>` exported, no options or result interface. See
   > `T09-use-dwell/change-log.md`.
 
-- [ ] **T10. `useHashSelection`.** Folder: `T10-use-hash-selection`.
+- [x] **T10. `useHashSelection`.** Folder: `T10-use-hash-selection`.
   Sources: plan section "3.3 New hooks", `useHashSelection`; section "3.2 New components",
   `LayerExplorer` (hash bullet).
   Outcome: `LayerExplorer/useHashSelection.ts`. Options: `parts: ReadonlyArray<BuildPart>`,
@@ -457,6 +457,8 @@ made" item 6). Run `pnpm --filter @modular-house/ui test` and `pnpm --filter @mo
   or malformed hash (`#<script>`, `#`, empty) falls back to the default; `selectPart` updates the hash
   without adding history; rendering with `renderToString` does not throw.
   Done when: tests pass.
+  > note: unit test project pre-bundles `react-dom/server`; scrolling left to T13. See
+  > `T10-use-hash-selection/change-log.md`.
 
 - [ ] **T11. `useCurrentLayer`.** Folder: `T11-use-current-layer`.
   Sources: plan section "3.3 New hooks", `useCurrentLayer`.

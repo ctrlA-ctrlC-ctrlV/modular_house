@@ -45,5 +45,12 @@ export { getMarkerNumber, getProgressSegments, getSegmentIndex, formatPartLabel 
 export { LayerTabs, type LayerTabsProps, type LayerTabItem } from './components/LayerTabs/LayerTabs';
 export { LayerCard, DEFAULT_LAYER_CARD_LABELS, type LayerCardProps, type LayerCardLabels } from './components/LayerCard/LayerCard';
 export { useDwell, type UseDwellCallback } from './components/LayerExplorer/useDwell';
+export {
+  useHashSelection,
+  resolveHashTarget,
+  type UseHashSelectionOptions,
+  type UseHashSelectionResult,
+  type HashTarget,
+} from './components/LayerExplorer/useHashSelection';
 export * from './types';
 // Add your shared UI components here

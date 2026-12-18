@@ -625,7 +625,7 @@ made" item 6). Run `pnpm --filter @modular-house/ui test` and `pnpm --filter @mo
   > note: link labels in `how-we-build-links.ts`; garden room link in `FeatureSection` `introText`, house extension
   > link as page markup below Quality & Trust. See `T19-how-we-build-links/change-log.md`.
 
-- [ ] **T20. Build verification in CI.** Folder: `T20-build-verification`.
+- [x] **T20. Build verification in CI.** Folder: `T20-build-verification`.
   Sources: plan section "4. Page and Routing" ("Prerender and sitemap ..."); `fixing_old_bugs/
   agent-implementation-prompt.md`, task D4; `fixing_old_bugs/codebase-questions.md`, "Q13" ("CI does
   not run `verify:build` or `verify:sitemap`").
@@ -636,6 +636,8 @@ made" item 6). Run `pnpm --filter @modular-house/ui test` and `pnpm --filter @mo
   `pnpm build` and `verify:build`, and confirm it fails naming `/how-we-build`; then set the real title.
   Done when: `pnpm build`, `verify:build` and `verify:sitemap` pass locally, and the CI change is
   committed (`ci(web): ...`). Do not push.
+  > note: checks are data in `PAGE_EXPECTATIONS`; the CI steps have not run on GitHub (not pushed). See
+  > `T20-build-verification/change-log.md`.
 
 ### Phase 5: analytics (plan step 7)
 

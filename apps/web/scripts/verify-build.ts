@@ -5,7 +5,21 @@
  * HTML files with server-side rendered content.
  *
  * This script is intended to be run in CI/CD pipelines or locally after the
- * 'build' and 'prerender' steps to ensure quality and correctness.
+ * 'build' and 'prerender' steps to ensure quality and correctness. CI runs it
+ * in the `build` job of .github/workflows/ci.yml, after `pnpm build`.
+ *
+ * CHECKS:
+ * - Every route in `minimalRoutesToVerify`: the prerendered file exists, no
+ *   template placeholder remains, the root container is present, and the
+ *   route-specific JSON-LD types below are present.
+ * - Every route in `PAGE_EXPECTATIONS`: the exact <title>, the canonical URL,
+ *   exactly one <h1>, and each listed JSON-LD @type
+ *   (specs/014-info-page/implementation-script.md, section "Worklist", task
+ *   T20).
+ *
+ * EXTENSION POINTS:
+ * A page that needs head and heading checks gets an entry in
+ * PAGE_EXPECTATIONS; its path must also be in `minimalRoutesToVerify`.
  * =============================================================================
  */
 
@@ -39,6 +53,8 @@ const minimalRoutesToVerify = [
   '/garden-rooms', // Added for JSON-LD check
   '/house-extensions',
   '/gallery',
+  // Information page (014-info-page); its head and heading are checked in PAGE_EXPECTATIONS.
+  '/how-we-build',
   // Dynamic configurator route -- regression guard for the bug where these
   // slugs were absent from prerender.ts's routesToPrerender, causing
   // crawlers to be served the homepage's own prerendered content instead.
@@ -62,6 +78,81 @@ const REQUIRED_STRINGS = [
   '<div id="root">', // Root container must exist
   // We can add more specific checks (e.g., '<title>') if needed, but Helmet injection varies
 ];
+
+/**
+ * Head and heading content a prerendered page must carry.
+ */
+interface PageExpectation {
+  /** Exact text of the <title> element, after the site title template is applied. */
+  title: string;
+  /** Exact `href` of the <link rel="canonical"> element. */
+  canonicalUrl: string;
+  /** Schema.org types that must appear in the page's JSON-LD (`"@type":"<type>"`). */
+  jsonLdTypes: ReadonlyArray<string>;
+}
+
+/**
+ * Pages whose prerendered head and heading are checked in detail. Every page
+ * listed here must render exactly one <h1>.
+ */
+const PAGE_EXPECTATIONS: Readonly<Record<string, PageExpectation>> = {
+  '/how-we-build': {
+    title: 'How We Build — What’s Inside Every Modular House | Modular House',
+    canonicalUrl: 'https://modularhouse.ie/how-we-build',
+    jsonLdTypes: ['WebPage', 'BreadcrumbList', 'FAQPage'],
+  },
+};
+
+/** Decodes the HTML entities React may emit in text and attribute values. */
+function decodeHtmlEntities(text: string): string {
+  return text
+    .replace(/&quot;/g, '"')
+    .replace(/&#x27;|&#39;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&');
+}
+
+/**
+ * Returns the problems found when a prerendered page is compared with its
+ * expectation; an empty list means the page passes.
+ *
+ * @param content - The prerendered HTML of the page.
+ * @param expectation - The title, canonical URL and JSON-LD types required.
+ */
+function findPageExpectationProblems(content: string, expectation: PageExpectation): string[] {
+  const problems: string[] = [];
+
+  const titleMatch = /<title[^>]*>([^<]*)<\/title>/.exec(content);
+  const title = titleMatch ? decodeHtmlEntities(titleMatch[1]) : null;
+  if (title !== expectation.title) {
+    problems.push(`title is ${title === null ? 'missing' : `"${title}"`}, expected "${expectation.title}"`);
+  }
+
+  const canonicalMatch = /<link\b[^>]*\brel="canonical"[^>]*\bhref="([^"]*)"/.exec(content);
+  const canonical = canonicalMatch ? decodeHtmlEntities(canonicalMatch[1]) : null;
+  if (canonical !== expectation.canonicalUrl) {
+    problems.push(
+      `canonical is ${canonical === null ? 'missing' : `"${canonical}"`}, expected "${expectation.canonicalUrl}"`,
+    );
+  }
+
+  const headingCount = (content.match(/<h1[\s>]/g) ?? []).length;
+  if (headingCount !== 1) {
+    problems.push(`found ${headingCount} <h1> elements, expected exactly 1`);
+  }
+
+  if (!content.includes('application/ld+json')) {
+    problems.push('missing JSON-LD script');
+  }
+  for (const type of expectation.jsonLdTypes) {
+    if (!content.includes(`"@type":"${type}"`)) {
+      problems.push(`JSON-LD does not contain "@type":"${type}"`);
+    }
+  }
+
+  return problems;
+}
 
 /**
  * Performs verification on a single route.
@@ -122,6 +213,18 @@ function verifyRoute(routePath: string): void {
           console.error(`[FAIL] JSON-LD does not contain "@type":"Organization" in ${routePath}`);
           process.exit(1);
       }
+  }
+
+  // Check 4: Head and heading of pages listed in PAGE_EXPECTATIONS
+  const expectation = PAGE_EXPECTATIONS[routePath];
+  if (expectation) {
+    const problems = findPageExpectationProblems(content, expectation);
+    if (problems.length > 0) {
+      for (const problem of problems) {
+        console.error(`[FAIL] ${routePath}: ${problem}`);
+      }
+      process.exit(1);
+    }
   }
 
   // Check 3: Basic content check (ensure root is not empty key-value)

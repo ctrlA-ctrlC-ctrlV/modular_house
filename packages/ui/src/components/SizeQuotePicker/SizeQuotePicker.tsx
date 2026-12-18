@@ -11,7 +11,7 @@
  *
  * LAYOUT:
  * <section aria-labelledby="<heading id>">
- *   intro:    [kicker] h2 heading, copy ending in the phone link
+ *   intro:    kicker, h2 heading, copy ending in the phone link
  *   controls: role="group" of size buttons (aria-pressed), each with
  *             name and "<area>m² · from <price>";
  *             aria-live="polite" summary "<name>, <area>m², from <price>.";

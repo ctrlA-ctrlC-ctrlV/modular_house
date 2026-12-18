@@ -9,13 +9,16 @@
  * "3.4 Responsive layout").
  *
  * LAYOUT:
- * - Desktop (>= 1025px): 120px 70px padding; 12-column grid, intro spans 5
- *   columns, controls start at column 7 and span 6; sizes in 2 columns
- *   (specs/014-info-page/design/canvas/PicPageD.dc.html).
- * - Tablet (641-1024px): 88px 40px padding; intro above the controls; sizes
- *   in 4 columns (PicPageT.dc.html).
- * - Phone (<= 640px): 64px 20px padding; sizes in 2 columns; full-width quote
- *   button (PicPageM2.dc.html, `block` button).
+ * Taken from the `section id="quote"` of each artboard in
+ * specs/014-info-page/design/canvas/ (PicPageD.dc.html, PicPageT.dc.html,
+ * PicPageM2.dc.html).
+ * - Desktop (>= 1025px, PicPageD): 120px 70px padding; 12-column grid, intro
+ *   spans 5 columns, controls start at column 7 and span 6; sizes in 2
+ *   columns.
+ * - Tablet (641-1024px, PicPageT): 88px 40px padding; intro above the
+ *   controls; sizes in 4 columns.
+ * - Phone (<= 640px, PicPageM2): 64px 20px padding; sizes in 2 columns;
+ *   full-width quote button (the canvas `block` button).
  *
  * TOKENS:
  * Brand tokens with fallbacks from the dark theme of

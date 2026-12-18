@@ -1,5 +1,34 @@
 # Change log: T15 `SizeQuotePicker`
 
+## [2026-12-18T19:57:48+00:00] - docs(ui): address the T15 review nits in the size quote picker headers
+
+**Outcome sought:** as the first entry; this entry answers the PASS-WITH-NITS review (`review-log.md`, top entry,
+2026-12-18).
+**Sources:** `specs/014-info-page/T15-size-quote-picker/review-log.md`, findings 1 and 2.
+
+### Red
+- Comment-only change; no test applies.
+
+### Green
+- Files changed: `packages/ui/src/components/SizeQuotePicker/SizeQuotePicker.css` (LAYOUT header names
+  `specs/014-info-page/design/canvas/` and `section id="quote"` once for all three artboards; finding 1);
+  `SizeQuotePicker.tsx` (LAYOUT sketch shows the kicker as required; finding 2); this change log
+- Passing run: `npx vitest run --project unit src/components/SizeQuotePicker` (in `packages/ui`) ->
+  `Tests  21 passed (21)`
+
+### Checks
+- `pnpm --filter @modular-house/ui lint` -> exit 0
+- Phase 3 checks (run after `dd76ad0`, before this comment-only change): `pnpm --filter @modular-house/ui test` ->
+  `Test Files  64 passed (64)`, `Tests  406 passed | 1 skipped (407)`; `pnpm --filter @modular-house/web test:run`
+  -> `Test Files  72 passed (72)`, `Tests  619 passed (619)`; `pnpm lint` and `pnpm typecheck` -> all packages
+  done, exit 0
+
+### Deviations
+- none
+
+### Open for the owner
+- none beyond the first entry
+
 ## [2026-12-18T19:46:53+00:00] - feat(ui): add the size quote picker with a live summary and quote button
 
 **Outcome sought:** `SizeQuotePicker/SizeQuotePicker.tsx`. Props: `kicker`, `heading`, `copy`, `phone: { display:

@@ -285,7 +285,7 @@ routing change.
   > note: `BuildPart` also has a required `summary` field (needed by T04 and T12); `getSegmentIndex` and
   > `formatPartLabel` use zero-based indices. See `T02-explorer-types/change-log.md`.
 
-- [ ] **T03. Builder checklist data, free of the UI package.** Folder: `T03-builder-checklist-data`.
+- [x] **T03. Builder checklist data, free of the UI package.** Folder: `T03-builder-checklist-data`.
   [step 1]
   Sources: plan section "1. Data Model" (last paragraph, `BUILDER_CHECKLIST`); plan section "4. Page and
   Routing" (`FAQPage` built from the checklist); this file, "Decisions already made" item 2.

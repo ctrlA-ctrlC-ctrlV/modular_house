@@ -29,8 +29,9 @@
  *   and dashes. Canvas part keys are mapped, not copied: `floor` becomes
  *   `foundation` and `walls` becomes `wall`; layer ids keep the canvas form
  *   `<canvas part>-<id>` (specs/014-info-page/design/README.md, section
- *   "Mapping `content.js` to the data model"; implementation-script.md,
- *   "Decisions already made", item 8).
+ *   "Mapping `content.js` to the data model";
+ *   specs/014-info-page/implementation-script.md, section "Decisions already
+ *   made", item 8).
  * - Section copy comes from specs/014-info-page/design/README.md, section
  *   "Page copy outside `content.js`".
  * - The canvas copy is marked draft; every figure must be confirmed before

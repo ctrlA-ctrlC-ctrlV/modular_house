@@ -1,5 +1,34 @@
 # Change log: T04 Page data and data-integrity tests
 
+## [2026-12-18T17:00:00+00:00] - docs(web): address the T04 review nits in the how we build data
+
+**Outcome sought:** as below; this entry answers the PASS-WITH-NITS review (`review-log.md`, 2026-12-18).
+**Sources:** `specs/014-info-page/T04-how-we-build-data/review-log.md`, findings 1 to 3.
+
+### Red
+- Not applicable: comment changes only.
+
+### Green
+- Files changed: `apps/web/src/data/how-we-build-data.ts` and
+  `apps/web/src/data/__tests__/how-we-build-data.test.ts` (document references give the directory and the
+  word "section"); this change log
+- Passing run: `npx vitest run src/data/__tests__/how-we-build-data.test.ts` (in `apps/web`) ->
+  `Tests  21 passed (21)`
+
+### Checks
+- `pnpm --filter @modular-house/web lint` and `typecheck` -> exit 0
+
+### Deviations
+- Findings 2 and 3 are carried forward, not fixed here: they belong to later tasks.
+  - Finding 2 (T17): `StatsBarProps.stats` is `StatItem[]`, so `HOW_WE_BUILD_STATS`
+    (`ReadonlyArray<StatItem>`) cannot be passed as is. T17 widens the prop to `ReadonlyArray<StatItem>`
+    (additive, existing callers unchanged) with a regression test, rather than copying or casting.
+  - Finding 3 (T06, T12): T06 adds the checks that `width`/`height` match each file. The three wall `viewBox`
+    sizes differ slightly, so T12's panel reserves one box size rather than each layer's own dimensions.
+
+### Open for the owner
+- none
+
 ## [2026-12-18T16:30:00+00:00] - feat(web): add the how we build explorer data and section copy
 
 **Outcome sought:** `apps/web/src/data/how-we-build-data.ts` exports `HOW_WE_BUILD_PARTS:

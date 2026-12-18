@@ -186,7 +186,8 @@ const OPTION_MARKER_PATTERN = /^\d+[AB]$/;
 const ALL_LAYERS: ReadonlyArray<BuildLayer> = HOW_WE_BUILD_PARTS.flatMap((part) => [...part.layers]);
 
 /* =============================================================================
-   SECTION 3: EXPECTED ORDER (design/README.md, "Order and markers")
+   SECTION 3: EXPECTED ORDER
+   (specs/014-info-page/design/README.md, section "Order and markers")
    ============================================================================= */
 
 const EXPECTED_ORDER: Readonly<Record<string, ReadonlyArray<readonly [string, string]>>> = {
@@ -225,7 +226,7 @@ const EXPECTED_ORDER: Readonly<Record<string, ReadonlyArray<readonly [string, st
   ],
 };
 
-/** Option chips per A/B layer (design/README.md, "Order and markers", Wall). */
+/** Option chips per A/B layer (specs/014-info-page/design/README.md, section "Order and markers", Wall). */
 const EXPECTED_CHIPS: Readonly<Record<string, string>> = {
   'walls-clad': 'choose 1A or 1B',
   'walls-render': 'choose 1A or 1B',
@@ -235,7 +236,7 @@ const EXPECTED_CHIPS: Readonly<Record<string, string>> = {
   'walls-wp': 'choose 9A or 9B',
 };
 
-/** Word used in alt text per part (design/README.md, "Display rules from the canvas"). */
+/** Word used in alt text per part (specs/014-info-page/design/README.md, section "Display rules from the canvas"). */
 const ALT_PART_WORD: Readonly<Record<string, string>> = {
   foundation: 'foundation',
   wall: 'wall',

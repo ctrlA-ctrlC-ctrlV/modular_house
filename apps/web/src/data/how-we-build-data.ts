@@ -508,6 +508,9 @@ export const HOW_WE_BUILD_STATS: ReadonlyArray<StatItem> = [
   { id: 'structural-warranty', value: '60 yr', label: 'Structural warranty' },
 ];
 
+/** Accessible name of the stat strip, which has no visible heading. */
+export const HOW_WE_BUILD_STATS_LABEL = 'Key figures';
+
 /** Intro above the explorer; its section id is the hero call-to-action target. */
 export const HOW_WE_BUILD_INTRO: HowWeBuildIntroCopy = {
   sectionId: 'explore',

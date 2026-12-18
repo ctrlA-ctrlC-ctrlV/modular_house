@@ -30,7 +30,12 @@
 :root {
   --sb-bg-primary: var(--brand-bg-primary);
   --sb-bg-secondary: var(--brand-bg-secondary);
-  /* Dark variant: canvas dark-theme tokens (specs/014-info-page/design/canvas/tokens.css). */
+  /*
+   * Dark variant. The `--brand-*` names are optional overrides that no
+   * stylesheet defines today, so the fallbacks are the colours in use: the
+   * dark-theme values of specs/014-info-page/design/canvas/tokens.css
+   * (`--night`, `--accent-text`, `--on-panel-muted`).
+   */
   --sb-bg-dark: var(--brand-night, #0a0d0e);
   --sb-value-color-dark: var(--brand-accent-text-dark, #c26536);
   --sb-label-color-dark: var(--brand-on-panel-muted, #b8bcc4);

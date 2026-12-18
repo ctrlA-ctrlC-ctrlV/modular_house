@@ -67,6 +67,7 @@ import {
   HOW_WE_BUILD_PARTS,
   HOW_WE_BUILD_QUOTE_COPY,
   HOW_WE_BUILD_STATS,
+  HOW_WE_BUILD_STATS_LABEL,
 } from '../data/how-we-build-data';
 import { BUILDER_CHECKLIST } from '../data/how-we-build-checklist';
 import { DEFAULT_QUOTE_SIZE_ID, formatRoomSizeLabel, selectQuoteSizes } from '../data/how-we-build-sizes';
@@ -172,7 +173,8 @@ const HowWeBuild: React.FC = () => {
           Section 1 -- Hero
           ===================================================================
           HeroWithSideText (decision recorded in
-          specs/014-info-page/T16-hero-choice/change-log.md). The CTA is a
+          specs/014-info-page/T16-hero-choice/change-log.md, section "Decision:
+          `HeroWithSideText`"). The CTA is a
           plain in-page anchor to the explorer intro, so no router link
           renderer is passed; the hero's own explore link is hidden because
           it would duplicate the CTA. Height and text placement are set by
@@ -198,7 +200,7 @@ const HowWeBuild: React.FC = () => {
       {/* ===================================================================
           Section 2 -- Stat strip (dark)
           =================================================================== */}
-      <StatsBar stats={[...HOW_WE_BUILD_STATS]} backgroundColor="dark" ariaLabel="Key figures" />
+      <StatsBar stats={[...HOW_WE_BUILD_STATS]} backgroundColor="dark" ariaLabel={HOW_WE_BUILD_STATS_LABEL} />
 
       {/* ===================================================================
           Section 3 -- Explorer intro and layer explorer

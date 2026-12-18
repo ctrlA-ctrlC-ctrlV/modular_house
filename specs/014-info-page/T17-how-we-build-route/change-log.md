@@ -1,5 +1,36 @@
 # Change log: T17 `HowWeBuild` route and registration
 
+## [2026-12-18T20:50:00+00:00] - test(web): type the how we build route test without casts
+
+**Outcome sought:** as the first entry; this entry answers the FAIL review (`review-log.md`, top entry, 2026-12-18).
+**Sources:** `specs/014-info-page/T17-how-we-build-route/review-log.md`, findings 1 (blocking) and 2 to 4 (nits);
+`specs/014-info-page/implementation-script.md`, section "Typing rules" (no `as` casts outside typed test doubles).
+
+### Red
+- Finding 1 is a typing-rule breach, not a behaviour change; the failing check is the reviewer's audit grep
+  (`as HTMLElement` at `how-we-build.test.tsx:165`, `:175`, `:188`).
+
+### Green
+- Files changed: `apps/web/src/test/routes/how-we-build.test.tsx` (`getSection` returns `HTMLElement`, narrowed with
+  `instanceof`; the three casts removed; finding 1); `apps/web/src/data/how-we-build-data.ts`
+  (`HOW_WE_BUILD_STATS_LABEL`; finding 2); `apps/web/src/routes/HowWeBuild.tsx` (stat strip label from the data file;
+  the T16 reference names section "Decision: `HeroWithSideText`"; findings 2 and 3);
+  `packages/ui/src/components/StatsBar/StatsBar.css` (comment says the `--brand-*` dark names are optional overrides
+  that nothing defines, and the fallbacks are the colours in use; finding 4); this change log
+- Passing runs: `npx vitest run src/test/routes/how-we-build.test.tsx src/data/__tests__` (in `apps/web`) ->
+  `Tests  83 passed (83)`; `npx vitest run --project unit src/components/StatsBar` (in `packages/ui`) -> `Tests  5
+  passed (5)`
+
+### Checks
+- `pnpm --filter @modular-house/web typecheck` and `lint`, `pnpm --filter @modular-house/ui lint` -> exit 0
+- `git diff 30318c4 -- apps/web/src/test/routes/how-we-build.test.tsx | grep -E " as "` -> no match
+
+### Deviations
+- none
+
+### Open for the owner
+- none beyond the first entry
+
 ## [2026-12-18T20:16:06+00:00] - feat(web): add the how we build page with its quote enquiry
 
 **Outcome sought:** `apps/web/src/routes/HowWeBuild.tsx` composes Header (transparent over the hero), hero,

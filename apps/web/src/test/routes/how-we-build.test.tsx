@@ -86,10 +86,10 @@ function renderPage(): HTMLElement {
   return container;
 }
 
-/** Returns the first element matching `selector`, failing the test when it is missing. */
-function getSection(container: HTMLElement, selector: string): Element {
+/** Returns the first HTML element matching `selector`, failing the test when it is missing. */
+function getSection(container: HTMLElement, selector: string): HTMLElement {
   const element = container.querySelector(selector);
-  if (!element) {
+  if (!(element instanceof HTMLElement)) {
     throw new Error(`${selector} not found`);
   }
   return element;
@@ -162,7 +162,7 @@ describe('/how-we-build page structure', () => {
     const container = renderPage();
     const hero = getSection(container, '.hero-container');
 
-    const links = within(hero as HTMLElement).getAllByRole('link');
+    const links = within(hero).getAllByRole('link');
     expect(links.map((link) => link.getAttribute('href'))).toEqual(['#explore']);
     expect(links[0]).toHaveTextContent('See What\u2019s Inside');
   });
@@ -172,7 +172,7 @@ describe('/how-we-build page structure', () => {
     const strip = getSection(container, 'section.stats-bar');
 
     expect(strip).toHaveClass('stats-bar--bg-dark');
-    expect(within(strip as HTMLElement).getAllByRole('listitem')).toHaveLength(4);
+    expect(within(strip).getAllByRole('listitem')).toHaveLength(4);
   });
 
   it('offers the three explorer tabs in data order', () => {
@@ -185,7 +185,7 @@ describe('/how-we-build page structure', () => {
 
   it('lists every checklist row in the builder checklist', () => {
     const container = renderPage();
-    const checklist = getSection(container, '#checklist') as HTMLElement;
+    const checklist = getSection(container, '#checklist');
 
     expect(within(checklist).getAllByRole('rowheader')).toHaveLength(BUILDER_CHECKLIST.length);
     expect(checklist).toHaveTextContent(BUILDER_CHECKLIST[0].question);

@@ -1,5 +1,29 @@
 # Change log: T21 Typed analytics adapter
 
+## [2026-12-18T21:52:00+00:00] - test(web): cover the analytics adapter without a window object
+
+**Outcome sought:** close the two nits of `review-log.md` (2026-12-18, PASS-WITH-NITS).
+**Sources:** `specs/014-info-page/T21-analytics-adapter/review-log.md`, findings 1 and 2.
+
+### Red
+- Not applicable: finding 1 adds coverage of an existing branch; finding 2 is documentation.
+
+### Green
+- Files changed: `apps/web/src/analytics/events.test.ts` (new test: with `window` stubbed to
+  `undefined`, no throw and no consent lookup), `apps/web/src/analytics/events.ts` (`trackEvent` doc
+  comment states that the payload check is exact only for a literal event name)
+- Passing run: `npx vitest run src/analytics/events.test.ts` (in `apps/web`) -> `Tests 11 passed (11)`
+
+### Checks
+- `npx tsc --noEmit` and `npx eslint src/analytics` (in `apps/web`) -> clean
+
+### Deviations
+- Finding 2 is documented rather than enforced with a mapped rest-tuple signature: every call site
+  passes a literal name, and the simpler signature matches the one fixed by task T21's outcome text.
+
+### Open for the owner
+- none
+
 ## [2026-12-18T21:34:38+00:00] - feat(web): add the typed consent-gated analytics event adapter
 
 **Outcome sought:** `apps/web/src/analytics/events.ts` exports `AnalyticsEventMap` (event name to payload

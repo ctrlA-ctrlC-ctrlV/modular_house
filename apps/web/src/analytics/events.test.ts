@@ -87,6 +87,19 @@ describe('trackEvent', () => {
     expect(() => trackEvent('size_pick', { size: 'studio-25' })).not.toThrow();
   });
 
+  it('is a no-op without a window object, as during server-side evaluation', () => {
+    consentCheck.mockReturnValue(true);
+    vi.stubGlobal('window', undefined);
+
+    try {
+      expect(() => trackEvent('tab_view', { tab: 'foundation' })).not.toThrow();
+      expect(consentCheck).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(gtagSpy).not.toHaveBeenCalled();
+  });
+
   it('sends the event name and payload to gtag with consent', () => {
     consentCheck.mockReturnValue(true);
 

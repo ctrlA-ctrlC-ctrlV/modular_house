@@ -120,6 +120,10 @@ export type AnalyticsEventName = keyof AnalyticsEventMap;
  * The generic parameter ties `params` to `name`, so
  * `trackEvent('size_pick', { tab: 'wall' })` is a compile error.
  *
+ * The check is exact only for a literal event name. When `name` is typed as
+ * a union of names, `K` widens to that union and any payload of the union's
+ * members is accepted; callers therefore pass event names as literals.
+ *
  * @param name   Event name, one of the keys of {@link AnalyticsEventMap}.
  * @param params Payload for that event, forwarded to `gtag` unchanged.
  */

@@ -1,5 +1,33 @@
 # Change log: T09 `useDwell`
 
+## [2026-12-18T16:57:07+00:00] - fix(ui): address the T09 review nits in the dwell hook
+
+**Outcome sought:** as below; this entry answers the PASS-WITH-NITS review (`review-log.md`, 2026-12-18).
+**Sources:** `specs/014-info-page/T09-use-dwell/review-log.md`, findings 1 to 3.
+
+### Red
+- Test: none new. Findings 1 and 2 change the header and move the ref update, which the existing test `calls the
+  latest callback without restarting the timer` already covers; finding 3 is a log change.
+- Failure seen: not applicable
+
+### Green
+- Files changed: `packages/ui/src/components/LayerExplorer/useDwell.ts` (finding 1: header gains ARCHITECTURE and
+  EXTENSION POINTS; finding 2: the callback ref is refreshed in an effect after each commit instead of during
+  render); this change log (finding 3: the hook-interface question is listed for the owner below)
+- Passing run: `npx vitest run --project unit src/components/LayerExplorer/useDwell.test.ts` (in `packages/ui`) ->
+  `Tests  6 passed (6)`
+
+### Checks
+- `pnpm --filter @modular-house/ui lint` and `typecheck` -> exit 0
+
+### Deviations
+- none
+
+### Open for the owner
+- The task fixes a positional signature for `useDwell` (and T10 and T11 fix their own), while "Typing rules" asks
+  every hook for exported options and result interfaces. The task line is followed as the more specific rule, with
+  exported callback types. Confirm this reading, or ask for options objects in a later task.
+
 ## [2026-12-18T16:53:12+00:00] - feat(ui): add the dwell hook for once-per-value view reporting
 
 **Outcome sought:** `LayerExplorer/useDwell.ts`, `useDwell<T extends string>(value: T | null, ms: number, callback:

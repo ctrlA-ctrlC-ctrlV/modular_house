@@ -17,8 +17,17 @@
  * - The latest `callback` is called, but replacing it does not restart the
  *   timer, so an inline arrow function from the parent is safe.
  *
- * SSR:
- * Timers are only created in an effect, so server rendering does nothing.
+ * ARCHITECTURE:
+ * - The latest callback lives in a ref that an effect refreshes after every
+ *   commit, so the timer effect depends only on `value` and `ms`.
+ * - Fired values are kept in a per-mount `Set` held in a ref. It survives the
+ *   StrictMode effect re-run, so a value is not reported twice.
+ * - Timers are only created in an effect, so server rendering does nothing.
+ *
+ * EXTENSION POINTS:
+ * - `T` narrows the value type (for example a union of layer ids); the
+ *   callback type `UseDwellCallback<T>` follows it.
+ * - Other dwell-based events reuse the hook with their own `ms`.
  *
  * SOURCES:
  * specs/014-info-page/plan.md, section "3.3 New hooks", useDwell;
@@ -41,9 +50,11 @@ export type UseDwellCallback<T extends string> = (value: T) => void;
  * @param callback - Receives the value when the dwell time is reached.
  */
 export function useDwell<T extends string>(value: T | null, ms: number, callback: UseDwellCallback<T>): void {
-  /** Latest callback, read when the timer fires. */
+  /** Latest callback, read when the timer fires; refreshed after every commit. */
   const callbackRef = useRef(callback);
-  callbackRef.current = callback;
+  useEffect(() => {
+    callbackRef.current = callback;
+  });
 
   /** Values that have already fired during this mount. */
   const firedRef = useRef<Set<T>>(new Set());

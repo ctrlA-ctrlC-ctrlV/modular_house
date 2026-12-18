@@ -53,7 +53,9 @@
 
 /**
  * Unselected tab: light surface with a strong border. `height` is fixed so
- * the panel below does not move when the label wraps or the font loads.
+ * the panel below does not move when the web font loads; labels are one word
+ * and do not wrap (`white-space: nowrap`), so the phone rules below size the
+ * text to fit the narrowest column.
  */
 .layer-tabs__tab {
   box-sizing: border-box;
@@ -68,11 +70,13 @@
   font-size: 20px;
   font-weight: 500;
   line-height: 24px;
+  white-space: nowrap;
   cursor: pointer;
   transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
 }
 
-.layer-tabs__tab:hover {
+/** Hover highlights unselected tabs only; the selected tab keeps its dark border. */
+.layer-tabs__tab:not(.layer-tabs__tab--selected):hover {
   border-color: var(--layer-tabs-accent);
 }
 
@@ -103,8 +107,14 @@
     --layer-tabs-gap: 8px;
   }
 
+  /*
+   * The label scales with the viewport, from 13px at 320px wide to 18px, so
+   * the longest one-word label ('Foundation') fits a third of a 320px screen
+   * with 16px page padding.
+   */
   .layer-tabs__tab {
-    font-size: 18px;
+    padding: 0 4px;
+    font-size: clamp(13px, 4.2vw, 18px);
   }
 }
 

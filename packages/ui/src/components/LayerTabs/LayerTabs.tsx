@@ -20,7 +20,11 @@
  * ACCESSIBILITY (WAI-ARIA Authoring Practices, tabs pattern):
  * - `role="tablist"` with an accessible name; each tab is a
  *   `<button role="tab">` with `aria-selected` and `aria-controls`.
- * - Roving tab index: only the selected tab is in the tab sequence.
+ * - Each tab has a stable id (`getLayerTabId`), so the controlled panel can
+ *   name itself with `aria-labelledby`.
+ * - Roving tab index: only the selected tab is in the tab sequence; when
+ *   `activeId` matches no tab, the first tab takes that place so the list
+ *   stays reachable from the keyboard.
  * - ArrowLeft / ArrowRight move to the previous / next tab and wrap at both
  *   ends; Home / End move to the first / last tab.
  * - Selection follows focus: moving focus with the keyboard also selects.
@@ -73,8 +77,19 @@ export interface LayerTabsProps {
 }
 
 /* =============================================================================
-   SECTION 2: KEYBOARD MODEL
+   SECTION 2: IDS AND KEYBOARD MODEL
    ============================================================================= */
+
+/**
+ * Returns the DOM id of a tab: `<controlsId>-tab-<partId>`. Exported so the
+ * controlled panel can reference the selected tab with `aria-labelledby`.
+ *
+ * @param controlsId - Id of the element the tab controls.
+ * @param partId - Part id of the tab.
+ */
+export function getLayerTabId(controlsId: string, partId: BuildPartId): string {
+  return `${controlsId}-tab-${partId}`;
+}
 
 /**
  * Returns the index of the tab that a key moves to, or null when the key is
@@ -127,6 +142,12 @@ export const LayerTabs: React.FC<LayerTabsProps> = ({ tabs, activeId, onSelect, 
 
   const rootClassName = ['layer-tabs', className ?? ''].filter(Boolean).join(' ');
 
+  /**
+   * Tab that holds the single tabIndex=0 slot: the selected tab, or the first
+   * tab when `activeId` matches none.
+   */
+  const focusableId = tabs.some((tab) => tab.id === activeId) ? activeId : tabs[0]?.id;
+
   return (
     <div
       className={rootClassName}
@@ -138,6 +159,7 @@ export const LayerTabs: React.FC<LayerTabsProps> = ({ tabs, activeId, onSelect, 
         return (
           <button
             key={tab.id}
+            id={getLayerTabId(tab.controlsId, tab.id)}
             ref={(element) => {
               buttonRefs.current[index] = element;
             }}
@@ -146,7 +168,7 @@ export const LayerTabs: React.FC<LayerTabsProps> = ({ tabs, activeId, onSelect, 
             className={`layer-tabs__tab${isSelected ? ' layer-tabs__tab--selected' : ''}`}
             aria-selected={isSelected}
             aria-controls={tab.controlsId}
-            tabIndex={isSelected ? 0 : -1}
+            tabIndex={tab.id === focusableId ? 0 : -1}
             onClick={() => onSelect(tab.id)}
             onKeyDown={(event) => handleKeyDown(event, index)}
           >

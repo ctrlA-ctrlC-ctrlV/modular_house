@@ -1,5 +1,40 @@
 # Change log: T07 `LayerTabs`
 
+## [2026-12-18T16:41:55+00:00] - fix(ui): address the T07 review findings in the layer tabs
+
+**Outcome sought:** as below; this entry answers the PASS-WITH-NITS review (`review-log.md`, 2026-12-18).
+**Sources:** `specs/014-info-page/T07-layer-tabs/review-log.md`, findings 1 to 5.
+
+### Red
+- Test: `LayerTabs.test.tsx` - six new tests: `prevents the default scroll for handled keys only`, `gives each tab a
+  stable id ...`, `keeps the first tab reachable when activeId matches no tab`, `fits every label inside its tab at
+  320px / 360px / 390px in a 16px padded container`
+- Failure seen: `SyntaxError: The requested module '/src/components/LayerTabs/LayerTabs.tsx' does not provide an
+  export named 'getLayerTabId'`. With the new component but the previous stylesheet, the 320px and 360px fit tests
+  fail (`2 failed | 15 passed (17)`).
+
+### Green
+- Files changed: `packages/ui/src/components/LayerTabs/LayerTabs.tsx` (finding 4: exported
+  `getLayerTabId(controlsId, partId)` and an `id` on every tab, for `aria-labelledby` on the panel in T13; the first
+  tab keeps `tabIndex=0` when `activeId` matches no tab); `LayerTabs.css` (finding 3: `white-space: nowrap`, phone
+  padding 4px and `font-size: clamp(13px, 4.2vw, 18px)`, comment corrected; finding 5: hover applies to unselected
+  tabs only); `LayerTabs.stories.tsx` (finding 1: Phone story uses `globals.viewport`); `LayerTabs.test.tsx` (finding
+  2 and the tests above); this change log
+- Passing run: `npx vitest run --project unit src/components/LayerTabs/LayerTabs.test.tsx` (in `packages/ui`) ->
+  `Tests  17 passed (17)`; `npx vitest run --project storybook src/components/LayerTabs` -> `Tests  3 passed (3)`
+
+### Checks
+- `pnpm --filter @modular-house/ui lint` and `typecheck` -> exit 0
+
+### Deviations
+- The phone label size becomes fluid (13px at 320px wide up to 18px). The task fixes the tab heights only; at 390px
+  the label is about 16px.
+- `Header.stories.tsx` uses the same outdated `parameters.viewport` key; it is outside this task and left unchanged.
+
+### Open for the owner
+- At 320px the tab label is 13px, below the 16px label size in plan section "3.4 Responsive layout". Check on a
+  small phone whether shorter labels or a two-line tab would read better.
+
 ## [2026-12-18T16:32:54+00:00] - feat(ui): add the layer tabs with the WAI-ARIA keyboard model
 
 **Outcome sought:** `LayerTabs/LayerTabs.tsx` with `LayerTabsProps` (`tabs: ReadonlyArray<{ id: BuildPartId; label:

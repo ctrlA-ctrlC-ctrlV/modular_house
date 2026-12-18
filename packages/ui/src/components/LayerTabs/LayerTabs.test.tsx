@@ -23,7 +23,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
-import { LayerTabs, type LayerTabItem } from './LayerTabs';
+import { LayerTabs, getLayerTabId, type LayerTabItem } from './LayerTabs';
 import type { BuildPartId } from '../LayerExplorer/layer-explorer.types';
 
 /** Three tabs matching the How We Build parts. */
@@ -113,6 +113,43 @@ describe('LayerTabs', () => {
     fireEvent.keyDown(getTab('Foundation'), { key: 'ArrowLeft' });
     expect(second.onSelect).toHaveBeenLastCalledWith('roof');
     expect(document.activeElement).toBe(getTab('Roof'));
+  });
+
+  it('prevents the default scroll for handled keys only', () => {
+    renderTabs('wall');
+    getTab('Wall').focus();
+
+    // fireEvent returns false when a handler called preventDefault.
+    expect(fireEvent.keyDown(getTab('Wall'), { key: 'ArrowRight' })).toBe(false);
+    expect(fireEvent.keyDown(getTab('Wall'), { key: 'ArrowDown' })).toBe(true);
+  });
+
+  it('gives each tab a stable id derived from the controlled element and the part id', () => {
+    renderTabs('wall');
+
+    expect(getTab('Wall').id).toBe(getLayerTabId('explorer-panel', 'wall'));
+    expect(getLayerTabId('explorer-panel', 'wall')).toBe('explorer-panel-tab-wall');
+  });
+
+  it('keeps the first tab reachable when activeId matches no tab', () => {
+    renderTabs('windows');
+
+    expect(getTab('Foundation').tabIndex).toBe(0);
+    expect(screen.getAllByRole('tab').filter((tab) => tab.tabIndex === 0)).toHaveLength(1);
+    expect(getTab('Foundation').getAttribute('aria-selected')).toBe('false');
+  });
+
+  it.each([320, 360, 390])('fits every label inside its tab at %ipx in a 16px padded container', async (width) => {
+    await page.viewport(width, 800);
+    render(
+      <div style={{ padding: '0 16px' }}>
+        <LayerTabs tabs={TABS} activeId="wall" onSelect={vi.fn()} ariaLabel="Part of the building" />
+      </div>,
+    );
+
+    screen.getAllByRole('tab').forEach((tab) => {
+      expect(tab.scrollWidth, tab.textContent ?? '').toBeLessThanOrEqual(tab.clientWidth);
+    });
   });
 
   it('ignores keys outside the tabs keyboard model', () => {

@@ -85,13 +85,11 @@ export const Interactive: Story = {
 
 /**
  * Phone viewport: tabs are 48px tall at 640px and below. The tab height is
- * set by a viewport media query, so the story selects a phone viewport
- * rather than narrowing a container (same pattern as Header's MobileView).
+ * set by a viewport media query, so the story selects a phone viewport through
+ * the Storybook 9+ `globals.viewport` API rather than narrowing a container.
  */
 export const Phone: Story = {
-  parameters: {
-    viewport: {
-      defaultViewport: 'mobile1',
-    },
+  globals: {
+    viewport: { value: 'mobile1', isRotated: false },
   },
 };

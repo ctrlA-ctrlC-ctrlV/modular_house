@@ -1,5 +1,45 @@
 # Change log: T19 Navigation and contextual links
 
+## [2026-12-18T21:20:00+00:00] - fix(web): move the house extension how we build link out of the closing strip
+
+**Outcome sought:** as the first entry; this entry answers the PASS-WITH-NITS review (`review-log.md`, top entry,
+2026-12-18), finding 1.
+**Sources:** `specs/014-info-page/T19-how-we-build-links/review-log.md`, finding 1;
+`packages/ui/src/components/FooterCTA/FooterCTA.tsx` (`FooterCTAProps.actions`, documented as one or two actions);
+`packages/ui/src/components/FeatureShowcase/FeatureShowcase.css` (`--fs-bg-white`, section padding).
+
+### Red
+- The existing test `how-we-build-links.test.tsx > links the house extension page to /how-we-build` covers the link
+  wherever it sits; with the `FooterCTA` action removed and before the new link was added it failed with
+  `Unable to find an accessible element with the role "link" and name "See what’s inside the walls"`.
+
+### Green
+- Files changed:
+  - `apps/web/src/data/house-extension-data.ts` and `apps/web/src/routes/HouseExtension.tsx` (comment): the third
+    `FooterCTA` action and its comments are removed; both files' CTA parts are back to the baseline (59ed7f7)
+  - `apps/web/src/routes/HouseExtension.tsx`: a text link `<p className="house-extension__inside-link">` below the
+    Quality & Trust `FeatureShowcase`, inside its `#quality-trust` wrapper; section comment explains it
+  - `apps/web/src/routes/HouseExtension.css` (new: centred, underlined brand link, 18/30, 44px touch target, 2px focus
+    ring; pulled 3rem up into the showcase's bottom padding on the same `--brand-bg-primary` white)
+  - this change log
+- Passing run: `npx vitest run src/test/components/how-we-build-links.test.tsx` (in `apps/web`) -> part of `Tests  13
+  passed (13)` with `how-we-build-sizes.test.ts`
+
+### Checks
+- `pnpm --filter @modular-house/web lint` and `typecheck` -> exit 0
+- `pnpm --filter @modular-house/web test:run` -> `Test Files  76 passed (76)`, `Tests  659 passed (659)`
+
+### Deviations
+- Supersedes the House Extensions placement in the first entry: the closing strip is a sales action row documented
+  for one or two buttons, and a third button would crowd it from 640px up (reviewer's estimate about 680px needed in
+  a 672px row). The link now follows the "Quality & Trust" section, whose copy (insulated roof and walls, structural
+  warranty) is what /how-we-build explains, and reads as a secondary text link, not a button. It is page markup, so no
+  shared component changed.
+
+### Open for the owner
+- Replaces the first entry's second item: check the link's spacing under the Quality & Trust image at 1440, 834 and
+  390 widths (T23).
+
 ## [2026-12-18T20:46:50+00:00] - feat(web): link the how we build page from the nav, footer and product pages
 
 **Outcome sought:** "How We Build" in the header nav list (`apps/web/src/components/Header.tsx`), "How we build" in

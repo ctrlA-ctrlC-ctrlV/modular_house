@@ -623,7 +623,7 @@ made" item 6). Run `pnpm --filter @modular-house/ui test` and `pnpm --filter @mo
   Tests first: each link exists with the correct `href` and accessible name.
   Done when: tests pass.
   > note: link labels in `how-we-build-links.ts`; garden room link in `FeatureSection` `introText`, house extension
-  > link as a `FooterCTA` ghost action. See `T19-how-we-build-links/change-log.md`.
+  > link as page markup below Quality & Trust. See `T19-how-we-build-links/change-log.md`.
 
 - [ ] **T20. Build verification in CI.** Folder: `T20-build-verification`.
   Sources: plan section "4. Page and Routing" ("Prerender and sitemap ..."); `fixing_old_bugs/

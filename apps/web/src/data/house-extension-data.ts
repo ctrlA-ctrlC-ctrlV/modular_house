@@ -40,7 +40,6 @@ import type {
   FeatureShowcaseBadge,
   FooterCTAAction,
 } from '@modular-house/ui';
-import { HOW_WE_BUILD_CONTEXT_LINK_LABEL, HOW_WE_BUILD_PATH } from './how-we-build-links';
 
 
 /* =============================================================================
@@ -295,8 +294,7 @@ export { HOUSE_EXTENSION_FAQS } from './house-extension-faqs';
    -----------------------------------------------------------------------------
    Content for the FooterCTA component placed at the bottom of the page as
    the closing conversion point. Includes a primary action (quote request)
-   and two ghost actions (phone call, and the "See what’s inside the walls"
-   link to /how-we-build).
+   and a secondary ghost action (phone call).
    ============================================================================= */
 
 export const FOOTER_CTA_CONFIG = {
@@ -314,16 +312,6 @@ export const FOOTER_CTA_ACTIONS: FooterCTAAction[] = [
   {
     label: 'Call Us Today',
     href: 'tel:+353830280000',
-    variant: 'ghost',
-  },
-  /* Contextual link to the layer-by-layer explanation of the structure
-     (specs/014-info-page/plan.md, section "4. Page and Routing", last
-     bullet). A ghost action beside the quote request reassures a visitor at
-     the point of decision, and FooterCTA renders it through the page's
-     router link renderer without any change to the shared component. */
-  {
-    label: HOW_WE_BUILD_CONTEXT_LINK_LABEL,
-    href: HOW_WE_BUILD_PATH,
     variant: 'ghost',
   },
 ];

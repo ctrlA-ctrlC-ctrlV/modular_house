@@ -348,7 +348,7 @@ routing change.
   > note: `selectQuoteSizes` takes an optional product list; `QuoteSize` lives in
   > `apps/web/src/types/how-we-build.ts`. See `T05-quote-sizes-selector/change-log.md`.
 
-- [ ] **T05A. The enquiry API accepts the House Extensions and How We Build pages.** Folder:
+- [x] **T05A. The enquiry API accepts the House Extensions and How We Build pages.** Folder:
   `T05A-enquiry-source-pages`. [prerequisite for step 6]
   Sources: this file, "Decisions already made" item 7; `apps/api/src/types/submission.ts`
   (`SOURCE_PAGE_OPTIONS`); `apps/web/src/routes/HouseExtension.tsx` (`handleEnquirySubmit`).

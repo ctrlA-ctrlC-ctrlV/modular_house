@@ -7,13 +7,17 @@ export const PRODUCT_OPTIONS = ['Garden Room', 'House Extension'] as const;
  * Valid source pages that can generate enquiry submissions.
  * Used to identify where a submission originated from within the site.
  * Each value must match the sourcePage sent by a page's enquiry form;
- * 'house-extensions' is sent by the quick enquiry form on /house-extensions.
+ * 'house-extensions' is sent by the quick enquiry form on /house-extensions;
+ * 'how-we-build' is sent by the same form when opened from the "Get a Free
+ * Quote" button on /how-we-build. The column is VarChar(50), so adding a
+ * value needs no migration.
  */
 export const SOURCE_PAGE_OPTIONS = [
   'contact',
   'landing',
   'garden-room',
   'house-extensions',
+  'how-we-build',
   'configurator',
   'bespoke',
 ] as const;

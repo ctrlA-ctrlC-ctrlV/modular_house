@@ -304,7 +304,7 @@ routing change.
   > note: the canvas uses straight apostrophes in `checklist`, so the data keeps them; the hero image source
   > is left to T16. See `T03-builder-checklist-data/change-log.md`.
 
-- [ ] **T04. Page data and data-integrity tests.** Folder: `T04-how-we-build-data`. [step 1]
+- [x] **T04. Page data and data-integrity tests.** Folder: `T04-how-we-build-data`. [step 1]
   Needs: canvas copy export.
   Sources: plan section "1. Data Model" ("Data rules" and "Other data in the same file");
   `specs/014-info-page/design/README.md`, sections "Mapping `content.js` to the data model" (part ids,
@@ -327,6 +327,8 @@ routing change.
   progress segments per part equal the positions (using T02's helper); a spot check of three layers'
   text against `content.js` (read the file in the test with `fs`, not by importing it).
   Done when: all of the above pass. Illustration existence is not tested yet (T06).
+  > note: illustration `width`/`height` are set from the drawings now; option group ids are named in the
+  > change log. See `T04-how-we-build-data/change-log.md`.
 
 - [ ] **T05. Quote sizes derived from the product catalogue.** Folder: `T05-quote-sizes-selector`.
   [step 1]

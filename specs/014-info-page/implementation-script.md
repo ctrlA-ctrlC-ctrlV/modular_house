@@ -475,7 +475,7 @@ made" item 6). Run `pnpm --filter @modular-house/ui test` and `pnpm --filter @mo
   > note: end of list = last card fully visible below the edge; positions and edge measured live on each
   > observer entry and scroll frame. See `T11-use-current-layer/change-log.md`.
 
-- [ ] **T12. `LayerPanel`.** Folder: `T12-layer-panel`.
+- [x] **T12. `LayerPanel`.** Folder: `T12-layer-panel`.
   Sources: plan section "3.2 New components", `LayerPanel`; section "3.4 Responsive layout" (panel
   column).
   Outcome: `LayerPanel/LayerPanel.tsx`. Props: `part: BuildPart`, `partIndex`, `partCount`,
@@ -493,6 +493,8 @@ made" item 6). Run `pnpm --filter @modular-house/ui test` and `pnpm --filter @mo
   an emulated media query; the SVG path renders an `<img>` and the WebP path a `<picture>`;
   custom `renderIllustration` replaces the default; reserved box keeps its size while the image loads.
   Done when: tests pass.
+  > note: optional `header`, `labels`, `className`; split visible and announced "Now reading"; offset written
+  > on the parent element. See `T12-layer-panel/change-log.md`.
 
 - [ ] **T13. `LayerExplorer`.** Folder: `T13-layer-explorer`.
   Sources: plan section "3.2 New components", `LayerExplorer`; section "3.4 Responsive layout";

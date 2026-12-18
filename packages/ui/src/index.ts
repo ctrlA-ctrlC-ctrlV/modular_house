@@ -55,6 +55,7 @@ export {
 export {
   useCurrentLayer,
   createIntersectionObserver,
+  measurePanelEdge,
   type UseCurrentLayerOptions,
   type UseCurrentLayerResult,
   type CreateLayerObserver,
@@ -63,5 +64,12 @@ export {
   type LayerObserverEntry,
   type LayerObserverOptions,
 } from './components/LayerExplorer/useCurrentLayer';
+export {
+  LayerPanel,
+  renderLayerIllustration,
+  DEFAULT_LAYER_PANEL_LABELS,
+  type LayerPanelProps,
+  type LayerPanelLabels,
+} from './components/LayerPanel/LayerPanel';
 export * from './types';
 // Add your shared UI components here

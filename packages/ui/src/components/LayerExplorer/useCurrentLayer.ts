@@ -144,9 +144,10 @@ const HEADING_SELECTOR = 'h1, h2, h3, h4, h5, h6';
 /**
  * Returns the distance in pixels from the top of the viewport to the bottom
  * of the stuck panel: its computed `top` (0 when not positioned) plus its
- * height.
+ * height. Shared with LayerPanel, which publishes the same value as the
+ * cards' scroll offset.
  */
-function measurePanelEdge(panel: HTMLElement | null): number {
+export function measurePanelEdge(panel: HTMLElement | null): number {
   if (!panel) {
     return 0;
   }

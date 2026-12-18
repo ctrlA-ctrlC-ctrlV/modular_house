@@ -641,7 +641,7 @@ made" item 6). Run `pnpm --filter @modular-house/ui test` and `pnpm --filter @mo
 
 ### Phase 5: analytics (plan step 7)
 
-- [ ] **T21. Typed analytics adapter.** Folder: `T21-analytics-adapter`.
+- [x] **T21. Typed analytics adapter.** Folder: `T21-analytics-adapter`.
   Sources: plan section "5. Analytics"; `apps/web/src/analytics/consent.ts` (`hasAnalyticsConsent`);
   `apps/web/src/types/google-analytics.d.ts`.
   Outcome: `apps/web/src/analytics/events.ts` exports `AnalyticsEventMap` (event name to payload
@@ -653,6 +653,8 @@ made" item 6). Run `pnpm --filter @modular-house/ui test` and `pnpm --filter @mo
   Tests first: `events.test.ts`: no call without consent; no throw without `window.gtag`; correct call
   with consent; a type-level test (`expectTypeOf`) that a wrong payload does not compile.
   Done when: tests pass.
+  > note: wrong-payload checks use `expectTypeOf().not.toExtend` (no `@ts-expect-error`) and run under
+  > `pnpm typecheck`; `checklist_copy` payload is `Record<string, never>`. See `T21-analytics-adapter/change-log.md`.
 
 - [ ] **T22. Wire analytics on the page.** Folder: `T22-analytics-wiring`.
   Sources: plan section "5. Analytics" (table); plan section "Design Principles", item 1 (analytics as

@@ -338,18 +338,24 @@ describe('/how-we-build analytics', () => {
 const UI_SOURCE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../../../packages/ui/src');
 
 /** Identifiers that belong to the analytics transport, never to a UI component. */
-const ANALYTICS_TRANSPORT_PATTERN = /\b(gtag|dataLayer|trackEvent)\b/;
+const ANALYTICS_TRANSPORT_IDENTIFIERS: ReadonlyArray<string> = ['gtag', 'dataLayer', 'trackEvent'];
 
 /**
- * Files that mentioned `dataLayer` before this feature: PromoBanner pushes its
- * own Tag Manager event (feature 011-sales-discount). Paths are relative to
- * packages/ui/src with forward slashes. No new entry is expected; the
- * exemption covers only these files.
+ * Identifiers that pre-existing files may still mention, keyed by path
+ * relative to packages/ui/src with forward slashes. PromoBanner pushes its own
+ * Tag Manager event to `dataLayer` (feature 011-sales-discount); only that
+ * identifier is exempt, so a later `gtag` or `trackEvent` in the same file is
+ * still reported. No new entry is expected.
  */
-const PRE_EXISTING_TRANSPORT_FILES: ReadonlyArray<string> = [
-  'components/PromoBanner/PromoBanner.tsx',
-  'components/PromoBanner/PromoBanner.test.tsx',
-];
+const PRE_EXISTING_TRANSPORT_EXEMPTIONS: Readonly<Record<string, ReadonlyArray<string>>> = {
+  'components/PromoBanner/PromoBanner.tsx': ['dataLayer'],
+  'components/PromoBanner/PromoBanner.test.tsx': ['dataLayer'],
+};
+
+/** Returns the transport identifiers that `source` mentions as whole words. */
+function findTransportIdentifiers(source: string): string[] {
+  return ANALYTICS_TRANSPORT_IDENTIFIERS.filter((identifier) => new RegExp(`\\b${identifier}\\b`).test(source));
+}
 
 /**
  * Lists every TypeScript source file under `root`, as forward-slash paths
@@ -371,12 +377,12 @@ describe('UI package analytics isolation', () => {
     expect(files).toContain('components/SizeQuotePicker/SizeQuotePicker.tsx');
   });
 
-  it('has no file that mentions gtag, dataLayer or trackEvent, apart from the pre-existing PromoBanner files', () => {
-    const offenders = listSourceFiles(UI_SOURCE_ROOT).filter(
-      (relativePath) =>
-        !PRE_EXISTING_TRANSPORT_FILES.includes(relativePath) &&
-        ANALYTICS_TRANSPORT_PATTERN.test(readFileSync(path.join(UI_SOURCE_ROOT, relativePath), 'utf8')),
-    );
+  it('has no file that mentions gtag, dataLayer or trackEvent, apart from PromoBanner\'s existing dataLayer push', () => {
+    const offenders = listSourceFiles(UI_SOURCE_ROOT).flatMap((relativePath) => {
+      const exempt = PRE_EXISTING_TRANSPORT_EXEMPTIONS[relativePath] ?? [];
+      const found = findTransportIdentifiers(readFileSync(path.join(UI_SOURCE_ROOT, relativePath), 'utf8'));
+      return found.filter((identifier) => !exempt.includes(identifier)).map((identifier) => `${relativePath}: ${identifier}`);
+    });
 
     expect(offenders).toEqual([]);
   });

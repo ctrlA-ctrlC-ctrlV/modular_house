@@ -1,5 +1,31 @@
 # Change log: T22 Wire analytics on the page
 
+## [2026-12-18T22:30:00+00:00] - test(web): exempt only dataLayer in the promo banner analytics scan
+
+**Outcome sought:** close nit 1 of `review-log.md` (2026-12-18, PASS-WITH-NITS).
+**Sources:** `specs/014-info-page/T22-analytics-wiring/review-log.md`, findings 1 and 2.
+
+### Red
+- Mutation: appending `// window.gtag` to `packages/ui/src/components/PromoBanner/PromoBanner.tsx` passed
+  the scan before this change (whole-file exemption). After it, the scan fails with
+  `+ "components/PromoBanner/PromoBanner.tsx: gtag"`; the file was restored.
+
+### Green
+- Files changed: `apps/web/src/test/routes/how-we-build.test.tsx` (`PRE_EXISTING_TRANSPORT_FILES`
+  replaced by `PRE_EXISTING_TRANSPORT_EXEMPTIONS`, a per-file list of exempt identifiers that holds only
+  `dataLayer` for the two PromoBanner files; offenders are reported as `<path>: <identifier>`)
+- Passing run: `npx vitest run src/test/routes/how-we-build.test.tsx` (in `apps/web`) -> `Tests 19 passed (19)`
+
+### Checks
+- `npx tsc --noEmit` and `npx eslint src/test/routes/how-we-build.test.tsx` (in `apps/web`) -> clean
+
+### Deviations
+- Nit 2 (no test of the `layer_view` field mapping) is left open: covering it needs a mocked
+  `LayerExplorer` at page level. The manual GA DebugView check below covers it.
+
+### Open for the owner
+- none beyond the entry below
+
 ## [2026-12-18T22:10:00+00:00] - feat(web): send the how we build analytics events from the page
 
 **Outcome sought:** `HowWeBuild.tsx` passes thin callbacks from T21 to `LayerExplorer`, `BuilderChecklist`

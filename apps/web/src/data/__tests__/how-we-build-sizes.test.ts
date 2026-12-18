@@ -48,15 +48,26 @@ const TEST_DIR = dirname(fileURLToPath(import.meta.url));
 const SRC_DIR = resolve(TEST_DIR, '../..');
 
 /**
- * Patterns that indicate a hard-coded price: a euro amount, a thousands
- * separated amount, or a numeric cents literal assigned to a price field.
+ * Patterns that indicate a hard-coded price. The list errs on the side of
+ * false positives: the thousands-separated pattern would also flag a
+ * dimension such as "2,400 mm", which How We Build copy writes without a
+ * separator ("190mm"), so any such hit is a prompt to review the text.
+ *
+ * - A euro sign, its escape, or the words EUR / euro next to a number.
+ * - A thousands-separated amount (`43,450`) or numeric separator (`4_345_000`).
+ * - Any number of five or more digits (a cents value such as `4345000`).
+ * - A number assigned to a price field, in an object (`price: 1`) or a JSX
+ *   attribute (`priceCents={1}`).
  */
 const PRICE_LITERAL_PATTERNS: ReadonlyArray<RegExp> = [
   /€\s?\d/,
   /\\u20ac\s?\d/i,
+  /\bEUR\s?\d/,
+  /\d\s?euros?\b/i,
   /\b\d{1,3}(?:,\d{3})+\b/,
   /\b\d{1,3}(?:_\d{3})+\b/,
-  /price\w*\s*:\s*\d/i,
+  /\b\d{5,}\b/,
+  /price\w*\s*[:=]\s*\{?\s*\d/i,
 ];
 
 /**

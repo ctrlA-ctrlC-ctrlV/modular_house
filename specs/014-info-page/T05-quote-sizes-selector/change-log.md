@@ -1,5 +1,35 @@
 # Change log: T05 Quote sizes derived from the product catalogue
 
+## [2026-12-18T17:50:00+00:00] - test(web): widen the how we build price literal guard after the T05 review
+
+**Outcome sought:** as below; this entry answers the PASS-WITH-NITS review (`review-log.md`, 2026-12-18).
+**Sources:** `specs/014-info-page/T05-quote-sizes-selector/review-log.md`, findings 1 to 4.
+
+### Red
+- Test: `how-we-build-sizes.test.ts` - `How We Build source files > contain no price literal`, against each of the
+  reviewer's shapes appended to `how-we-build-sizes.ts` in turn: `const STUDIO_CENTS = 4345000;`,
+  `// priceCents={4345000}`, `// EUR 43450`, `// 43450 euro`. Before this change the guard passed with each.
+
+### Green
+- Files changed: `apps/web/src/data/__tests__/how-we-build-sizes.test.ts` (patterns added for `EUR <n>`,
+  `<n> euro`, numbers of five or more digits, and `price...=` JSX attributes; the comment documents the
+  deliberate false positive of the thousands pattern on text such as "2,400 mm"); this change log (the Red
+  line of the entry below names the tests)
+- Passing run: `npx vitest run src/data/__tests__/how-we-build-sizes.test.ts` (in `apps/web`) ->
+  `Tests  8 passed (8)`; with each of the four shapes appended -> `Tests  1 failed | 7 passed (8)`; file
+  restored after each
+
+### Checks
+- `pnpm --filter @modular-house/web lint` and `typecheck` -> exit 0
+
+### Deviations
+- Finding 3 is carried forward to T15: the scan covers `apps/web/src` only. `SizeQuotePicker` in
+  `packages/ui` receives prices through props; T15 adds its own "no price literal in the component" check, as
+  its "Done when" requires.
+
+### Open for the owner
+- none
+
 ## [2026-12-18T17:20:00+00:00] - feat(web): derive the how we build quote sizes from the product catalogue
 
 **Outcome sought:** `selectQuoteSizes()` in `apps/web/src/data/how-we-build-sizes.ts` returns
@@ -13,7 +43,8 @@ from?"; `specs/014-info-page/design/README.md`, section "Page copy outside `cont
 `specs/014-info-page/implementation-script.md`, section "Decisions already made", item 7.
 
 ### Red
-- Test: `apps/web/src/data/__tests__/how-we-build-sizes.test.ts` - whole file
+- Test: `apps/web/src/data/__tests__/how-we-build-sizes.test.ts` - all 8 tests (`selectQuoteSizes > returns one size
+  per catalogue product, in catalogue order` and the rest); the suite failed to import
 - Failure seen: `Error: Failed to resolve import "../how-we-build-sizes" from
   "src/data/__tests__/how-we-build-sizes.test.ts". Does the file exist?`
 

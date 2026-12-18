@@ -31,12 +31,13 @@
  *   plus the last card. Its root margin cuts the panel area off the top of
  *   the viewport, so it also reports layout changes that happen without
  *   scrolling.
- * - A passive window scroll listener measures at most once per animation
- *   frame.
+ * - Passive window scroll and resize listeners measure at most once per
+ *   animation frame; resize covers a panel or list that changes size without
+ *   any scrolling.
  * - The state stores the ids it belongs to, so a new list reads as layer 1
  *   from its first render, before the first measurement.
- * - Observers and the scroll listener are removed on unmount and when the ids
- *   change; a new array with the same ids keeps them.
+ * - The observer, the listeners and a pending frame are removed on unmount
+ *   and when the ids change; a new array with the same ids keeps them.
  *
  * EXTENSION POINTS:
  * - `createObserver` replaces IntersectionObserver, for tests or another
@@ -59,7 +60,12 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
    SECTION 1: TYPE DEFINITIONS
    ============================================================================= */
 
-/** Fields of an IntersectionObserver entry that the hook reads. */
+/**
+ * Fields of an IntersectionObserver entry that an observer passes to the
+ * callback. The hook treats every entry only as a trigger to measure; the
+ * type keeps the factory compatible with IntersectionObserver and with test
+ * doubles.
+ */
 export type LayerObserverEntry = Pick<
   IntersectionObserverEntry,
   'target' | 'isIntersecting' | 'intersectionRatio' | 'boundingClientRect' | 'rootBounds'
@@ -225,9 +231,9 @@ export function useCurrentLayer({
       observer.observe(lastCard);
     }
 
-    /** Pending animation frame of the scroll listener, or 0. */
+    /** Pending animation frame of the scroll and resize listeners, or 0. */
     let frame = 0;
-    const onScroll = (): void => {
+    const scheduleMeasure = (): void => {
       if (frame === 0) {
         frame = window.requestAnimationFrame(() => {
           frame = 0;
@@ -235,11 +241,13 @@ export function useCurrentLayer({
         });
       }
     };
-    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('scroll', scheduleMeasure, { passive: true });
+    window.addEventListener('resize', scheduleMeasure, { passive: true });
 
     return () => {
       observer.disconnect();
-      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('scroll', scheduleMeasure);
+      window.removeEventListener('resize', scheduleMeasure);
       if (frame !== 0) {
         window.cancelAnimationFrame(frame);
       }

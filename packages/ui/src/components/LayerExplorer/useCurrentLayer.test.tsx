@@ -289,16 +289,42 @@ describe('useCurrentLayer with a fake observer', () => {
     expect(records[0].disconnect).not.toHaveBeenCalled();
   });
 
-  it('disconnects on unmount and stops measuring on scroll', async () => {
+  it('follows a panel that changes height after mount, on resize without scrolling', async () => {
     const { factory, records } = createFakeFactory();
-    const { unmount } = render(<Harness ids={IDS} createObserver={factory} />);
-    const removeListener = vi.spyOn(window, 'removeEventListener');
+    const { rerender } = render(<Harness ids={IDS} createObserver={factory} />);
+    scrollElementTo(heading('l2'), 150);
+    trigger(records, heading('l2'));
+    expect(currentText()).toBe('l1:0');
 
+    // Same ids, taller panel: the observer is kept, the edge moves to 200px.
+    rerender(<Harness ids={IDS} createObserver={factory} panelStyle={{ ...PANEL_STYLE, height: 200 }} />);
+    expect(records).toHaveLength(1);
+    window.dispatchEvent(new Event('resize'));
+
+    await expect.poll(currentText).toBe('l2:1');
+  });
+
+  it('on unmount disconnects, removes its own listeners and cancels a pending frame', () => {
+    const { factory, records } = createFakeFactory();
+    const addListener = vi.spyOn(window, 'addEventListener');
+    const removeListener = vi.spyOn(window, 'removeEventListener');
+    const requestFrame = vi.spyOn(window, 'requestAnimationFrame');
+    const cancelFrame = vi.spyOn(window, 'cancelAnimationFrame');
+    const { unmount } = render(<Harness ids={IDS} createObserver={factory} />);
+    const added = addListener.mock.calls.filter(([type]) => type === 'scroll' || type === 'resize');
+
+    // Schedule a measurement frame, then unmount before it runs.
+    window.dispatchEvent(new Event('scroll'));
+    const pendingFrame = requestFrame.mock.results[requestFrame.mock.results.length - 1]?.value;
     unmount();
 
     expect(records[0].disconnect).toHaveBeenCalledTimes(1);
-    expect(removeListener.mock.calls.some(([type]) => type === 'scroll')).toBe(true);
-    removeListener.mockRestore();
+    expect(added.map(([type]) => type).sort()).toEqual(['resize', 'scroll']);
+    added.forEach(([type, listener]) => {
+      expect(removeListener).toHaveBeenCalledWith(type, listener);
+    });
+    expect(cancelFrame).toHaveBeenCalledWith(pendingFrame);
+    vi.restoreAllMocks();
   });
 
   it('reports no current layer for an empty list', () => {

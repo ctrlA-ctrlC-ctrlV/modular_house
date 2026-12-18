@@ -1,5 +1,33 @@
 # Change log: T11 `useCurrentLayer`
 
+## [2026-12-18T17:26:29+00:00] - fix(ui): address the T11 re-review nits in the current layer hook
+
+**Outcome sought:** as the first entry; this entry answers the PASS-WITH-NITS re-review (`review-log.md`, top entry,
+2026-12-18).
+**Sources:** `specs/014-info-page/T11-use-current-layer/review-log.md`, re-review findings 1 to 3.
+
+### Red
+- Test: `follows a panel that changes height after mount, on resize without scrolling` (finding 1) and `on unmount
+  disconnects, removes its own listeners and cancels a pending frame` (finding 2, replaces the weaker unmount test)
+- Failure seen: both new tests need the resize listener the hook did not have: the first polls `l1:0` until timeout
+  (no measurement without a scroll), the second finds only `['scroll']` among the added listeners.
+
+### Green
+- Files changed: `packages/ui/src/components/LayerExplorer/useCurrentLayer.ts` (a passive `resize` listener shares
+  the frame-throttled `scheduleMeasure` with `scroll`; cleanup removes both; header and the `LayerObserverEntry`
+  JSDoc reworded, finding 3); `useCurrentLayer.test.tsx` (above); this change log
+- Passing run: `npx vitest run --project unit src/components/LayerExplorer/useCurrentLayer.test.tsx` (in
+  `packages/ui`) -> `Tests  13 passed (13)`
+
+### Checks
+- `pnpm --filter @modular-house/ui lint` and `typecheck` -> exit 0
+
+### Deviations
+- none
+
+### Open for the owner
+- none
+
 ## [2026-12-18T17:20:57+00:00] - fix(ui): measure layer positions live in the current layer hook
 
 **Outcome sought:** as the first entry; this entry answers the FAIL review (`review-log.md`, 2026-12-18).

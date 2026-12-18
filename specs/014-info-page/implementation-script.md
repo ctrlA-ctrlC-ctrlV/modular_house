@@ -433,7 +433,7 @@ made" item 6). Run `pnpm --filter @modular-house/ui test` and `pnpm --filter @mo
   Done when: tests pass and stories cover a plain layer, a tagged layer and an A/B option.
   > note: optional `labels` and `className` props; current-layer accent bar. See `T08-layer-card/change-log.md`.
 
-- [ ] **T09. `useDwell`.** Folder: `T09-use-dwell`.
+- [x] **T09. `useDwell`.** Folder: `T09-use-dwell`.
   Sources: plan section "3.3 New hooks", `useDwell`; section "5. Analytics" (`layer_view`, 1s, once
   per layer per page view).
   Outcome: `LayerExplorer/useDwell.ts`, `useDwell<T extends string>(value: T | null, ms: number,
@@ -442,6 +442,8 @@ made" item 6). Run `pnpm --filter @modular-house/ui test` and `pnpm --filter @mo
   Tests first (fake timers): fires after `ms`; does not fire if the value changes first; does not
   fire again when the value returns; no call after unmount.
   Done when: tests pass.
+  > note: positional signature kept; `UseDwellCallback<T>` exported, no options or result interface. See
+  > `T09-use-dwell/change-log.md`.
 
 - [ ] **T10. `useHashSelection`.** Folder: `T10-use-hash-selection`.
   Sources: plan section "3.3 New hooks", `useHashSelection`; section "3.2 New components",

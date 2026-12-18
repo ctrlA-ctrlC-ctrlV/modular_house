@@ -44,5 +44,6 @@ export { type KnownBuildPartId, type BuildPartId, type LayerIllustration, type L
 export { getMarkerNumber, getProgressSegments, getSegmentIndex, formatPartLabel } from './components/LayerExplorer/layer-explorer.utils';
 export { LayerTabs, type LayerTabsProps, type LayerTabItem } from './components/LayerTabs/LayerTabs';
 export { LayerCard, DEFAULT_LAYER_CARD_LABELS, type LayerCardProps, type LayerCardLabels } from './components/LayerCard/LayerCard';
+export { useDwell, type UseDwellCallback } from './components/LayerExplorer/useDwell';
 export * from './types';
 // Add your shared UI components here

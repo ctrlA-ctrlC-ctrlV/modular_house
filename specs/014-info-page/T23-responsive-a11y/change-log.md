@@ -6,8 +6,10 @@
 **Sources:** `specs/014-info-page/T23-responsive-a11y/review-log.md`, newest entry, findings 1 and 2.
 
 ### Red
-- `packages/ui/src/components/LayerExplorer/scroll-container.test.ts`, `returns an ancestor styled to scroll whose
-  content fits when overflow is not required`: the option did not exist (type error and `null` returned).
+- Not run red: the case `returns an ancestor styled to scroll whose content fits when overflow is not required`
+  (`packages/ui/src/components/LayerExplorer/scroll-container.test.ts`) was written together with the option.
+  Without the option the same fixture returns `null`, as the existing case `skips an ancestor whose content
+  fits, since it has nothing to scroll` asserts.
 
 ### Green
 - Files changed:

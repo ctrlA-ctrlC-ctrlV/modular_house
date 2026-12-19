@@ -1,5 +1,34 @@
 # Change log: T24 Release checks and launch list
 
+## [2026-12-19T11:00:00+00:00] - docs(014-info-page): correct the how we build launch list after review
+
+**Outcome sought:** close the nits of `specs/014-info-page/T24-release-checks/review-log.md` (2026-12-19,
+PASS-WITH-NITS).
+**Sources:** that review log, findings 1 to 5; `git log main..origin/014-info-page` (27 commits, head `9953b1e`).
+
+### Red
+- Not applicable (documentation).
+
+### Green
+- Files changed: `specs/014-info-page/T24-release-checks/launch-checklist.md`:
+  - finding 1: new row 2.7 (House Extensions link spacing, not yet checked);
+  - finding 2: new row 2.8 (layer deep link; verified on the built page in the T23 follow-up);
+  - finding 3: the header and row 4.4 now say CI ran green on the 27 pushed commits and has not seen the later
+    ones;
+  - finding 4: `verify:build` covers 8 routes, `404.html` and two favicons, not "11 routes";
+  - finding 5: the references to the script's decisions name the file and section; new rows cite folder and
+    section. Older rows keep their task-folder references, which resolve inside `specs/014-info-page/`.
+
+### Checks
+- none (documentation only)
+
+### Deviations
+- The earlier entry's "88 commits ahead" was right for the remote branch but wrong in saying CI had never run;
+  corrected here.
+
+### Open for the owner
+- Row 2.7 (House Extensions link spacing).
+
 ## [2026-12-19T10:00:00+00:00] - docs(014-info-page): record the how we build release checks and launch list
 
 **Outcome sought:** all checks below run and are recorded; `specs/014-info-page/T24-release-checks/

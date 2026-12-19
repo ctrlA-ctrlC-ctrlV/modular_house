@@ -39,6 +39,7 @@ import type {
   ConfiguratorAddonItem,
   EmailTemplateResult,
 } from './configurator-internal.js';
+import { escapeHtml } from './escape-html.js';
 
 
 /* =============================================================================
@@ -93,7 +94,7 @@ export interface BespokeInternalEmailData {
 /* =============================================================================
    SECTION 2: UTILITY HELPERS
    -----------------------------------------------------------------------------
-   Pure helper functions for formatting and escaping values within the
+   Pure helper functions for formatting values within the
    template. Extracted here to keep the main builder function focused
    on structure and layout.
    ============================================================================= */
@@ -110,22 +111,6 @@ function formatEurCents(cents: number): string {
     style: 'currency',
     currency: 'EUR',
   }).format(cents / 100);
-}
-
-/**
- * Escapes HTML-special characters to prevent rendering issues or
- * injection in email client HTML engines.
- *
- * @param text - Raw string potentially containing HTML-special characters.
- * @returns Escaped string safe for insertion into HTML content.
- */
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
 }
 
 

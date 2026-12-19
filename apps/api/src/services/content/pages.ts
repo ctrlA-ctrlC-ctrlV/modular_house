@@ -1,7 +1,6 @@
-import { PrismaClient, Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
+import { prisma } from '../../lib/prisma.js';
 import { logger } from '../../middleware/logger.js';
-
-const prisma = new PrismaClient();
 
 export interface CreatePageInput {
   title: string;

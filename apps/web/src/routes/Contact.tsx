@@ -55,6 +55,8 @@ import { useHeaderConfig } from '../components/HeaderContext';
 const PRODUCT_SLUG_MAP: Record<string, 'Garden Room' | 'House Extension'> = {
   'garden-room-15': 'Garden Room',
   'garden-room-25': 'Garden Room',
+  'garden-room-32': 'Garden Room',
+  // Retired size, kept so that existing links still pre-select a product.
   'garden-room-35': 'Garden Room',
   'garden-room-45': 'Garden Room',
   'house-extension': 'House Extension',
@@ -73,7 +75,7 @@ function Contact() {
      ---------------------------------------------------------------------------
      Reads `product` and `interest` parameters from the current URL. These are
      set by product card CTA links on the /garden-room page (e.g.
-     /contact?product=garden-room-25 or /contact?product=garden-room-35&interest=true).
+     /contact?product=garden-room-25 or /contact?product=garden-room-32&interest=true).
      --------------------------------------------------------------------------- */
   const [searchParams] = useSearchParams();
   const product = searchParams.get('product');

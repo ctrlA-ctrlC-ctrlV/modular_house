@@ -1,0 +1,169 @@
+/**
+ * LayerCard Styles
+ * =============================================================================
+ *
+ * PURPOSE:
+ * Layout and typography of one layer in the explorer list, written for
+ * readers aged 45+: 18/30 body text (17/27 on phone), 16px labels, 26px layer
+ * names (22px on phone), and every reading text in the title colour, never a
+ * muted grey (specs/014-info-page/plan.md, section "3.4 Responsive layout").
+ *
+ * LAYOUT:
+ * - Desktop (>= 1025px): name column 300px, then a list with 220px terms.
+ * - Tablet (641-1024px): name above, list with 190px terms.
+ * - Phone (<= 640px): everything stacked.
+ * Rows are 32px apart (padding), as on the canvas
+ * (specs/014-info-page/design/canvas/PicExplorerD.dc.html).
+ *
+ * TOKENS:
+ * Brand tokens with canvas fallbacks
+ * (specs/014-info-page/design/canvas/tokens.css).
+ *
+ * =============================================================================
+ */
+
+/* =============================================================================
+   SECTION 1: COMPONENT-LEVEL CUSTOM PROPERTIES
+   ============================================================================= */
+
+.layer-card {
+  --layer-card-ink: var(--brand-title, #121414);
+  --layer-card-chip-bg: var(--brand-bg-secondary, #f6f5f0);
+  --layer-card-border: var(--brand-bd-color, #e5e7de);
+  --layer-card-accent: var(--brand-link, #b55329);
+  --layer-card-font: var(--font-sans, 'Inter', system-ui, sans-serif);
+  --layer-card-padding-top: 32px;
+}
+
+/* =============================================================================
+   SECTION 2: BLOCK -- Article
+   ============================================================================= */
+
+/**
+ * Two-column grid on desktop. `scroll-margin-top` keeps a deep-linked card
+ * clear of the sticky header and panel; the panel writes its height to the
+ * custom property (specs/014-info-page/implementation-script.md, section
+ * "Worklist", task T12). Every card reserves the 16px leading space of the
+ * current-layer bar, so the text does not shift when the current layer
+ * changes; only the bar colour changes.
+ *
+ * The scroll margin is the panel offset less the top padding and 1px, so an
+ * anchor scroll (an in-page link, or the browser's fragment scroll) puts the
+ * heading just above the panel edge, where useCurrentLayer counts the layer
+ * as reached (specs/014-info-page/T13-layer-explorer/review-log.md, re-review
+ * finding 2).
+ */
+.layer-card {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  column-gap: 48px;
+  align-items: start;
+  padding: var(--layer-card-padding-top) 0 32px 16px;
+  box-shadow: inset 4px 0 0 transparent;
+  transition: box-shadow 0.2s ease;
+  scroll-margin-top: calc(var(--layer-explorer-scroll-offset, 0px) - var(--layer-card-padding-top) - 1px);
+  color: var(--layer-card-ink);
+  font-family: var(--layer-card-font);
+}
+
+/** Current layer: the leading bar takes the accent colour, in addition to aria-current. */
+.layer-card--current {
+  box-shadow: inset 4px 0 0 var(--layer-card-accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .layer-card {
+    transition: none;
+  }
+}
+
+/* =============================================================================
+   SECTION 3: ELEMENTS -- Header
+   ============================================================================= */
+
+.layer-card__name {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 500;
+  line-height: 32px;
+}
+
+.layer-card__meta {
+  /* Set explicitly: the site's global `p` rule (slate colour) would otherwise apply. */
+  color: var(--layer-card-ink);
+  display: inline-flex;
+  flex-wrap: wrap;
+  margin: 10px 0 0;
+  padding: 3px 12px;
+  border: 1px solid var(--layer-card-border);
+  border-radius: 4px;
+  background-color: var(--layer-card-chip-bg);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 22px;
+}
+
+/** Separator between the measure and the option note, as on the canvas chip. */
+.layer-card__measure + .layer-card__option::before {
+  content: '\00a0\00b7\00a0';
+}
+
+/* =============================================================================
+   SECTION 4: ELEMENTS -- Description list
+   ============================================================================= */
+
+.layer-card__details {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  column-gap: 24px;
+  row-gap: 14px;
+  margin: 0;
+}
+
+.layer-card__term {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 24px;
+}
+
+.layer-card__description {
+  margin: 0;
+  font-size: 18px;
+  line-height: 30px;
+}
+
+/* =============================================================================
+   SECTION 5: RESPONSIVE
+   ============================================================================= */
+
+/** Tablet: name above the list, narrower terms. */
+@media (max-width: 1024px) {
+  .layer-card {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 16px;
+  }
+
+  .layer-card__details {
+    grid-template-columns: 190px minmax(0, 1fr);
+  }
+}
+
+/** Phone: stacked terms and smaller type. */
+@media (max-width: 640px) {
+  .layer-card__name {
+    font-size: 22px;
+    line-height: 28px;
+  }
+
+  .layer-card__details {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 4px;
+  }
+
+  .layer-card__description {
+    margin-bottom: 12px;
+    font-size: 17px;
+    line-height: 27px;
+  }
+}

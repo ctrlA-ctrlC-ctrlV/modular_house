@@ -1,0 +1,54 @@
+/* =============================================================================
+   HouseExtension Route -- Page-Level Styles
+   =============================================================================
+
+   PURPOSE:
+   Styles for elements that belong to the /house-extensions page composition
+   rather than to a shared component. Component styles live in
+   @modular-house/ui.
+
+   CONTENTS:
+   - The "See what’s inside the walls" text link below the Quality & Trust
+     showcase, which leads to /how-we-build
+     (specs/014-info-page/implementation-script.md, section "Worklist", task
+     T19). It continues the white ground of the showcase above it and reads as
+     a secondary, informational link rather than a call-to-action button.
+
+   BEM naming: block = "house-extension", elements use double underscores.
+   ============================================================================= */
+
+/*
+ * Pulled up into the showcase's bottom padding (6rem phone, 8rem desktop) so
+ * the link sits close to the copy it extends instead of after an empty band.
+ * The background is the showcase's own white (`--fs-bg-white` maps to
+ * `--brand-bg-primary`), so no seam shows between the two.
+ */
+.house-extension__inside-link {
+  position: relative;
+  margin: -3rem 0 0;
+  padding: 0 20px 4rem;
+  background-color: var(--brand-bg-primary);
+  text-align: center;
+  font-size: 18px;
+  line-height: 30px;
+}
+
+/* Underlined brand link with a 44px touch target and a visible focus ring. */
+.house-extension__inside-link a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--brand-link);
+  font-weight: var(--weight-semibold, 600);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.house-extension__inside-link a:hover {
+  color: var(--brand-link-hover);
+}
+
+.house-extension__inside-link a:focus-visible {
+  outline: 2px solid var(--brand-link);
+  outline-offset: 2px;
+}

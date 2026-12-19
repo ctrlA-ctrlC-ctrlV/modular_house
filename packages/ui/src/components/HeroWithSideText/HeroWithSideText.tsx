@@ -15,6 +15,8 @@ export interface HeroWithSideTextProps {
   /**
    * WebP version of the background image for modern browsers.
    * Typically 30–50 % smaller than the PNG/JPEG equivalent.
+   * Accepts a single URL or a `srcset` with width descriptors
+   * (e.g. "/hero-2560.webp 2560w, /hero-1280.webp 1280w").
    * When provided, a <source type="image/webp"> is added ahead of the fallback.
    */
   backgroundImageWebP?: string;
@@ -22,6 +24,7 @@ export interface HeroWithSideTextProps {
   /**
    * AVIF version of the background image for cutting-edge browsers.
    * Typically 50+ % smaller than JPEG.
+   * Accepts a single URL or a `srcset` with width descriptors.
    * When provided, a <source type="image/avif"> is added as the first choice.
    */
   backgroundImageAvif?: string;
@@ -70,6 +73,15 @@ export interface HeroWithSideTextProps {
    */
   onExploreClick?: (e: React.MouseEvent<HTMLAnchorElement>) => void;
 
+  /**
+   * Whether the bottom-right explore link is rendered. Pages whose
+   * call-to-action button already points at the next section pass `false`
+   * so the hero does not offer two links to the same place; the right-hand
+   * footer column is then omitted and the description keeps its position.
+   * @default true
+   */
+  showExploreLink?: boolean;
+
   /** Optional extra classes for styling overrides 
    * @default ''
   */
@@ -106,6 +118,7 @@ export const HeroWithSideText: React.FC<HeroWithSideTextProps> = ({
   exploreText = 'Explore',
   exploreLink = '#section-anchor-02',
   onExploreClick,
+  showExploreLink = true,
   className = '',
   renderLink,
 }) => {
@@ -187,10 +200,10 @@ export const HeroWithSideText: React.FC<HeroWithSideTextProps> = ({
        * This is correct because this image is the LCP element on every page
        * that mounts HeroWithSideText.
        *
-       * srcSetAvif / srcSetWebP → single-image srcset pointing to the modern
-       * format alternatives.  No responsive width variants are needed here
-       * because the hero always fills 100 vw; the browser will always fetch
-       * the single candidate provided.
+       * srcSetAvif / srcSetWebP → srcset of the modern format alternatives,
+       * either a single URL or several candidates with width descriptors.
+       * No `sizes` is passed: the hero always fills the viewport width, so
+       * the browser default of 100vw selects the right candidate.
        *
        * No `ariaLabel` is passed: this image is purely decorative (its
        * meaning is fully conveyed by the overlaid title/subtitle/description
@@ -236,17 +249,20 @@ export const HeroWithSideText: React.FC<HeroWithSideTextProps> = ({
             <p className="hero-description">{description}</p>
           </div>
           
-          <div className="hero-footer-right">
-            <LinkItem href={exploreLink} className="hero-explore-link" onClick={handleExploreClick}>
-              <span className="hero-explore-text">{exploreText}</span>
-              <span className="hero-explore-icon">
-                {/* Simple Down Arrow SVG */}
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                   <path d="M12 4V20M12 20L18 14M12 20L6 14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                </svg>
-              </span>
-            </LinkItem>
-          </div>
+          {/* Explore column: omitted entirely when showExploreLink is false */}
+          {showExploreLink && (
+            <div className="hero-footer-right">
+              <LinkItem href={exploreLink} className="hero-explore-link" onClick={handleExploreClick}>
+                <span className="hero-explore-text">{exploreText}</span>
+                <span className="hero-explore-icon">
+                  {/* Simple Down Arrow SVG */}
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                     <path d="M12 4V20M12 20L18 14M12 20L6 14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                  </svg>
+                </span>
+              </LinkItem>
+            </div>
+          )}
         </div>
 
       </div>

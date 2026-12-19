@@ -866,6 +866,39 @@ describe('useBeacon — retroactive dispatch when consent changes without naviga
 });
 
 // ---------------------------------------------------------------------------
+// 7c. useBeacon: identifier cookies are deleted when consent is withdrawn.
+// ---------------------------------------------------------------------------
+
+describe('useBeacon — cookie deletion when consent is withdrawn', () => {
+  it.each([
+    ['the stored choice is cleared', clearCookieConsent],
+    ['necessary cookies only is chosen', () => setCookieConsent('necessary')],
+  ])('deletes mh_vid and mh_sid when %s', (_case, withdraw) => {
+    setCookieConsent('accepted');
+    renderHook(() => useBeacon());
+    expect(cookieStore.has('mh_vid')).toBe(true);
+    expect(cookieStore.has('mh_sid')).toBe(true);
+
+    withdraw();
+
+    expect(cookieStore.has('mh_vid')).toBe(false);
+    expect(cookieStore.has('mh_sid')).toBe(false);
+  });
+
+  it('issues a new visitor id when consent is given again', () => {
+    setCookieConsent('accepted');
+    renderHook(() => useBeacon());
+    const firstId = cookieStore.get('mh_vid')?.value;
+
+    clearCookieConsent();
+    setCookieConsent('accepted');
+
+    expect(cookieStore.get('mh_vid')?.value).toBeDefined();
+    expect(cookieStore.get('mh_vid')?.value).not.toBe(firstId);
+  });
+});
+
+// ---------------------------------------------------------------------------
 // 10. E-SESSION — client session-window boundary (T109, K3/V1, FR-009).
 // ---------------------------------------------------------------------------
 // Pins the exact 30-minute K3 inactivity boundary off a single first view:

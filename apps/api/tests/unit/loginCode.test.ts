@@ -315,9 +315,9 @@ describe('LoginCodeService — B1–B9', () => {
   // =========================================================================
 
   describe('constructor defaults', () => {
-    // Covers the `?? new PrismaClient()` and `?? (() => new Date())` branches
+    // Covers the `?? sharedPrisma` and `?? (() => new Date())` branches
     // at lines 59–60 of loginCode.ts. The @prisma/client mock at the top of this
-    // file intercepts `new PrismaClient()`, so no real DB connection is made.
+    // file also supplies the shared client, so no real DB connection is made.
     // Calling verify() triggers this.clock() so the default clock function is
     // actually invoked (not just assigned), reaching 100% branch coverage.
     it('initialises with no-argument defaults and uses the wall-clock when called', async () => {

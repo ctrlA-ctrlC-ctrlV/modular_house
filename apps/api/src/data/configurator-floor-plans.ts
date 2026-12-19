@@ -24,6 +24,8 @@
  * `apps/web/src/data/configurator-products.ts`. When new product
  * variants are introduced, add the corresponding mapping below and
  * ensure the SVG asset is shipped with the API image (see Dockerfile).
+ * The parity test in tests/unit/data/configurator-catalogue-parity.test.ts
+ * fails when the two files differ.
  *
  * =============================================================================
  */
@@ -73,8 +75,11 @@ interface ProductFloorPlanAssets {
  * accommodates products with a single fixed floor plan, products with
  * floor plan size variants, and variants that further support multiple
  * interior layouts.
+ *
+ * Exported for the catalogue parity test. Application code resolves files
+ * through `resolveFloorPlanFilename`.
  */
-const FLOOR_PLAN_ASSETS: Readonly<Record<string, ProductFloorPlanAssets>> = {
+export const FLOOR_PLAN_ASSETS: Readonly<Record<string, ProductFloorPlanAssets>> = {
   'compact-15': {
     defaultFile: '3m-x-5m.svg',
   },
@@ -98,13 +103,13 @@ const FLOOR_PLAN_ASSETS: Readonly<Record<string, ProductFloorPlanAssets>> = {
       },
     },
   },
-  'living-35': {
-    defaultFile: '7m-x-5m-bedroom.svg',
+  'living-32': {
+    defaultFile: '8m-x-4m-bedroom.svg',
   },
   'grand-45': {
     variants: {
-      '9x5':  { defaultFile: '9m-x-5m.svg' },
-      '7.5x6': { defaultFile: '7.5m-x-6m.svg' },
+      '9x5':  { defaultFile: '9m-x-5m-2-bedroom.svg' },
+      '7.5x6': { defaultFile: '7-5m-x-6m-2-bedroom.svg' },
     },
   },
 };

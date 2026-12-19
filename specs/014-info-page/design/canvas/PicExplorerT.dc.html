@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en-IE">
+<head>
+<meta charset="utf-8">
+<title>Layer explorer, large picture — tablet</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/modularhouse/tokens.css">
+<link rel="stylesheet" href="ds/modularhouse/components/bundle.css">
+<script src="ds/modularhouse/components/bundle.js"></script>
+<script src="./content.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Inter+Tight:wght@400;500&family=Special+Gothic+Condensed+One&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:var(--bg);color:var(--title);font-family:var(--font-body)}
+a{color:var(--accent-text)}a:hover{color:var(--accent-hover)}
+button{font:inherit}
+.hwb-hit:hover{color:var(--accent-text)}
+.hwb-hit:focus-visible,.hwb-mark:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hwb-tab:hover{border-color:var(--accent-text)!important}
+.hwb-tab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hwb-list:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+</style>
+</helmet>
+<div class="mh-page" style="width: 834px; height: {{rootH}}; display: flex; flex-direction: column; background: var(--bg); overflow: {{rootOverflow}}"><div style="flex: none; position: {{panelPos}}; top: {{panelTop}}; z-index: 2; background: var(--bg-alt); border-bottom: 1px solid var(--border); box-shadow: {{panelShadow}}; transition: box-shadow .3s ease; padding: 18px 40px 20px"><div role="tablist" aria-label="Part of the building" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px"><sc-for list="{{tabs}}" as="t" hint-placeholder-count="3"><button role="tab" class="hwb-tab" aria-selected="{{t.selected}}" aria-controls="hwb-panel" onClick="{{t.pick}}" style="min-height: 52px; padding: 8px 12px; border-radius: var(--radius-control); border: 1px solid {{t.bd}}; background: {{t.bg}}; color: {{t.fg}}; cursor: pointer; font-family: var(--font-display); font-weight: 500; font-size: 19px; line-height: 23px; transition: background-color .3s ease, border-color .3s ease">{{t.label}}</button></sc-for></div><div style="margin-top: 16px; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); column-gap: 24px; align-items: stretch"><div style="grid-column: span 5"><div style="height: 400px; background: var(--surface); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; padding: 18px; box-sizing: border-box"><img src="{{img.src}}" alt="{{img.alt}}" style="display: block; height: 100%; width: auto; max-width: 100%; object-fit: contain"></div></div><div style="grid-column: span 3; display: flex"><div style="display: flex; flex-direction: column; justify-content: center; gap: 10px; min-width: 0"><p class="mh-kicker" style="margin: 0; color: var(--accent-text)">{{part.kick}}</p><h2 class="mh-heading" style="margin: 0; font-size: 28px; line-height: 34px">{{part.title}}</h2><p style="margin: 0; font-size: 16px; line-height: 26px; color: var(--title)">{{part.lead}}</p><div aria-live="polite" style="display: flex; flex-direction: column; gap: 8px"><p style="margin: 0; font-size: 16px; line-height: 24px; color: var(--title)"><span style="font-family: var(--font-display); font-weight: 500; color: var(--accent-text)">Now reading: </span>{{now}}</p><div aria-hidden="true" style="display: flex; gap: 4px"><sc-for list="{{progress}}" as="p" hint-placeholder-count="8"><span style="flex: 1; height: 4px; border-radius: 2px; background: {{p.c}}"></span></sc-for></div></div></div></div></div></div><div ref="{{setRef}}" onScroll="{{onScroll}}" class="hwb-list" tabindex="0" aria-label="Layer list, scrolls" style="flex: 1; min-height: 0; overflow-y: {{listOverflow}}; position: relative; padding: 0 40px 48px; background: var(--bg)"><ol id="hwb-panel" role="tabpanel" aria-label="Layers" style="list-style: none; margin: 0; padding: 0"><sc-for list="{{rows}}" as="r" hint-placeholder-count="8"><li data-row="1" id="{{r.key}}" style="border-bottom: 1px solid var(--border)"><article style="padding: 28px 0; display: block"><div><h3 style="margin: 0; font-family: var(--font-display); font-weight: 500; font-size: 26px; line-height: 32px; color: var(--title)">{{r.name}}</h3><span style="display: inline-block; margin-top: 10px; padding: 3px 12px; border-radius: var(--radius-control); background: var(--bg-alt); border: 1px solid var(--border); font-family: var(--font-display); font-weight: 500; font-size: 16px; line-height: 22px; color: var(--title)">{{r.chip}}</span></div><div style="margin-top: 18px"><dl style="margin: 0; display: grid; grid-template-columns: 190px minmax(0, 1fr); column-gap: 24px; row-gap: 14px"><dt style="margin: 0; font-family: var(--font-display); font-weight: 500; font-size: 16px; line-height: 24px; color: var(--title)">What it is</dt><dd style="margin: 0; font-size: 18px; line-height: 30px; color: var(--title)">{{r.what}}</dd><dt style="margin: 0; font-family: var(--font-display); font-weight: 500; font-size: 16px; line-height: 24px; color: var(--title)">Why it matters to you</dt><dd style="margin: 0; font-size: 18px; line-height: 30px; color: var(--title)">{{r.why}}</dd><dt style="margin: 0; font-family: var(--font-display); font-weight: 500; font-size: 16px; line-height: 24px; color: var(--title)">Question to ask any builder</dt><dd style="margin: 0; font-size: 18px; line-height: 30px; color: var(--title)">{{r.watch}}</dd></dl></div></article></li></sc-for></ol></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tab": {"editor": "enum", "options": ["floor", "walls", "roof"], "default": "floor", "section": "State"}, "mode": {"editor": "enum", "options": ["viewport", "page"], "default": "viewport", "section": "State"}, "scrollTo": {"editor": "int", "default": 0, "min": 0, "max": 12, "section": "State"}, "$preview": {"width": 834, "height": 1130}}'>
+class Component extends DCLogic {
+  v(k, d) { const s = this.state || {}; return s[k] !== undefined ? s[k] : (this.props[k] !== undefined ? this.props[k] : d); }
+  componentDidMount() {
+    if (!window.HWB_CONTENT) { this._t = setInterval(() => { if (window.HWB_CONTENT) { clearInterval(this._t); this.forceUpdate(); } }, 50); }
+    const n = +this.props.scrollTo || 0;
+    if (n > 0) setTimeout(() => { const el = this._el; if (!el) return; const rows = el.querySelectorAll('[data-row]'); if (rows[n]) { el.scrollTop = rows[n].offsetTop - 16; this.track(el); } }, 120);
+  }
+  componentWillUnmount() { clearInterval(this._t); }
+  track(el) {
+    const rows = el.querySelectorAll('[data-row]'); let a = 0; const line = el.scrollTop + 80;
+    rows.forEach((r, i) => { if (r.offsetTop <= line) a = i; });
+    if (el.scrollTop + el.clientHeight >= el.scrollHeight - 4) a = rows.length - 1;
+    const sc = el.scrollTop > 4, s = this.state || {};
+    if (a !== s.active || sc !== s.scrolled) this.setState({ active: a, scrolled: sc });
+  }
+  renderVals() {
+    const C = window.HWB_CONTENT;
+    const page = this.props.mode === 'page';
+    const base = { ready: !!C, page, viewport: !page, rootH: page ? 'auto' : (this.props.height || 1130) + 'px', rootOverflow: page ? 'visible' : 'hidden', panelPos: page ? 'sticky' : 'relative', panelTop: page ? '64px' : '0px', listOverflow: page ? 'visible' : 'auto',
+      setRef: (el) => { this._el = el; }, onScroll: (e) => { if (!page) this.track(e.currentTarget); } };
+    if (!C) return Object.assign(base, { tabs: [], rows: [], progress: [], img: {}, part: {} });
+    const tab = this.v('tab', 'floor'), P = C.parts[tab], T = C.tabs[tab];
+    const chip = (x) => (x.mm ? x.mm + 'mm' : x.tag);
+    const row = (x, label, pos, note) => ({ key: tab + '-' + x.id, name: label + '. ' + x.name, pos, chip: chip(x) + (note ? ' · ' + note : ''), what: x.what, why: x.why, watch: x.watch, ab: /[AB]$/.test(label) });
+    let rows, n;
+    if (tab === 'walls') {
+      const [clad, batten] = C.outside.clad, [render, mesh] = C.outside.render, pb = C.inside.plaster[0], wp = C.inside.panel[0];
+      rows = [row(clad, '1A', 1, 'choose 1A or 1B'), row(render, '1B', 1, 'choose 1A or 1B'), row(batten, '2A', 2, 'goes with 1A'), row(mesh, '2B', 2, 'goes with 1B')]
+        .concat(C.core.map((x, i) => row(x, String(i + 3), i + 3)), [row(pb, '9A', 9, 'choose 9A or 9B'), row(wp, '9B', 9, 'choose 9A or 9B')]);
+      n = 9;
+    } else {
+      const list = tab === 'floor' ? C.floor : C.roof;
+      rows = list.map((x, i) => row(x, String(i + 1), i + 1)); n = list.length;
+    }
+    const active = Math.min(this.v('active', +this.props.active || 0), rows.length - 1), cur = rows[active];
+    const img = (cur.ab && C.highlightAB && C.highlightAB[cur.key] ? { src: C.highlightAB[cur.key], ratio: (C.highlight[cur.key] || {}).ratio } : C.highlight[cur.key]) || {};
+    const sum = tab === 'walls' ? '212mm of structure and insulation before finishes — 190mm of it is insulation.' : T.sum;
+    return Object.assign(base, {
+      tab, part: { kick: n + ' layers', title: P.title, lead: P.lead + ' ' + sum },
+      img: { src: img.src, ratio: img.ratio, alt: cur.name.replace(/^\w+\. /, '') + ' highlighted in the ' + P.noun.toLowerCase() + ' build-up' },
+      now: cur.name,
+      progress: Array.from({ length: n }, (x, i) => ({ c: i < cur.pos ? 'var(--accent)' : 'var(--border)' })),
+      rows, panelShadow: this.v('scrolled', false) || this.props.scrollTo ? 'var(--shadow-overlay)' : 'none',
+      tabs: ['floor', 'walls', 'roof'].map((k) => {
+        const on = k === tab, cnt = k === 'floor' ? C.floor.length : k === 'roof' ? C.roof.length : C.outside.clad.length + C.core.length + C.inside.plaster.length;
+        return { label: C.parts[k].label, count: cnt + ' layers', selected: on ? 'true' : 'false', bg: on ? 'var(--title)' : 'var(--surface)', fg: on ? 'var(--bg)' : 'var(--title)', bd: on ? 'var(--title)' : 'var(--border-strong)', cfg: on ? 'var(--bg)' : 'var(--ink-muted)',
+          pick: () => { this.setState({ tab: k, active: 0, scrolled: false }); if (this._el) this._el.scrollTop = 0; } };
+      })
+    });
+  }
+}
+
+</script>
+</body>
+</html>

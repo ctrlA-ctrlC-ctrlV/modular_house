@@ -7,6 +7,10 @@ import type { Session, Me } from './types.js';
 // In-memory access token.  Never persisted to browser storage.
 let accessToken: string | null = null;
 
+// Refresh currently in flight, or null when none is running.  Shared by every
+// request that receives a 401 while it is pending.
+let pendingRefresh: Promise<boolean> | null = null;
+
 /** Retrieve the current in-memory access token (null if unauthenticated). */
 function getAccessToken(): string | null {
   return accessToken;
@@ -70,7 +74,7 @@ async function authenticatedFetch(
 
   // On 401, attempt a single silent refresh and retry (FR-040).
   if (response.status === 401 && !skipAuth) {
-    const refreshed = await attemptRefresh();
+    const refreshed = await refreshOnce();
     if (refreshed) {
       // Retry the original request with the new token.
       const retryHeaders = new Headers(fetchOptions.headers);
@@ -84,6 +88,20 @@ async function authenticatedFetch(
   }
 
   return response;
+}
+
+/**
+ * Refresh the access token, joining the refresh already in flight if there is
+ * one.  The server rotates the refresh cookie on every use and cancels the
+ * session when a cookie is used twice, so parallel requests must never send
+ * separate refresh calls.  The pending refresh is cleared once it settles, which
+ * allows a later 401 to refresh again.
+ */
+function refreshOnce(): Promise<boolean> {
+  pendingRefresh ??= attemptRefresh().finally(() => {
+    pendingRefresh = null;
+  });
+  return pendingRefresh;
 }
 
 /**

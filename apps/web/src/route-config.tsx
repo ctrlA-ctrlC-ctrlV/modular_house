@@ -8,6 +8,7 @@ import Contact from './routes/Contact';
 import Privacy from './routes/Privacy';
 import Terms from './routes/Terms';
 import CookiePolicy from './routes/CookiePolicy';
+import HowWeBuild from './routes/HowWeBuild';
 import { AppRoute } from './types/seo';
 import NotFound from './routes/NotFound';
 import { routesMetadata } from './routes-metadata';
@@ -15,8 +16,13 @@ import { routesMetadata } from './routes-metadata';
 /**
  * Component mapping for routes.
  * Keys correspond to the 'path' in routesMetadata.
+ *
+ * Exported read-only so that `src/test/routes/route-coverage.test.tsx` can
+ * assert that every path listed in `routesMetadata` has an entry here; a
+ * missing entry would otherwise fall back to `NotFound` silently and ship as
+ * a 200 "not found" page.
  */
-const componentMap: Record<string, React.ComponentType> = {
+export const componentMap: Readonly<Record<string, React.ComponentType>> = {
   '/': Landing,
   '/garden-rooms': GardenRoom,
   /* Canonical plural URL — singular /house-extension is redirected in App.tsx */
@@ -27,6 +33,8 @@ const componentMap: Record<string, React.ComponentType> = {
   '/privacy': Privacy,
   '/terms': Terms,
   '/cookie-policy': CookiePolicy,
+  /* Served as a public route once routes-metadata.ts lists the path. */
+  '/how-we-build': HowWeBuild,
   '*': NotFound,
 };
 

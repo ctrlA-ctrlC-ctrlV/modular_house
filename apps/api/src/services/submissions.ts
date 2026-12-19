@@ -1,6 +1,7 @@
-import { PrismaClient, Submission, Prisma } from '@prisma/client';
+import { Submission, Prisma } from '@prisma/client';
 import path from 'path';
 import { promises as fs } from 'fs';
+import { prisma } from '../lib/prisma.js';
 import { logger } from '../middleware/logger.js';
 import { SubmissionPayload, EmailLog, EmailResultLog } from '../types/submission.js';
 import { mailer, EmailResult, EmailAttachment } from './mailer.js';
@@ -15,9 +16,7 @@ import { buildConfiguratorExternalEmail } from '../templates/configurator-extern
 import { buildEnquiryConfirmationEmail } from '../templates/enquiry-confirmation.js';
 import { buildBespokeInternalEmail } from '../templates/bespoke-internal.js';
 import { buildBespokeExternalEmail } from '../templates/bespoke-external.js';
-
-// Initialize Prisma client
-const prisma = new PrismaClient();
+import { escapeHtml } from '../templates/escape-html.js';
 
 // Default consent text - will be configurable later
 const DEFAULT_CONSENT_TEXT = 'I consent to the processing of my personal data for the purpose of handling my enquiry and providing information about your products and services.';
@@ -521,8 +520,8 @@ export class SubmissionsService {
         Name: ${payload.firstName} ${payload.lastName || ''}
         Email: ${payload.email}
         Phone: ${payload.phone}
-        Address: ${payload.address}
-        Eircode: ${payload.eircode}
+        Address: ${payload.address ?? ''}
+        Eircode: ${payload.eircode ?? ''}
         ${payload.preferredProduct ? `Preferred Product: ${payload.preferredProduct}` : ''}
         ${payload.message ? `Message: ${payload.message}` : ''}
 
@@ -532,6 +531,10 @@ export class SubmissionsService {
         Consent: ${submission.consentFlag ? 'Yes' : 'No'}
             `.trim();
 
+        // Every value below that originates from the request is escaped, including
+        // the source page, which can be derived from the Referer header. The
+        // message is escaped before its line breaks become <br> tags so that only
+        // the generated tags are interpreted as markup.
         htmlContent = `
         <!DOCTYPE html>
         <html>
@@ -556,39 +559,39 @@ export class SubmissionsService {
             <div class="content">
             <div class="field">
                 <div class="label">Name:</div>
-                <div class="value">${payload.firstName} ${payload.lastName || ''}</div>
+                <div class="value">${escapeHtml(payload.firstName)} ${escapeHtml(payload.lastName ?? '')}</div>
             </div>
             <div class="field">
                 <div class="label">Email:</div>
-                <div class="value"><a href="mailto:${payload.email}">${payload.email}</a></div>
+                <div class="value"><a href="mailto:${escapeHtml(payload.email)}">${escapeHtml(payload.email)}</a></div>
             </div>
             <div class="field">
                 <div class="label">Phone:</div>
-                <div class="value"><a href="tel:${payload.phone}">${payload.phone}</a></div>
+                <div class="value"><a href="tel:${escapeHtml(payload.phone)}">${escapeHtml(payload.phone)}</a></div>
             </div>
             <div class="field">
                 <div class="label">Address:</div>
-                <div class="value">${payload.address}</div>
+                <div class="value">${escapeHtml(payload.address ?? '')}</div>
             </div>
             <div class="field">
                 <div class="label">Eircode:</div>
-                <div class="value">${payload.eircode}</div>
+                <div class="value">${escapeHtml(payload.eircode ?? '')}</div>
             </div>
             ${payload.preferredProduct ? `
             <div class="field">
                 <div class="label">Preferred Product:</div>
-                <div class="value">${payload.preferredProduct}</div>
+                <div class="value">${escapeHtml(payload.preferredProduct)}</div>
             </div>
             ` : ''}
             ${payload.message ? `
             <div class="field">
                 <div class="label">Message:</div>
-                <div class="value">${payload.message.replace(/\n/g, '<br>')}</div>
+                <div class="value">${escapeHtml(payload.message).replace(/\n/g, '<br>')}</div>
             </div>
             ` : ''}
             <div class="footer">
                 <p><strong>Submission Details:</strong></p>
-                <p>Source Page: ${submission.sourcePageSlug}</p>
+                <p>Source Page: ${escapeHtml(submission.sourcePageSlug)}</p>
                 <p>Submission ID: ${submission.id}</p>
                 <p>Timestamp: ${submission.createdAt.toISOString()}</p>
                 <p>Consent Given: ${submission.consentFlag ? 'Yes' : 'No'}</p>
@@ -833,22 +836,6 @@ export class SubmissionsService {
       duration_ms: duration,
     }, 'Submission email processing completed');
   }
-
-  /**
-   * Close database connection (for cleanup)
-   */
-  static async disconnect(): Promise<void> {
-    await prisma.$disconnect();
-  }
 }
-
-// Handle graceful shutdown
-const handleShutdown = async (): Promise<void> => {
-  logger.info('Shutting down SubmissionsService...');
-  await SubmissionsService.disconnect();
-};
-
-process.on('SIGTERM', handleShutdown);
-process.on('SIGINT', handleShutdown);
 
 export default SubmissionsService;

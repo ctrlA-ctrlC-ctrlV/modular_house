@@ -23,8 +23,49 @@
  */
 
 import { BUILD_TIMESTAMP } from './build-timestamp';
+import { CONFIGURATOR_PRODUCTS } from './data/configurator-products';
+import { HOUSE_EXTENSION_FAQS } from './data/house-extension-faqs';
+import { BUILDER_CHECKLIST } from './data/how-we-build-checklist';
+import { GARDEN_ROOM_PLANNING_ANSWER, HOME_PLANNING_ANSWER } from './data/planning-rules';
 import { generatePageSchema, generateWebSiteSchema } from './utils/schema-generators';
 import { RouteMetadata } from './types/seo';
+
+/** Garden room sizes in catalogue order, e.g. "15m², 25m², 32m² & 45m²". */
+const GARDEN_ROOM_SIZES = CONFIGURATOR_PRODUCTS
+  .map((product) => `${product.dimensions.areaM2}m\u00B2`)
+  .join(', ')
+  .replace(/, ([^,]*)$/, ' & $1');
+
+/**
+ * Description of the garden rooms page, shared by its meta, social and schema
+ * entries. Search results truncate descriptions beyond about 160 characters.
+ */
+const GARDEN_ROOM_DESCRIPTION =
+  `Premium steel-frame garden rooms in ${GARDEN_ROOM_SIZES} sizes. Planning exemptions available, conditions apply. Built in Dublin. Free quote.`;
+
+/**
+ * Schema.org offers for the garden room range, derived from the product
+ * catalogue so that the sizes, prices and stock status given to search engines
+ * always match the site. A product added to the catalogue gains an offer
+ * automatically.
+ *
+ * Each URL opens the contact page with the product pre-selected, which requires
+ * a matching entry in PRODUCT_SLUG_MAP in routes/Contact.tsx. Products that are
+ * not in stock are marked as pre-orders and flagged as interest registrations.
+ */
+const GARDEN_ROOM_OFFERS = CONFIGURATOR_PRODUCTS.map((product) => {
+  const { areaM2 } = product.dimensions;
+  const contactUrl = `https://modularhouse.ie/contact?product=garden-room-${areaM2}`;
+
+  return {
+    '@type': 'Offer',
+    name: `${areaM2}m\u00B2 ${product.name}`,
+    price: String(product.basePriceCentsInclVat / 100),
+    priceCurrency: 'EUR',
+    availability: `https://schema.org/${product.inStock ? 'InStock' : 'PreOrder'}`,
+    url: product.inStock ? contactUrl : `${contactUrl}&interest=true`,
+  };
+});
 
 /**
  * Metadata for all public application routes.
@@ -139,7 +180,8 @@ export const routesMetadata: RouteMetadata[] = [
         // ------------------------------------------------------------------
         // FAQPage schema
         // The question and answer text below is copied verbatim from the
-        // MiniFAQs component props in Landing.tsx. The schema text MUST be
+        // MiniFAQs component props in Landing.tsx, except for the planning
+        // answer, which both files import from data/planning-rules.ts. The schema text MUST be
         // identical to the visible page text — paraphrasing invalidates the
         // Google Rich Results eligibility for FAQ rich results.
         // ------------------------------------------------------------------
@@ -160,13 +202,7 @@ export const routesMetadata: RouteMetadata[] = [
                 name: 'Do I need planning permission?',
                 acceptedAnswer: {
                   '@type': 'Answer',
-                  // The quote characters and superscript-2 glyphs below are
-                  // intentionally copied verbatim from the Landing.tsx MiniFAQs
-                  // description prop. Google's FAQPage validator compares the
-                  // schema text against the visible rendered text byte-for-byte;
-                  // substituting typographic curly quotes or Unicode escapes for
-                  // the source characters would fail that validation check.
-                  text: 'Most of our projects are "Exempted Developments" and do not require planning permission. This typically applies to Garden Rooms under 25m² and single-story rear extensions under 40m², provided the roof height does not exceed 2.5m. We will confirm your specific compliance during our initial site survey.',
+                  text: HOME_PLANNING_ANSWER,
                 },
               },
               {
@@ -198,14 +234,14 @@ export const routesMetadata: RouteMetadata[] = [
     path: '/garden-rooms',
     seo: {
       title: 'Garden Rooms Ireland | Steel Frame from 15m\u00B2 to 45m\u00B2',
-      description: 'Premium steel-frame garden rooms in 15m\u00B2, 25m\u00B2, 35m\u00B2 & 45m\u00B2 sizes. No planning permission needed up to 25m\u00B2. Built in Dublin. Free quote.',
+      description: GARDEN_ROOM_DESCRIPTION,
       canonicalUrl: 'https://modularhouse.ie/garden-rooms',
       robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
 
       openGraph: {
         type: 'website',
         title: 'Garden Rooms Ireland | Steel Frame from 15m\u00B2 to 45m\u00B2',
-        description: 'Premium steel-frame garden rooms in 15m\u00B2, 25m\u00B2, 35m\u00B2 & 45m\u00B2 sizes. No planning permission needed up to 25m\u00B2. Built in Dublin. Free quote.',
+        description: GARDEN_ROOM_DESCRIPTION,
         // garden_room_hero.png is the deployed file (underscore separator, .png
         // extension). The hyphenated .jpg variant referenced in the original
         // spec does not exist in public/resource.
@@ -222,7 +258,7 @@ export const routesMetadata: RouteMetadata[] = [
         cardType: 'summary_large_image',
         site: '@ModularHouse',
         title: 'Garden Rooms Ireland | Steel Frame from 15m\u00B2 to 45m\u00B2',
-        description: 'Premium steel-frame garden rooms in 15m\u00B2, 25m\u00B2, 35m\u00B2 & 45m\u00B2 sizes. No planning permission needed up to 25m\u00B2. Built in Dublin. Free quote.',
+        description: GARDEN_ROOM_DESCRIPTION,
         image: 'https://modularhouse.ie/resource/garden_room_hero.png',
         imageAlt: 'Steel frame garden room exterior',
       },
@@ -234,27 +270,14 @@ export const routesMetadata: RouteMetadata[] = [
         // Each offer represents a distinct garden room size with its
         // corresponding base price. The `price` property is REQUIRED by
         // Google Search Console for Product rich results eligibility.
-        //
-        // PRICING SOURCE:
-        // Base prices are derived from PRODUCT_SHOWCASE_PRODUCTS in
-        // data/garden-room-data.ts. Any price update must be synchronised
-        // between both files to maintain consistency across the UI and
-        // structured data markup.
-        //
-        // AVAILABILITY VALUES (Schema.org ItemAvailability enumeration):
-        //   - InStock    : 15m² and 25m² models (currently available)
-        //   - PreOrder   : 35m² and 45m² models (pending legislation)
-        //
-        // URL STRUCTURE:
-        // Each offer URL directs to the contact page with the product
-        // query parameter pre-filled, matching the CTA links rendered
-        // by the ProductRangeGrid component on the page.
+        // The offers are derived from the product catalogue; see
+        // GARDEN_ROOM_OFFERS above.
         // ------------------------------------------------------------------
         {
           type: 'Product',
           data: {
             name: 'Garden Room',
-            description: 'Premium steel-frame garden rooms in 15m\u00B2, 25m\u00B2, 35m\u00B2 & 45m\u00B2 sizes. No planning permission needed up to 25m\u00B2. Built in Dublin.',
+            description: GARDEN_ROOM_DESCRIPTION,
             // IMAGE PROPERTY (REQUIRED)
             // Google Search Console requires an image for Product rich results.
             // This URL matches the Open Graph image used for social sharing.
@@ -263,40 +286,7 @@ export const routesMetadata: RouteMetadata[] = [
               '@type': 'Brand',
               name: 'Modular House',
             },
-            offers: [
-              {
-                '@type': 'Offer',
-                name: '15m\u00B2 Compact Studio',
-                price: '26000',
-                priceCurrency: 'EUR',
-                availability: 'https://schema.org/InStock',
-                url: 'https://modularhouse.ie/contact?product=garden-room-15',
-              },
-              {
-                '@type': 'Offer',
-                name: '25m\u00B2 Garden Suite',
-                price: '37000',
-                priceCurrency: 'EUR',
-                availability: 'https://schema.org/InStock',
-                url: 'https://modularhouse.ie/contact?product=garden-room-25',
-              },
-              {
-                '@type': 'Offer',
-                name: '35m\u00B2 Garden Living',
-                price: '65000',
-                priceCurrency: 'EUR',
-                availability: 'https://schema.org/PreOrder',
-                url: 'https://modularhouse.ie/contact?product=garden-room-35&interest=true',
-              },
-              {
-                '@type': 'Offer',
-                name: '45m\u00B2 Grand Studio',
-                price: '76000',
-                priceCurrency: 'EUR',
-                availability: 'https://schema.org/PreOrder',
-                url: 'https://modularhouse.ie/contact?product=garden-room-45&interest=true',
-              },
-            ],
+            offers: GARDEN_ROOM_OFFERS,
           },
         },
 
@@ -313,8 +303,9 @@ export const routesMetadata: RouteMetadata[] = [
         // visible page content rendered by the AccordionFAQ component.
         // Google's FAQPage Rich Results validator compares structured data
         // against the on-page text; any divergence invalidates eligibility.
-        // When updating FAQ content, change both garden-room-data.ts AND
-        // this inlined copy simultaneously.
+        // The planning answer is shared through data/planning-rules.ts. For
+        // the other questions, change both garden-room-data.ts AND this
+        // inlined copy simultaneously.
         // ------------------------------------------------------------------
         {
           type: 'FAQPage',
@@ -325,7 +316,7 @@ export const routesMetadata: RouteMetadata[] = [
                 name: 'Do I need planning permission for a garden room?',
                 acceptedAnswer: {
                   '@type': 'Answer',
-                  text: 'Under current Irish planning legislation, garden rooms up to 25 square metres are generally exempt from planning permission, provided they comply with conditions such as maximum height (4 m for a pitched roof, 3 m for a flat roof), boundary setbacks, and aggregate floor area limits for exempted structures. Our 15 and 25 square metre models fall within these thresholds. The 35 and 45 square metre sizes are subject to pending legislation that may extend the exemption limit.',
+                  text: GARDEN_ROOM_PLANNING_ANSWER,
                 },
               },
               {
@@ -341,7 +332,7 @@ export const routesMetadata: RouteMetadata[] = [
                 name: 'What sizes of garden rooms do you offer?',
                 acceptedAnswer: {
                   '@type': 'Answer',
-                  text: 'We currently offer four standard sizes: 15 square metres (The Compact), 25 square metres (The Studio), 35 square metres (The Living), and 45 square metres (The Grand). Each model can be customised with different layouts and exterior/interior finishes to suit your specific needs. If you have a bespoke size or specification in mind, simply get in touch through our contact form and our design team will tailor a solution to match your vision.',
+                  text: 'We currently offer four standard sizes: 15 square metres (The Compact), 25 square metres (The Studio), 32 square metres (The Living), and 45 square metres (The Grand). Each model can be customised with different layouts and exterior/interior finishes to suit your specific needs. If you have a bespoke size or specification in mind, simply get in touch through our contact form and our design team will tailor a solution to match your vision.',
                 },
               },
               {
@@ -365,7 +356,7 @@ export const routesMetadata: RouteMetadata[] = [
                 name: 'What is included in the price?',
                 acceptedAnswer: {
                   '@type': 'Answer',
-                  text: 'The quoted price for all four models includes the EN1090 steel frame, approximately 200mm of insulation, composite external cladding, laminated flooring, internal electrical wiring with lighting and sockets, double-glazed UPVC windows and doors, foundation works, and a 60-year structural warranty. A triple-glazing upgrade is available as an optional add-on. For The Living (35 m²), The Grand (45 m²), and The Studio en-suite and bedroom layouts, a fully plumbed kitchen and bathroom are also included as standard — appliances are not included. Full pricing details and optional extras can be customised through our online product configurator.',
+                  text: 'The quoted price for all four models includes the EN1090 steel frame, approximately 200mm of insulation, composite external cladding, laminated flooring, internal electrical wiring with lighting and sockets, double-glazed UPVC windows and doors, foundation works, and a 60-year structural warranty. A triple-glazing upgrade is available as an optional add-on. For The Living (32 m²), The Grand (45 m²), and The Studio en-suite and bedroom layouts, a fully plumbed kitchen and bathroom are also included as standard — appliances are not included. Full pricing details and optional extras can be customised through our online product configurator.',
                 },
               },
             ],
@@ -376,7 +367,7 @@ export const routesMetadata: RouteMetadata[] = [
         ...generatePageSchema(
           '/garden-rooms',
           'Garden Rooms Ireland | Steel Frame from 15m\u00B2 to 45m\u00B2',
-          'Premium steel-frame garden rooms in 15m\u00B2, 25m\u00B2, 35m\u00B2 & 45m\u00B2 sizes. No planning permission needed up to 25m\u00B2. Built in Dublin. Free quote.',
+          GARDEN_ROOM_DESCRIPTION,
           BUILD_TIMESTAMP
         ),
       ],
@@ -465,6 +456,19 @@ export const routesMetadata: RouteMetadata[] = [
               highPrice: '75000',
               offerCount: 1,
             },
+          },
+        },
+
+        // FAQPage schema, derived from the FAQ data rendered on the page so that
+        // the published text always matches the visible text.
+        {
+          type: 'FAQPage',
+          data: {
+            mainEntity: HOUSE_EXTENSION_FAQS.map((faq) => ({
+              '@type': 'Question',
+              name: faq.title,
+              acceptedAnswer: { '@type': 'Answer', text: faq.description },
+            })),
           },
         },
 
@@ -634,6 +638,7 @@ export const routesMetadata: RouteMetadata[] = [
         title: 'About Us — Steel Frame Modular Construction Experts | Modular House',
         description:
           'Meet the team behind Modular House. Specialists in steel-frame modular construction across Ireland — precision-engineered extensions, garden rooms, and new builds.',
+        // 1200 x 630 crop of about_hero.png, which is too large for social previews.
         image: 'https://modularhouse.ie/resource/about/hero.jpg',
         imageWidth: 1200,
         imageHeight: 630,
@@ -648,7 +653,7 @@ export const routesMetadata: RouteMetadata[] = [
         site: '@ModularHouse',
         title: 'About Us — Steel Frame Modular Construction | Modular House',
         image: 'https://modularhouse.ie/resource/about/hero.jpg',
-        imageAlt: 'Modular House team building steel-frame modular structures',
+        imageAlt: 'Brick house with a ground-floor extension opening onto a paved garden',
       },
 
       schema: [
@@ -657,6 +662,76 @@ export const routesMetadata: RouteMetadata[] = [
           '/about',
           'About Us — Steel Frame Modular Construction Experts',
           'Meet the team behind Modular House. Specialists in steel-frame modular construction across Ireland — precision-engineered extensions, garden rooms, and new builds delivered in weeks, not months.',
+          BUILD_TIMESTAMP
+        ),
+      ],
+    },
+    sitemap: {
+      priority: 0.7,
+      changefreq: 'monthly',
+    },
+  },
+
+  // ---------------------------------------------------------------------------
+  // How We Build — information page (layer explorer and builder checklist);
+  // full social + structured data coverage. The FAQPage is generated from
+  // BUILDER_CHECKLIST, the same data the visible checklist table renders, so
+  // the published questions and answers always match the page
+  // (specs/014-info-page/plan.md, section "4. Page and Routing").
+  // The sharing image is a 1200 x 630 crop of the hero photograph, written by
+  // `pnpm --filter @modular-house/web export:hero`.
+  // ---------------------------------------------------------------------------
+  {
+    path: '/how-we-build',
+    seo: {
+      title: 'How We Build — What’s Inside Every Modular House',
+      description:
+        'What’s inside every Modular House, layer by layer: the foundation, walls and roof of our engineered steel structure, and the questions to ask any builder before you buy.',
+      canonicalUrl: 'https://modularhouse.ie/how-we-build',
+      robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
+
+      openGraph: {
+        type: 'website',
+        title: 'How We Build — What’s Inside Every Modular House | Modular House',
+        description:
+          'What’s inside every Modular House, layer by layer: the foundation, walls and roof of our engineered steel structure, and the questions to ask any builder.',
+        image: 'https://modularhouse.ie/resource/how-we-build/how-we-build-share.jpg',
+        imageWidth: 1200,
+        imageHeight: 630,
+        imageType: 'image/jpeg',
+        url: 'https://modularhouse.ie/how-we-build',
+        siteName: 'Modular House Construction',
+        article_modified_time: BUILD_TIMESTAMP,
+      },
+
+      twitter: {
+        cardType: 'summary_large_image',
+        site: '@ModularHouse',
+        title: 'How We Build — What’s Inside Every Modular House',
+        image: 'https://modularhouse.ie/resource/how-we-build/how-we-build-share.jpg',
+        // Same wording as the hero alt text (HOW_WE_BUILD_HERO.imageAlt); that data
+        // file imports UI package types, so it cannot be read from this build-script file.
+        imageAlt: 'Steel frame going up on site',
+      },
+
+      schema: [
+        // FAQPage schema: each checklist question with our answer, word for word.
+        {
+          type: 'FAQPage',
+          data: {
+            mainEntity: BUILDER_CHECKLIST.map((row) => ({
+              '@type': 'Question',
+              name: row.question,
+              acceptedAnswer: { '@type': 'Answer', text: row.ourAnswer },
+            })),
+          },
+        },
+
+        // WebPage + BreadcrumbList schemas for this route.
+        ...generatePageSchema(
+          '/how-we-build',
+          'How We Build — What’s Inside Every Modular House',
+          'What’s inside every Modular House, layer by layer: the foundation, walls and roof of our engineered steel structure, and the questions to ask any builder before you buy.',
           BUILD_TIMESTAMP
         ),
       ],

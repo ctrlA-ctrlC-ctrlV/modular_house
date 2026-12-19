@@ -1,5 +1,6 @@
 import app from './app.js';
 import { config } from './config/env.js';
+import { prisma } from './lib/prisma.js';
 
 const PORT = config.app.port;
 
@@ -19,19 +20,24 @@ process.on('unhandledRejection', (reason, promise) => {
   server.close(() => process.exit(1));
 });
 
-// Graceful shutdown
-process.on('SIGTERM', () => {
-  console.log('SIGTERM received, shutting down gracefully');
+/**
+ * Stops accepting connections, then closes the database once the requests in
+ * progress have finished, so that none of them loses its connection.
+ */
+function shutDown(signal: string): void {
+  console.log(`${signal} received, shutting down gracefully`);
   server.close(() => {
-    console.log('Process terminated');
+    prisma.$disconnect()
+      .catch((error: unknown) => {
+        console.error('[Shutdown] Failed to close the database connection:', error);
+      })
+      .finally(() => {
+        console.log('Process terminated');
+      });
   });
-});
+}
 
-process.on('SIGINT', () => {
-  console.log('SIGINT received, shutting down gracefully');
-  server.close(() => {
-    console.log('Process terminated');
-  });
-});
+process.on('SIGTERM', shutDown);
+process.on('SIGINT', shutDown);
 
 export default server;

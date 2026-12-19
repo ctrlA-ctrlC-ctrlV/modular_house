@@ -1,7 +1,5 @@
-import { PrismaClient } from '@prisma/client';
+import { prisma } from '../../lib/prisma.js';
 import { logger } from '../../middleware/logger.js';
-
-const prisma = new PrismaClient();
 
 export interface CreateFAQInput {
   question: string;

@@ -1,0 +1,148 @@
+/* Modular House — generated from tokens.json */
+:root, [data-theme="light"] {
+  --bg: #ffffff;
+  --bg-alt: #f6f5f0;
+  --surface: #ffffff;
+  --border: #e5e7de;
+  --title: #121414;
+  --text: #86898c;
+  --meta: #acafb2;
+  --accent: #b55329;
+  --accent-hover: #9f4017;
+  --accent-text: #b55329;
+  --on-accent: #ffffff;
+  --panel: #161e1f;
+  --night: #0a0d0e;
+  --on-panel: #ffffff;
+  --on-panel-muted: #b8bcc4;
+  --ochre: #f1cc53;
+  --on-ochre: #121414;
+  --taupe: #9e9a8e;
+  --surface-hover: #f3f2ec;
+  --surface-selected: #fbefe8;
+  --ink-muted: #56595c;
+  --ink-subtle: #686b6e;
+  --border-strong: #86898c;
+  --panel-raised: #243031;
+  --status-neutral-bg: #efeee9;
+  --status-neutral-fg: #3f4245;
+  --status-neutral-mark: #6b6e71;
+  --status-info-bg: #e7eef6;
+  --status-info-fg: #1d4a73;
+  --status-info-mark: #3a74ab;
+  --status-success-bg: #e2f1ee;
+  --status-success-fg: #0d5e55;
+  --status-success-mark: #16877a;
+  --status-warning-bg: #fbf0d2;
+  --status-warning-fg: #6e4a00;
+  --status-warning-mark: #b07d00;
+  --status-danger-bg: #fae6ec;
+  --status-danger-fg: #981b3d;
+  --status-danger-mark: #c4325a;
+  --shadow-overlay: 0 12px 32px rgba(18, 20, 20, 0.14), 0 2px 6px rgba(18, 20, 20, 0.08);
+}
+[data-theme="dark"] {
+  --bg: #0a0d0e;
+  --bg-alt: #161e1f;
+  --surface: #1a1d21;
+  --border: #252627;
+  --title: #ffffff;
+  --text: #b8bcc4;
+  --meta: #a2a6af;
+  --accent: #b55329;
+  --accent-hover: #9f4017;
+  --accent-text: #c26536;
+  --on-accent: #ffffff;
+  --panel: #161e1f;
+  --night: #0a0d0e;
+  --on-panel: #ffffff;
+  --on-panel-muted: #b8bcc4;
+  --ochre: #f1cc53;
+  --on-ochre: #121414;
+  --taupe: #9e9a8e;
+  --surface-hover: #23282d;
+  --surface-selected: #2e2019;
+  --ink-muted: #b8bcc4;
+  --ink-subtle: #9da1a9;
+  --border-strong: #6a7078;
+  --panel-raised: #243031;
+  --status-neutral-bg: #262b2f;
+  --status-neutral-fg: #d3d6db;
+  --status-neutral-mark: #9da1a9;
+  --status-info-bg: #14273a;
+  --status-info-fg: #a9cbec;
+  --status-info-mark: #6fa6dc;
+  --status-success-bg: #0f2b28;
+  --status-success-fg: #8fd6c9;
+  --status-success-mark: #3fb3a2;
+  --status-warning-bg: #2f2410;
+  --status-warning-fg: #f0cf7a;
+  --status-warning-mark: #d4a52a;
+  --status-danger-bg: #36141e;
+  --status-danger-fg: #f4a9bd;
+  --status-danger-mark: #e3678a;
+  --shadow-overlay: 0 12px 32px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+:root {
+  --content-width: 1290px;
+  --grid-gap: 30px;
+  --page-gutter: 70px;
+  --section-y: 150px;
+  --header-height: 64px;
+  --card-pad-top: 34px;
+  --card-pad-x: 30px;
+  --card-pad-bottom: 32px;
+  --tile-pad: 42px;
+  --button-py: 12px;
+  --button-px: 17px;
+  --button-lg-py: 18px;
+  --button-lg-px: 40px;
+  --input-py: 13px;
+  --input-px: 14px;
+  --accordion-py: 18px;
+  --accordion-px: 20px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-8: 48px;
+  --control-height: 40px;
+  --control-height-sm: 32px;
+  --row-height: 48px;
+  --row-height-compact: 36px;
+  --sidebar-width: 248px;
+  --radius-none: 0px;
+  --radius-sm: 6px;
+  --radius-control: 10px;
+  --radius-round: 50%;
+  --font-display: "Inter Tight", Inter, system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-body: Inter, system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-brand: "Special Gothic Condensed One", "Arial Narrow", "Roboto Condensed", sans-serif;
+}
+.display-giant { font-family: var(--font-display); font-size: 282px; line-height: 1; font-weight: 500; letter-spacing: -0.01em; }
+.hero { font-family: var(--font-display); font-size: 66px; line-height: 66px; font-weight: 500; letter-spacing: -0.33px; }
+.stat { font-family: var(--font-display); font-size: 60px; line-height: 66px; font-weight: 500; letter-spacing: -0.16px; }
+.accent-words { font-family: var(--font-brand); font-size: 62px; line-height: 63px; font-weight: 400; }
+.h1 { font-family: var(--font-display); font-size: 57px; line-height: 63px; font-weight: 500; }
+.h2 { font-family: var(--font-display); font-size: 47px; line-height: 53px; font-weight: 500; }
+.h3 { font-family: var(--font-display); font-size: 35px; line-height: 39px; font-weight: 500; }
+.h4 { font-family: var(--font-display); font-size: 28px; line-height: 34px; font-weight: 500; }
+.h5 { font-family: var(--font-display); font-size: 23px; line-height: 28px; font-weight: 500; }
+.h6 { font-family: var(--font-display); font-size: 19px; line-height: 24px; font-weight: 500; }
+.kicker { font-family: var(--font-display); font-size: 14px; line-height: 14px; font-weight: 500; letter-spacing: 1.12px; }
+.kicker-hero { font-family: var(--font-display); font-size: 19px; line-height: 19px; font-weight: 500; letter-spacing: 0.76px; }
+.body { font-family: var(--font-body); font-size: 16px; line-height: 26px; font-weight: 400; }
+.input { font-family: var(--font-body); font-size: 15px; line-height: 24px; font-weight: 400; }
+.small { font-family: var(--font-body); font-size: 15px; line-height: 21px; font-weight: 400; }
+.info { font-family: var(--font-body); font-size: 14px; line-height: 21px; font-weight: 400; }
+.button { font-family: var(--font-display); font-size: 16px; line-height: 19px; font-weight: 500; }
+.menu { font-family: var(--font-display); font-size: 16px; line-height: 24px; font-weight: 500; }
+.app-title { font-family: var(--font-display); font-size: 28px; line-height: 34px; font-weight: 500; letter-spacing: -0.28px; }
+.app-heading { font-family: var(--font-display); font-size: 18px; line-height: 24px; font-weight: 500; }
+.kpi { font-family: var(--font-display); font-size: 32px; line-height: 38px; font-weight: 500; letter-spacing: -0.32px; }
+.table-head { font-family: var(--font-display); font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.96px; }
+.app-body { font-family: var(--font-body); font-size: 14px; line-height: 20px; font-weight: 400; }
+.app-label { font-family: var(--font-body); font-size: 13px; line-height: 16px; font-weight: 500; }
+.app-caption { font-family: var(--font-body); font-size: 12px; line-height: 16px; font-weight: 400; }

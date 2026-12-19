@@ -1,0 +1,316 @@
+/**
+ * BuilderChecklist Styles
+ * =============================================================================
+ *
+ * PURPOSE:
+ * Layout and typography of the comparison checklist section, written for
+ * readers aged 45+: 18px body text (17px on phone), 16px labels, every reading
+ * text in the title colour, never a muted grey; a 44px minimum touch target
+ * and a 2px accent focus ring (specs/014-info-page/plan.md, section "3.4
+ * Responsive layout").
+ *
+ * LAYOUT:
+ * - Desktop (>= 1025px): 70px side padding; table columns 36% / 32% / 32%
+ *   (specs/014-info-page/design/canvas/PicPageD.dc.html, `.qa`).
+ * - Tablet (641-1024px): 40px side padding, same table. The tablet canvas
+ *   (PicPageT.dc.html) already stacks the rows; the table is kept here, as
+ *   specs/014-info-page/plan.md, section "3.2 New components",
+ *   BuilderChecklist, stacks only under 640px.
+ * - Phone (<= 640px): 20px side padding; each row becomes a numbered block of
+ *   label/value pairs, and the column headers are visually hidden but stay
+ *   in the accessibility tree
+ *   (specs/014-info-page/design/canvas/PicPageM2.dc.html).
+ *
+ * TOKENS:
+ * Brand tokens with canvas fallbacks
+ * (specs/014-info-page/design/canvas/tokens.css).
+ *
+ * =============================================================================
+ */
+
+/* =============================================================================
+   SECTION 1: COMPONENT-LEVEL CUSTOM PROPERTIES
+   ============================================================================= */
+
+.builder-checklist {
+  --builder-checklist-bg: var(--brand-white, #ffffff);
+  --builder-checklist-ink: var(--brand-title, #121414);
+  --builder-checklist-border: var(--brand-bd-color, #e5e7de);
+  --builder-checklist-accent: var(--brand-link, #b55329);
+  --builder-checklist-button-bg: var(--brand-ochre, #f1cc53);
+  --builder-checklist-button-bg-hover: var(--brand-ochre-hover, #e4bc3c);
+  --builder-checklist-button-ink: var(--brand-title, #121414);
+  --builder-checklist-font: var(--font-sans, 'Inter', system-ui, sans-serif);
+  --builder-checklist-font-display: var(--font-display, 'Inter Tight', 'Inter', system-ui, sans-serif);
+}
+
+/* =============================================================================
+   SECTION 2: BLOCK -- Section
+   ============================================================================= */
+
+.builder-checklist {
+  padding: 120px 70px 110px;
+  background-color: var(--builder-checklist-bg);
+  color: var(--builder-checklist-ink);
+  font-family: var(--builder-checklist-font);
+}
+
+.builder-checklist__inner {
+  max-width: 1300px;
+  margin: 0 auto;
+}
+
+/* =============================================================================
+   SECTION 3: ELEMENTS -- Heading, intro and copy button
+   ============================================================================= */
+
+.builder-checklist__kicker {
+  margin: 0 0 16px;
+  color: var(--builder-checklist-accent);
+  font-family: var(--builder-checklist-font-display);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 14px;
+  letter-spacing: 1.12px;
+  text-transform: uppercase;
+}
+
+.builder-checklist__heading {
+  margin: 0;
+  font-family: var(--builder-checklist-font-display);
+  font-size: 47px;
+  font-weight: 500;
+  line-height: 53px;
+}
+
+.builder-checklist__intro {
+  /* Set explicitly: the site's global `p` rule (light weight, slate colour) would otherwise apply. */
+  color: var(--builder-checklist-ink);
+  font-weight: 400;
+  max-width: 640px;
+  margin: 20px 0 24px;
+  font-size: 18px;
+  line-height: 30px;
+}
+
+/** Ochre action button, as the canvas `Button variant="ochre"`. */
+.builder-checklist__copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 48px;
+  padding: 14px 24px;
+  border: 0;
+  border-radius: 10px;
+  background-color: var(--builder-checklist-button-bg);
+  color: var(--builder-checklist-button-ink);
+  font-family: var(--builder-checklist-font-display);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 19px;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.builder-checklist__copy:hover {
+  background-color: var(--builder-checklist-button-bg-hover);
+}
+
+.builder-checklist__copy:focus-visible {
+  outline: 2px solid var(--builder-checklist-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .builder-checklist__copy {
+    transition: none;
+  }
+}
+
+/** Visually hidden live region; the visible confirmation is the button text. */
+.builder-checklist__status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* =============================================================================
+   SECTION 4: ELEMENTS -- Table
+   ============================================================================= */
+
+.builder-checklist__table {
+  width: 100%;
+  margin-top: 48px;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.builder-checklist__column {
+  padding: 0 24px 16px 0;
+  border-bottom: 1px solid var(--builder-checklist-ink);
+  font-family: var(--builder-checklist-font-display);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 16px;
+  letter-spacing: 1.12px;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.builder-checklist__column--question {
+  width: 36%;
+}
+
+.builder-checklist__column--answer,
+.builder-checklist__column--reason {
+  width: 32%;
+}
+
+.builder-checklist__question,
+.builder-checklist__answer,
+.builder-checklist__reason {
+  padding: 22px 24px 22px 0;
+  border-bottom: 1px solid var(--builder-checklist-border);
+  vertical-align: top;
+  text-align: left;
+}
+
+.builder-checklist__question {
+  font-family: var(--builder-checklist-font-display);
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 28px;
+}
+
+/**
+ * Answers and reasons are body text: 18/30 (plan section "3.4 Responsive
+ * layout"). The canvas table sets them 18/28; the plan's body rule applies.
+ */
+.builder-checklist__answer,
+.builder-checklist__reason {
+  font-size: 18px;
+  line-height: 30px;
+}
+
+/** The answer carries the weight of the comparison, as on the canvas. */
+.builder-checklist__answer {
+  font-weight: 500;
+}
+
+.builder-checklist__row:last-child > * {
+  border-bottom: 0;
+}
+
+/** Labels repeat the column headers; needed only where the headers are hidden. */
+.builder-checklist__cell-label {
+  display: none;
+}
+
+/* =============================================================================
+   SECTION 5: RESPONSIVE
+   ============================================================================= */
+
+/** Tablet: narrower side padding and a smaller heading. */
+@media (max-width: 1024px) {
+  .builder-checklist {
+    padding: 88px 40px 72px;
+  }
+
+  .builder-checklist__heading {
+    font-size: 40px;
+    line-height: 46px;
+  }
+}
+
+/**
+ * Phone: each row stacks into a numbered block of label/value pairs. The
+ * number comes from a CSS counter, matching the numbering of the copied text.
+ */
+@media (max-width: 640px) {
+  .builder-checklist {
+    padding: 64px 20px 72px;
+  }
+
+  .builder-checklist__heading {
+    font-size: 32px;
+    line-height: 38px;
+  }
+
+  .builder-checklist__intro {
+    font-size: 17px;
+    line-height: 27px;
+  }
+
+  .builder-checklist__table {
+    margin-top: 36px;
+    border-bottom: 1px solid var(--builder-checklist-border);
+    counter-reset: builder-checklist-row;
+  }
+
+  .builder-checklist__table,
+  .builder-checklist__table tbody,
+  .builder-checklist__row,
+  .builder-checklist__question,
+  .builder-checklist__answer,
+  .builder-checklist__reason {
+    display: block;
+    width: 100%;
+  }
+
+  /* Visually hidden column headers; the cell labels take their place on screen. */
+  .builder-checklist__head {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .builder-checklist__row {
+    padding: 22px 0;
+    border-top: 1px solid var(--builder-checklist-border);
+    counter-increment: builder-checklist-row;
+  }
+
+  .builder-checklist__question,
+  .builder-checklist__answer,
+  .builder-checklist__reason {
+    padding: 0;
+    border-bottom: 0;
+  }
+
+  .builder-checklist__question {
+    margin-bottom: 10px;
+    font-size: 19px;
+    line-height: 26px;
+  }
+
+  .builder-checklist__question::before {
+    content: counter(builder-checklist-row) '. ';
+  }
+
+  .builder-checklist__answer,
+  .builder-checklist__reason {
+    font-size: 17px;
+    line-height: 27px;
+    font-weight: 400;
+  }
+
+  .builder-checklist__answer {
+    margin-bottom: 6px;
+  }
+
+  .builder-checklist__cell-label {
+    display: inline;
+    font-family: var(--builder-checklist-font-display);
+    font-weight: 500;
+  }
+}

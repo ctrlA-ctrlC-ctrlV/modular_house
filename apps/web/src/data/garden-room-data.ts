@@ -53,6 +53,7 @@ import type {
 } from '@modular-house/ui';
 import { CustomIcons } from '@modular-house/ui';
 import { CONFIGURATOR_PRODUCTS } from './configurator-products';
+import { GARDEN_ROOM_PLANNING_ANSWER } from './planning-rules';
 import type { HydratedProduct } from '../types/garden-room';
 
 
@@ -341,8 +342,7 @@ export const GARDEN_ROOM_FAQS: AccordionFAQItem[] = [
     id: 'faq-1',
     number: '01',
     title: 'Do I need planning permission for a garden room?',
-    description:
-      'Under current Irish planning legislation, garden rooms up to 25 square metres are generally exempt from planning permission, provided they comply with conditions such as maximum height (4 m for a pitched roof, 3 m for a flat roof), boundary setbacks, and aggregate floor area limits for exempted structures. Our 15 and 25 square metre models fall within these thresholds. The 35 and 45 square metre sizes are subject to pending legislation that may extend the exemption limit.',
+    description: GARDEN_ROOM_PLANNING_ANSWER,
   },
   {
     id: 'faq-2',
@@ -356,7 +356,7 @@ export const GARDEN_ROOM_FAQS: AccordionFAQItem[] = [
     number: '03',
     title: 'What sizes of garden rooms do you offer?',
     description:
-      'We currently offer four standard sizes: 15 square metres (The Compact), 25 square metres (The Studio), 35 square metres (The Living), and 45 square metres (The Grand). Each model can be customised with different layouts and exterior/interior finishes to suit your specific needs. If you have a bespoke size or specification in mind, simply get in touch through our contact form and our design team will tailor a solution to match your vision.',
+      'We currently offer four standard sizes: 15 square metres (The Compact), 25 square metres (The Studio), 32 square metres (The Living), and 45 square metres (The Grand). Each model can be customised with different layouts and exterior/interior finishes to suit your specific needs. If you have a bespoke size or specification in mind, simply get in touch through our contact form and our design team will tailor a solution to match your vision.',
   },
   {
     id: 'faq-4',
@@ -377,7 +377,7 @@ export const GARDEN_ROOM_FAQS: AccordionFAQItem[] = [
     number: '06',
     title: 'What is included in the price?',
     description:
-      'The quoted price for all four models includes the EN1090 steel frame, approximately 200mm of insulation, composite external cladding, laminated flooring, internal electrical wiring with lighting and sockets, double-glazed UPVC windows and doors, foundation works, and a 60-year structural warranty. A triple-glazing upgrade is available as an optional add-on. For The Living (35 m²), The Grand (45 m²), and The Studio en-suite and bedroom layouts, a fully plumbed kitchen and bathroom are also included as standard — appliances are not included. Full pricing details and optional extras can be customised through our online product configurator.',
+      'The quoted price for all four models includes the EN1090 steel frame, approximately 200mm of insulation, composite external cladding, laminated flooring, internal electrical wiring with lighting and sockets, double-glazed UPVC windows and doors, foundation works, and a 60-year structural warranty. A triple-glazing upgrade is available as an optional add-on. For The Living (32 m²), The Grand (45 m²), and The Studio en-suite and bedroom layouts, a fully plumbed kitchen and bathroom are also included as standard — appliances are not included. Full pricing details and optional extras can be customised through our online product configurator.',
   },
 ];
 

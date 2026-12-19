@@ -210,7 +210,7 @@ describe('PasswordResetTokenService — C1–C3', () => {
   // -------------------------------------------------------------------------
 
   it('constructs with default prisma and clock — clock is invoked when a method runs', async () => {
-    // The vi.mock('@prisma/client') at the top intercepts `new PrismaClient()`.
+    // The vi.mock('@prisma/client') at the top also supplies the shared client.
     // Calling consume() triggers this.clock() so the default clock function
     // body is actually executed (not just assigned), reaching 100% branch coverage.
     mockPasswordResetToken.findFirst.mockResolvedValueOnce(null); // unknown token → fast return

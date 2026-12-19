@@ -86,6 +86,13 @@ export default defineConfig(({ mode }) => {
         },
       },
       {
+        // `react-dom/server` is only imported by tests that server-render
+        // (useHashSelection prerender check). Pre-bundling it up front stops
+        // the dependency optimiser from discovering it mid-run and reloading
+        // the browser with a second React copy ("Invalid hook call").
+        optimizeDeps: {
+          include: ["react-dom/server"],
+        },
         test: {
           name: "unit",
           browser: {

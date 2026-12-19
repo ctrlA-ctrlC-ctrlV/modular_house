@@ -1,13 +1,12 @@
-import { Seo } from '@modular-house/ui';
-
+/**
+ * Terms of Service page.
+ *
+ * Head tags are injected by TemplateLayout from routes-metadata.ts. This
+ * component does not render its own <Seo /> block, which would override them.
+ */
 function Terms() {
   return (
     <div className="bg-white">
-      <Seo 
-        title="Terms of Service" 
-        description="Our terms of service."
-        canonicalUrl="https://modularhouse.ie/terms"
-      />
       <div className="l-container py-16 sm:py-24">
         <div className="max-w-3xl mx-auto">
           <div className="text-center">

@@ -30,6 +30,15 @@
 :root {
   --sb-bg-primary: var(--brand-bg-primary);
   --sb-bg-secondary: var(--brand-bg-secondary);
+  /*
+   * Dark variant. The `--brand-*` names are optional overrides that no
+   * stylesheet defines today, so the fallbacks are the colours in use: the
+   * dark-theme values of specs/014-info-page/design/canvas/tokens.css
+   * (`--night`, `--accent-text`, `--on-panel-muted`).
+   */
+  --sb-bg-dark: var(--brand-night, #0a0d0e);
+  --sb-value-color-dark: var(--brand-accent-text-dark, #c26536);
+  --sb-label-color-dark: var(--brand-on-panel-muted, #b8bcc4);
   --sb-value-color: var(--brand-link);
   --sb-label-color: var(--brand-slate);
   --sb-padding-vertical: 64px;
@@ -72,6 +81,18 @@
  */
 .stats-bar--bg-secondary {
   background-color: var(--sb-bg-secondary);
+}
+
+/**
+ * Dark background variant (near-black). Re-points the value and label colour
+ * aliases so the shared element rules below stay unchanged; the values keep
+ * the accent hue, lightened for contrast on the dark ground, and the captions
+ * use the muted on-panel grey.
+ */
+.stats-bar--bg-dark {
+  --sb-value-color: var(--sb-value-color-dark);
+  --sb-label-color: var(--sb-label-color-dark);
+  background-color: var(--sb-bg-dark);
 }
 
 /* =============================================================================

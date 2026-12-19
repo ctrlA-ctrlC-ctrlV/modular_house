@@ -1,6 +1,7 @@
 import { randomBytes, randomInt } from 'node:crypto';
 import * as argon2 from 'argon2';
-import { PrismaClient } from '@prisma/client';
+import type { PrismaClient } from '@prisma/client';
+import { prisma as sharedPrisma } from '../lib/prisma.js';
 import {
   OTP_DIGIT_COUNT,
   OTP_MAX_ATTEMPTS,
@@ -82,7 +83,7 @@ export class LoginCodeService {
   private readonly clock: () => Date;
 
   constructor(prisma?: PrismaClient, clock?: () => Date) {
-    this.prisma = prisma ?? new PrismaClient();
+    this.prisma = prisma ?? sharedPrisma;
     this.clock = clock ?? (() => new Date());
   }
 

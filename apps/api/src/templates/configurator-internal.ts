@@ -24,6 +24,8 @@
  * =============================================================================
  */
 
+import { escapeHtml } from './escape-html.js';
+
 
 /* =============================================================================
    SECTION 1: DATA CONTRACT
@@ -143,23 +145,6 @@ function formatPreferredDate(value: string): string {
     month: 'long',
     day: 'numeric',
   });
-}
-
-/**
- * Escapes special HTML characters to prevent rendering issues in
- * email clients. Handles the five characters that are significant
- * in HTML markup.
- *
- * @param text - Raw string that may contain HTML-special characters.
- * @returns Escaped string safe for insertion into HTML content.
- */
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
 }
 
 

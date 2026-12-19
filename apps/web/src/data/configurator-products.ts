@@ -17,10 +17,10 @@
  * PRODUCTS (4 total):
  * | Slug        | Name         | Area  | Base (incl. VAT) | B&K Policy     | Available |
  * |-------------|--------------|-------|------------------|----------------|-----------|
- * | compact-15  | The Compact  | 15 m2 | EUR 29,500       | not-available  | Yes       |
- * | studio-25   | The Studio   | 25 m2 | EUR 39,500       | layout-bundled | Yes       |
- * | living-32   | The Living   | 32 m2 | EUR 68,500       | included       | Yes       |
- * | grand-45    | The Grand    | 45 m2 | EUR 83,500       | included       | Yes       |
+ * | compact-15  | The Compact  | 15 m2 | EUR 32,450       | not-available  | Yes       |
+ * | studio-25   | The Studio   | 25 m2 | EUR 43,450       | layout-bundled | Yes       |
+ * | living-32   | The Living   | 32 m2 | EUR 75,320       | included       | Yes       |
+ * | grand-45    | The Grand    | 45 m2 | EUR 91,850       | included       | Yes       |
  *
  * PRICING:
  * All monetary values are stored in euro cents inclusive of 23% VAT,
@@ -51,6 +51,7 @@
  * =============================================================================
  */
 
+import { PLANNING_LIMITS_M2 } from './planning-rules';
 import type {
   FinishOption,
   HydratedFinishCategory,
@@ -454,9 +455,9 @@ const COMPACT_15: HydratedProduct = {
 /**
  * 25 m2 -- The Studio
  *
- * The most popular model, sitting at the maximum size for exempted
- * development under current Irish planning legislation. Bathroom and
- * kitchen availability is determined by the selected layout option.
+ * The most popular model, within the size limit for exempted garden
+ * structures (see planning-rules.ts). Bathroom and kitchen availability is
+ * determined by the selected layout option.
  */
 const STUDIO_25: HydratedProduct = {
   /* --- Identity -------------------------------------------------- */
@@ -465,7 +466,7 @@ const STUDIO_25: HydratedProduct = {
   name: 'The Studio',
   tagline: 'Where work meets living',
   description:
-    'Our most popular garden room for good reason \u2014 at 25m\u00B2, The Studio gives you the maximum floor area allowed without planning permission in Ireland. Choose from two footprint options and three layout configurations: an open-plan studio, a self-contained en suite, or a partitioned bedroom with kitchen and bathroom. Whether it\u2019s a home office with a meeting area, a music studio, a home gym, or a guest room with its own front door, The Studio adapts to how you actually want to use the space. Same Dublin-built steel frame, same turnkey finish \u2014 just more room to work with.',
+    `Our most popular garden room for good reason \u2014 at 25m\u00B2, The Studio is within the ${PLANNING_LIMITS_M2.gardenRoomMax}m\u00B2 limit for garden rooms exempt from planning permission in Ireland, subject to conditions. Choose from two footprint options and three layout configurations: an open-plan studio, a self-contained en suite, or a partitioned bedroom with kitchen and bathroom. Whether it\u2019s a home office with a meeting area, a music studio, a home gym, or a guest room with its own front door, The Studio adapts to how you actually want to use the space. Same Dublin-built steel frame, same turnkey finish \u2014 just more room to work with.`,
 
   /* --- Dimensions ------------------------------------------------ */
   dimensions: {
@@ -737,7 +738,7 @@ const STUDIO_25: HydratedProduct = {
  * 32 m2 -- The Living
  *
  * Mid-range model using a portal steel frame for column-free interiors.
- * Requires planning permission under current legislation. Bathroom,
+ * Within the garden home exemption, subject to conditions. Bathroom,
  * kitchen, and plumbing connections are included in the base price.
  */
 const LIVING_32: HydratedProduct = {
@@ -747,7 +748,7 @@ const LIVING_32: HydratedProduct = {
   name: 'The Living',
   tagline: 'Space to grow into',
   description:
-    'At 32m\u00B2, The Living is a fully equipped garden room with kitchen and bathroom included as standard \u2014 large enough for a self-contained guest suite, a private retreat for older teenagers, or a rental-ready unit that adds income to your property. The column-free steel frame interior is entirely yours to define: zone it for two desks and a breakout area, set up a home gym alongside an office nook, or create a family media room that keeps the main house peaceful.',
+    'At 32m\u00B2, The Living is a fully equipped garden room with kitchen and bathroom included as standard \u2014 large enough for a self-contained guest suite, a private retreat for older teenagers, or a longer-term rental that adds income to your property, subject to planning rules. The column-free steel frame interior is entirely yours to define: zone it for two desks and a breakout area, set up a home gym alongside an office nook, or create a family media room that keeps the main house peaceful.',
 
   /* --- Dimensions ------------------------------------------------ */
   dimensions: {
@@ -915,7 +916,7 @@ const LIVING_32: HydratedProduct = {
  * The largest model, designed as a genuine self-contained building.
  * Uses a portal steel frame with dual-zone heating and extensive glazing.
  * Bathroom, kitchen, and plumbing connections are included in the base price.
- * Requires planning permission.
+ * Within the garden home exemption, subject to conditions.
  */
 const GRAND_45: HydratedProduct = {
   /* --- Identity -------------------------------------------------- */
@@ -924,7 +925,7 @@ const GRAND_45: HydratedProduct = {
   name: 'The Grand',
   tagline: 'A building, not just a room',
   description:
-    'At 45m\u00B2, The Grand is less a garden room and more a building in its own right \u2014 a self-contained living space with full kitchen, bathroom, and open-plan living area, all finished to the same turnkey standard as a new-build home. Use it as a granny flat, an independent annex for family, a multi-room workspace, or a short-let rental that pays for itself over time. Two footprint options let you work with your site, and every detail from the steel frame to the consumer unit is designed for permanence, not compromise.',
+    'At 45m\u00B2, The Grand is less a garden room and more a building in its own right \u2014 a self-contained living space with full kitchen, bathroom, and open-plan living area, all finished to the same turnkey standard as a new-build home. Use it as a granny flat, an independent annex for family, a multi-room workspace, or a longer-term rental, subject to planning rules. Two footprint options let you work with your site, and every detail from the steel frame to the consumer unit is designed for permanence, not compromise.',
 
   /* --- Dimensions ------------------------------------------------ */
   dimensions: {

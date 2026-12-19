@@ -6,8 +6,13 @@
    * environment rather than the browser.
    *
    * src/routes-metadata.ts, src/types/seo.ts, src/data/configurator-products.ts,
-   * and src/types/garden-room.ts are included explicitly because the prerender
-   * and sitemap scripts import them. These files also appear in tsconfig.json's
+   * src/data/house-extension-faqs.ts, src/data/planning-rules.ts,
+   * src/types/garden-room.ts, src/data/how-we-build-checklist.ts and
+   * src/types/how-we-build.ts are included explicitly because the prerender
+   * and sitemap scripts import them (the How We Build checklist feeds the
+   * page's FAQPage schema in routes-metadata.ts). None of them may import
+   * @modular-house/ui, which this config cannot resolve before the package
+   * is built. These files also appear in tsconfig.json's
    * "include": ["src"], which is intentional; the typecheck script runs both
    * configs independently with --noEmit.
    * =========================================================================
@@ -30,6 +35,10 @@
     "src/utils/schema-generators.ts",
     "src/build-timestamp.ts",
     "src/data/configurator-products.ts",
-    "src/types/garden-room.ts"
+    "src/data/house-extension-faqs.ts",
+    "src/data/planning-rules.ts",
+    "src/types/garden-room.ts",
+    "src/data/how-we-build-checklist.ts",
+    "src/types/how-we-build.ts"
   ]
 }

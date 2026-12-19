@@ -48,8 +48,12 @@ import './StatsBar.css';
  * Background colour variants corresponding to brand design tokens.
  * - "primary" maps to `--brand-bg-primary` (near-white).
  * - "secondary" maps to `--brand-bg-secondary` (warm beige).
+ * - "dark" is a near-black strip with light captions, for a stat strip that
+ *   follows a dark hero photograph (the "tone dark" stat strip of
+ *   specs/014-info-page/design/README.md, section "Page copy outside
+ *   `content.js`", Stats).
  */
-export type StatsBarBackground = 'primary' | 'secondary';
+export type StatsBarBackground = 'primary' | 'secondary' | 'dark';
 
 /**
  * Data shape for a single stat item within the bar.
@@ -130,7 +134,7 @@ export const StatsBar: React.FC<StatsBarProps> = ({
   /**
    * Assemble the root element's CSS class list using BEM methodology:
    * - Block: `stats-bar`
-   * - Modifier for background: `stats-bar--bg-{primary|secondary}`
+   * - Modifier for background: `stats-bar--bg-{primary|secondary|dark}`
    * - Consumer-provided className appended last for override specificity.
    */
   const rootClassName = [

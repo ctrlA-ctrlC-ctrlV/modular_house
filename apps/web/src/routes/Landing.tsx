@@ -6,6 +6,7 @@ import {
   PRODUCT_SHOWCASE_WARRANTIES,
   // GARDEN_ROOM_QUICK_VIEW,
 } from '../data/garden-room-data';
+import { HOME_PLANNING_ANSWER, PLANNING_LEGISLATION_NOTE } from '../data/planning-rules';
 import {
   HeroWithSideText,
   ProductShowcase,
@@ -142,7 +143,7 @@ function Landing() {
           legislationNote={
             <p>
               <strong>Legislation Update:</strong>{' '}
-              As of July 2026, Ireland's planning rules just got a lot more generous for garden buildings. Standard garden rooms are now exempt up to 30m² (up from 25m²) — and for the first time, livable garden homes between 32m² and 45m² can be built without a full planning application too, but subject to meeting the regulation's conditions.
+              {PLANNING_LEGISLATION_NOTE}
             </p>
           }
           featuresEyebrow="INCLUDED AS STANDARD"
@@ -409,7 +410,7 @@ function Landing() {
             {
               number: '02',
               title: 'Do I need planning permission?',
-              description: 'Most of our projects are "Exempted Developments" and do not require planning permission. This typically applies to Garden Rooms under 25m² and single-story rear extensions under 40m², provided the roof height does not exceed 2.5m. We will confirm your specific compliance during our initial site survey.'
+              description: HOME_PLANNING_ANSWER
             },
             {
               number: '03',

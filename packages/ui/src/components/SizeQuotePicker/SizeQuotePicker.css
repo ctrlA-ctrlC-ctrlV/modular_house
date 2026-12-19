@@ -1,0 +1,328 @@
+/**
+ * SizeQuotePicker Styles
+ * =============================================================================
+ *
+ * PURPOSE:
+ * Dark closing section with the size buttons, the live summary and the quote
+ * button. Touch targets are at least 44px (size buttons 56px), focus rings are
+ * 2px, and the phone link is underlined (specs/014-info-page/plan.md, section
+ * "3.4 Responsive layout").
+ *
+ * LAYOUT:
+ * Taken from the `section id="quote"` of each artboard in
+ * specs/014-info-page/design/canvas/ (PicPageD.dc.html, PicPageT.dc.html,
+ * PicPageM2.dc.html).
+ * - Desktop (>= 1025px, PicPageD): 120px 70px padding; 12-column grid, intro
+ *   spans 5 columns, controls start at column 7 and span 6; sizes in 2
+ *   columns.
+ * - Tablet (641-1024px, PicPageT): 88px 40px padding; intro above the
+ *   controls; sizes in 4 columns.
+ * - Phone (<= 640px, PicPageM2): 64px 20px padding; sizes in 2 columns;
+ *   full-width quote button (the canvas `block` button).
+ *
+ * TOKENS:
+ * Brand tokens with fallbacks from the dark theme of
+ * specs/014-info-page/design/canvas/tokens.css (`--night`, `--panel`,
+ * `--panel-raised`, `--on-panel`, `--ochre`, `--accent-text`).
+ *
+ * Every reading text (copy, size details, summary label and summary) uses
+ * the on-panel ink, which is the dark theme's `title` colour. The canvas
+ * draws the copy, size details and summary label in `--on-panel-muted`
+ * (#b8bcc4), the dark theme's `ink-muted`; plan section "3.4 Responsive
+ * layout" reserves muted ink for text that need not be read, so the plan
+ * rule is applied here (specs/014-info-page/T23-responsive-a11y/
+ * change-log.md, section "Canvas mismatches for the owner").
+ *
+ * =============================================================================
+ */
+
+/* =============================================================================
+   SECTION 1: COMPONENT-LEVEL CUSTOM PROPERTIES
+   ============================================================================= */
+
+.size-quote-picker {
+  /* `--brand-bg-dark` (#1a1714 in apps/web) is a warmer brown than the canvas `--night`, so it is not used here. */
+  --size-quote-picker-bg: var(--brand-night, #0a0d0e);
+  --size-quote-picker-panel: var(--brand-panel, #161e1f);
+  --size-quote-picker-panel-raised: var(--brand-panel-raised, #243031);
+  --size-quote-picker-ink: var(--brand-white, #ffffff);
+  --size-quote-picker-highlight: var(--brand-ochre, #f1cc53);
+  --size-quote-picker-accent-text: var(--brand-accent-text-dark, #c26536);
+  --size-quote-picker-cta-bg: var(--brand-link, #b55329);
+  --size-quote-picker-cta-bg-hover: var(--brand-link-hover, #9f4017);
+  --size-quote-picker-radius: 10px;
+  --size-quote-picker-font: var(--font-sans, 'Inter', system-ui, sans-serif);
+  --size-quote-picker-font-display: var(--font-display, 'Inter Tight', 'Inter', system-ui, sans-serif);
+}
+
+/* =============================================================================
+   SECTION 2: BLOCK -- Section and grid
+   ============================================================================= */
+
+.size-quote-picker {
+  padding: 120px 70px;
+  background-color: var(--size-quote-picker-bg);
+  color: var(--size-quote-picker-ink);
+  font-family: var(--size-quote-picker-font);
+}
+
+.size-quote-picker__inner {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: 30px;
+  align-items: start;
+  max-width: 1300px;
+  margin: 0 auto;
+}
+
+.size-quote-picker__intro {
+  grid-column: span 5;
+}
+
+.size-quote-picker__controls {
+  grid-column: 7 / span 6;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* =============================================================================
+   SECTION 3: ELEMENTS -- Intro
+   ============================================================================= */
+
+.size-quote-picker__kicker {
+  margin: 0 0 16px;
+  color: var(--size-quote-picker-accent-text);
+  font-family: var(--size-quote-picker-font-display);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 14px;
+  letter-spacing: 1.12px;
+  text-transform: uppercase;
+}
+
+/*
+ * Text colours are set on each text element rather than inherited from the
+ * section: host pages style h2 and p globally (apps/web/src/styles/style.css),
+ * and those element rules would otherwise paint dark text on this dark ground.
+ */
+.size-quote-picker__heading {
+  margin: 0;
+  color: var(--size-quote-picker-ink);
+  font-family: var(--size-quote-picker-font-display);
+  font-size: 47px;
+  font-weight: 500;
+  line-height: 53px;
+}
+
+.size-quote-picker__copy {
+  /* Set explicitly: the site's global `p` rule (light weight) would otherwise apply. */
+  font-weight: 400;
+  max-width: 46ch;
+  margin: 18px 0 0;
+  color: var(--size-quote-picker-ink);
+  font-size: 18px;
+  line-height: 30px;
+}
+
+.size-quote-picker__phone {
+  color: var(--size-quote-picker-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+
+/*
+ * Hover keeps the on-panel ink: host pages recolour every hovered link
+ * (apps/web/src/styles/style.css, `a:hover`), and that brand hover colour has
+ * about 3:1 contrast on this dark ground. The underline carries the affordance.
+ */
+.size-quote-picker__phone:hover {
+  color: var(--size-quote-picker-ink);
+}
+
+.size-quote-picker__phone:focus-visible {
+  outline: 2px solid var(--size-quote-picker-highlight);
+  outline-offset: 2px;
+}
+
+/* =============================================================================
+   SECTION 4: ELEMENTS -- Size buttons
+   ============================================================================= */
+
+.size-quote-picker__sizes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+/**
+ * The picked size changes its border and adds an inset ring in the highlight
+ * colour, so the state is visible without relying on colour alone (the ring
+ * doubles the border width).
+ */
+.size-quote-picker__size {
+  min-height: 56px;
+  padding: 18px;
+  border: 1px solid var(--size-quote-picker-panel-raised);
+  border-radius: var(--size-quote-picker-radius);
+  background-color: var(--size-quote-picker-panel);
+  color: var(--size-quote-picker-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.size-quote-picker__size:hover {
+  border-color: var(--size-quote-picker-accent-text);
+}
+
+.size-quote-picker__size--picked,
+.size-quote-picker__size--picked:hover {
+  border-color: var(--size-quote-picker-highlight);
+  box-shadow: inset 0 0 0 1px var(--size-quote-picker-highlight);
+}
+
+.size-quote-picker__size:focus-visible {
+  outline: 2px solid var(--size-quote-picker-highlight);
+  outline-offset: 2px;
+}
+
+.size-quote-picker__size-name {
+  display: block;
+  font-family: var(--size-quote-picker-font-display);
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 26px;
+}
+
+.size-quote-picker__size-meta {
+  display: block;
+  margin-top: 4px;
+  color: var(--size-quote-picker-ink);
+  font-size: 16px;
+  line-height: 22px;
+}
+
+/* =============================================================================
+   SECTION 5: ELEMENTS -- Summary and quote button
+   ============================================================================= */
+
+.size-quote-picker__summary {
+  padding: 20px 22px;
+  border: 1px solid var(--size-quote-picker-panel-raised);
+  border-radius: var(--size-quote-picker-radius);
+  background-color: var(--size-quote-picker-panel);
+}
+
+.size-quote-picker__summary-label {
+  /* Set explicitly: the site's global `p` rule (light weight) would otherwise apply. */
+  font-weight: 400;
+  margin: 0 0 6px;
+  color: var(--size-quote-picker-ink);
+  font-size: 16px;
+  line-height: 22px;
+}
+
+.size-quote-picker__summary-text {
+  margin: 0;
+  color: var(--size-quote-picker-ink);
+  font-family: var(--size-quote-picker-font-display);
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 28px;
+}
+
+.size-quote-picker__cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 14px 24px;
+  border: 0;
+  border-radius: var(--size-quote-picker-radius);
+  background-color: var(--size-quote-picker-cta-bg);
+  color: var(--size-quote-picker-ink);
+  font-family: var(--size-quote-picker-font-display);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 19px;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.size-quote-picker__cta:hover:not(:disabled) {
+  background-color: var(--size-quote-picker-cta-bg-hover);
+}
+
+.size-quote-picker__cta:focus-visible {
+  outline: 2px solid var(--size-quote-picker-highlight);
+  outline-offset: 2px;
+}
+
+.size-quote-picker__cta:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .size-quote-picker__size,
+  .size-quote-picker__cta {
+    transition: none;
+  }
+}
+
+/* =============================================================================
+   SECTION 6: RESPONSIVE
+   ============================================================================= */
+
+/** Tablet: intro above the controls; four sizes in one row. */
+@media (max-width: 1024px) {
+  .size-quote-picker {
+    padding: 88px 40px;
+  }
+
+  .size-quote-picker__inner {
+    display: block;
+  }
+
+  .size-quote-picker__controls {
+    gap: 16px;
+    margin-top: 32px;
+  }
+
+  .size-quote-picker__heading {
+    font-size: 38px;
+    line-height: 44px;
+  }
+
+  .size-quote-picker__sizes {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/** Phone: two sizes per row and a full-width quote button. */
+@media (max-width: 640px) {
+  .size-quote-picker {
+    padding: 64px 20px;
+  }
+
+  .size-quote-picker__heading {
+    font-size: 32px;
+    line-height: 36px;
+  }
+
+  .size-quote-picker__copy {
+    font-size: 17px;
+    line-height: 27px;
+  }
+
+  .size-quote-picker__sizes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .size-quote-picker__cta {
+    width: 100%;
+  }
+}

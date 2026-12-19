@@ -18,6 +18,7 @@ on:
       - '**-sales-discount'
       - '**-panel-phase-1'
       - '**-panel-phase-2'
+      - '**-info-page'
   pull_request:
     branches:
       - main
@@ -321,6 +322,18 @@ jobs:
 
       - name: Build all packages
         run: pnpm build
+
+      # Checks the prerendered pages of the web build: files exist, no template
+      # placeholder is left, expected JSON-LD types are present, and the pages
+      # in PAGE_EXPECTATIONS carry their title, canonical URL and a single h1
+      # (apps/web/scripts/verify-build.ts).
+      - name: Verify prerendered pages
+        run: pnpm --filter @modular-house/web verify:build
+
+      # Checks that dist/client/sitemap.xml lists every public route of
+      # apps/web/src/routes-metadata.ts (apps/web/scripts/verify-sitemap.ts).
+      - name: Verify sitemap
+        run: pnpm --filter @modular-house/web verify:sitemap
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4

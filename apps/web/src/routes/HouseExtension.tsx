@@ -65,6 +65,8 @@ import {
   FOOTER_CTA_CONFIG,
   FOOTER_CTA_ACTIONS,
 } from '../data/house-extension-data';
+import { HOW_WE_BUILD_CONTEXT_LINK_LABEL, HOW_WE_BUILD_PATH } from '../data/how-we-build-links';
+import './HouseExtension.css';
 
 
 const HouseExtension: React.FC = () => {
@@ -209,6 +211,11 @@ const HouseExtension: React.FC = () => {
           Material Symbol icons. A floating badge overlay displays the steel
           frame construction credential. White background for visual contrast
           with the preceding dark bespoke banner.
+
+          Below the showcase, on the same white ground, a text link leads to
+          the layer-by-layer explanation of the structure (/how-we-build;
+          specs/014-info-page/plan.md, section "4. Page and Routing", last
+          bullet). It is page markup, so FeatureShowcase is unchanged.
           =================================================================== */}
       <div id="quality-trust">
         <FeatureShowcase
@@ -225,6 +232,9 @@ const HouseExtension: React.FC = () => {
           backgroundColor="white"
           iconVariant="filled"
         />
+        <p className="house-extension__inside-link">
+          <Link to={HOW_WE_BUILD_PATH}>{HOW_WE_BUILD_CONTEXT_LINK_LABEL}</Link>
+        </p>
       </div>
 
 

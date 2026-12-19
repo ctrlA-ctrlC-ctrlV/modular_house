@@ -50,3 +50,24 @@ export const CustomContent: Story = {
     button1Text: 'View Models',
   },
 };
+
+/**
+ * Explore link hidden (`showExploreLink={false}`): the call-to-action button
+ * is the only link to the next section, as on an information page whose
+ * button already scrolls to the content below the hero.
+ */
+export const WithoutExploreLink: Story = {
+  args: {
+    backgroundImage: 'https://placehold.co/1920x1080',
+    subtitle: 'How it works',
+    title: (
+      <>
+        What is inside every room, <span className="text-highlight">layer by layer</span>
+      </>
+    ),
+    description: 'Scroll down to see each layer and what it does.',
+    button1Text: 'See What Is Inside',
+    button1Link: '#explore',
+    showExploreLink: false,
+  },
+};

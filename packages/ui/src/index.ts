@@ -40,5 +40,71 @@ export { FooterCTA, type FooterCTAProps, type FooterCTAAction } from './componen
 export { PromoBanner, type PromoBannerProps, type PromoBannerVariant } from './components/PromoBanner/PromoBanner';
 export { EventNewsBanner, type EventNewsBannerProps } from './components/EventNewsBanner/EventNewsBanner';
 export { LocationMap, type LocationMapProps, type LocationMapTravelMode } from './components/LocationMap/LocationMap';
+export { type KnownBuildPartId, type BuildPartId, type LayerIllustration, type LayerOptionGroup, type BuildLayer, type BuildPart } from './components/LayerExplorer/layer-explorer.types';
+export { getMarkerNumber, getProgressSegments, getSegmentIndex, formatPartLabel } from './components/LayerExplorer/layer-explorer.utils';
+export { LayerTabs, type LayerTabsProps, type LayerTabItem } from './components/LayerTabs/LayerTabs';
+export { LayerCard, DEFAULT_LAYER_CARD_LABELS, type LayerCardProps, type LayerCardLabels } from './components/LayerCard/LayerCard';
+export { useDwell, type UseDwellCallback } from './components/LayerExplorer/useDwell';
+export {
+  useHashSelection,
+  resolveHashTarget,
+  type UseHashSelectionOptions,
+  type UseHashSelectionResult,
+  type HashTarget,
+} from './components/LayerExplorer/useHashSelection';
+export {
+  useCurrentLayer,
+  createIntersectionObserver,
+  type UseCurrentLayerOptions,
+  type UseCurrentLayerResult,
+  type CreateLayerObserver,
+  type LayerObserver,
+  type LayerObserverCallback,
+  type LayerObserverEntry,
+  type LayerObserverOptions,
+} from './components/LayerExplorer/useCurrentLayer';
+export {
+  LayerPanel,
+  renderLayerIllustration,
+  getLayerIllustrationPreload,
+  type LayerIllustrationPreload,
+  DEFAULT_LAYER_PANEL_LABELS,
+  type LayerPanelProps,
+  type LayerPanelLabels,
+} from './components/LayerPanel/LayerPanel';
+export {
+  LayerExplorer,
+  type LayerExplorerProps,
+  type LayerViewEvent,
+  type StickyTopOffset,
+} from './components/LayerExplorer/LayerExplorer';
+export {
+  BuilderChecklist,
+  DEFAULT_BUILDER_CHECKLIST_LABELS,
+  BUILDER_CHECKLIST_CONFIRMATION_MS,
+  type BuilderChecklistProps,
+  type BuilderChecklistLabels,
+  type ChecklistRow,
+  type ChecklistColumnLabels,
+  type ChecklistCopyResult,
+} from './components/BuilderChecklist/BuilderChecklist';
+export {
+  formatChecklistText,
+  copyPlainText,
+  type ChecklistCopyOutcome,
+  type CopyEnvironment,
+  type PlainTextClipboard,
+} from './components/BuilderChecklist/builder-checklist.utils';
+export {
+  SizeQuotePicker,
+  DEFAULT_SIZE_QUOTE_PICKER_LABELS,
+  formatDefaultSizeMeta,
+  formatDefaultQuoteSummary,
+  type SizeQuotePickerProps,
+  type SizeQuotePickerLabels,
+  type QuoteSizeOption,
+  type QuotePhoneLink,
+  type QuoteSizeFormatter,
+} from './components/SizeQuotePicker/SizeQuotePicker';
 export * from './types';
 // Add your shared UI components here

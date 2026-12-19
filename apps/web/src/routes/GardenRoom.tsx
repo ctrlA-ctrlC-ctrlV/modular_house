@@ -65,7 +65,13 @@ import {
   INFINITE_GALLERY_IMAGES,
   GARDEN_ROOM_COMPARISON_CATEGORIES,
 } from '../data/garden-room-data';
+import {
+  PLANNING_INFO_BODY,
+  PLANNING_SOURCE_URL,
+  PLANNING_STATUS_ITEMS,
+} from '../data/planning-rules';
 import { PROMO_CONFIG } from '../data/promo-config';
+import { HOW_WE_BUILD_CONTEXT_LINK_LABEL, HOW_WE_BUILD_PATH } from '../data/how-we-build-links';
 import './GardenRoom.css';
 
 
@@ -255,7 +261,7 @@ const GardenRoom: React.FC = () => {
       {/* ===================================================================
           Section 2 — Product Range (Detail Cards)
           ===================================================================
-          Displays four garden room product cards (15, 25, 35, 45 square
+          Displays four garden room product cards (15, 25, 32, 45 square
           metres) in a responsive grid. Product data is sourced from the
           centralised GARDEN_ROOM_PRODUCTS constant in garden-room-data.ts.
           This is the scroll target for the ProductShowcase rows above.
@@ -276,14 +282,10 @@ const GardenRoom: React.FC = () => {
               eyebrow="Regulations"
               heading="Do You Need Planning Permission?"
               headingLevel={3}
-              body="Under current Irish law, garden rooms up to 25m² are exempt from planning permission when they meet certain conditions. New legislation is being prepared to increase this threshold, allowing garden rooms up to 45m² without planning permission."
-              statusItems={[
-                { label: 'Up to 25m²', status: 'active', tag: 'Exempt' },
-                { label: '35m²', status: 'pending', tag: 'Pending' },
-                { label: '45m²', status: 'pending', tag: 'Pending' },
-              ]}
+              body={PLANNING_INFO_BODY}
+              statusItems={PLANNING_STATUS_ITEMS}
               link={{
-                href: 'https://www.irishtimes.com/politics/2025/06/04/garden-rooms-and-attics-what-are-the-proposed-changes-to-regulations/',
+                href: PLANNING_SOURCE_URL,
                 text: 'Learn More About Planning',
                 openInNewTab: true,
               }}
@@ -371,7 +373,7 @@ const GardenRoom: React.FC = () => {
           legislationNote={
             <p>
               <strong>Legislation Update:</strong>{' '}
-              Legislation Update: As of July 2026, Ireland's planning rules just got a lot more generous for garden buildings. Standard garden rooms are now exempt up to 30m² (up from 25m²) — and for the first time, livable garden homes between 32m² and 45m² can be built without a full planning application too, subject to meeting the regulation's conditions.
+              As of July 2026, Ireland's planning rules just got a lot more generous for garden buildings. Standard garden rooms are now exempt up to 30m² (up from 25m²) — and for the first time, livable garden homes between 32m² and 45m² can be built without a full planning application too, subject to meeting the regulation's conditions.
             </p>
           }
           featuresEyebrow="INCLUDED AS STANDARD"
@@ -414,6 +416,13 @@ const GardenRoom: React.FC = () => {
                 Ireland, our system delivers the precision of factory-built
                 construction with the warmth, finish, and everyday comfort of a
                 fully insulated modern living space.
+              </p>
+              {/* Contextual link to the layer-by-layer explanation of the
+                  structure (specs/014-info-page/plan.md, section "4. Page and
+                  Routing", last bullet), placed through the existing
+                  `introText` prop so FeatureSection's markup is unchanged. */}
+              <p>
+                <Link to={HOW_WE_BUILD_PATH}>{HOW_WE_BUILD_CONTEXT_LINK_LABEL}</Link>
               </p>
             </>
           }

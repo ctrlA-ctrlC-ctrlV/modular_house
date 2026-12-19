@@ -1,0 +1,168 @@
+/* =============================================================================
+   HowWeBuild Route -- Page-Level Styles
+   =============================================================================
+
+   PURPOSE:
+   Styles that belong to the /how-we-build page composition rather than to any
+   shared component: the hero's height and text placement, and the explorer
+   intro. Every other section is styled by its own component in
+   @modular-house/ui.
+
+   LAYOUT (values from specs/014-info-page/design/canvas/PicPageD.dc.html,
+   PicPageT.dc.html and PicPageM1.dc.html):
+   - Hero: overlay variant, 620px desktop, 600px tablet, 560px phone. The
+     text block sits on the left so the steel frame and workers on the right
+     half of the photograph stay uncovered
+     (specs/014-info-page/design/README.md, section "Asset notes for T06 and
+     T16").
+   - Explorer intro: 96px 70px 40px padding desktop, 72px 40px 40px tablet,
+     56px 20px 28px phone; heading 57/63, 38/44, 32/36; text 20/32 (18/29
+     phone), max 680px, in the title colour.
+
+   ARCHITECTURE:
+   The hero rules are scoped to `.how-we-build__hero.hero-container`, the
+   pattern apps/web/src/styles/landing-hero.css uses for the Landing page, so
+   other pages using HeroWithSideText are unaffected.
+
+   BEM naming: block = "how-we-build", elements use double underscores.
+   ============================================================================= */
+
+/* ---------------------------------------------------------------------------
+   Page tokens
+   --------------------------------------------------------------------------- */
+
+/*
+ * The brand tokens are defined in apps/web/src/styles, which every public page
+ * loads, so they carry no fallbacks here.
+ */
+.how-we-build {
+  --how-we-build-bg-alt: var(--brand-bg-secondary);
+  --how-we-build-title: var(--brand-title);
+  --how-we-build-accent-text: var(--brand-link);
+  --how-we-build-font-display: var(--font-display, 'Inter Tight', 'Inter', system-ui, sans-serif);
+}
+
+/* ---------------------------------------------------------------------------
+   Hero: fixed height, text on the left
+   --------------------------------------------------------------------------- */
+
+.how-we-build__hero.hero-container {
+  height: 620px;
+  min-height: 0;
+  max-height: none;
+}
+
+/* Left-align the title block; the component default pushes it to the right. */
+.how-we-build__hero.hero-container .hero-main-area {
+  justify-content: flex-start;
+}
+
+.how-we-build__hero.hero-container .hero-text-block {
+  max-width: 760px;
+  margin: 0;
+}
+
+/* The lead sits under the title column rather than across the full width. */
+.how-we-build__hero.hero-container .hero-footer-left {
+  max-width: 620px;
+}
+
+@media (max-width: 1024px) {
+  .how-we-build__hero.hero-container {
+    height: 600px;
+  }
+}
+
+@media (max-width: 768px) {
+  .how-we-build__hero.hero-container {
+    height: 560px;
+    max-height: none;
+  }
+
+  /* Restore a full-height wrapper so the content can sit at the bottom. */
+  .how-we-build__hero.hero-container .hero-content-wrapper {
+    height: 100%;
+    justify-content: flex-end;
+  }
+
+  /* Remove the component's 45% top offsets; the fixed height already reserves room for the header. */
+  .how-we-build__hero.hero-container .hero-main-area {
+    flex: 0 0 auto;
+    padding-top: 0;
+  }
+
+  .how-we-build__hero.hero-container .hero-footer-area {
+    padding-top: 0;
+  }
+
+  .how-we-build__hero.hero-container .hero-description {
+    font-size: 17px;
+    line-height: 27px;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Explorer intro
+   --------------------------------------------------------------------------- */
+
+.how-we-build__intro {
+  padding: 96px 70px 40px;
+  background-color: var(--how-we-build-bg-alt);
+}
+
+.how-we-build__kicker {
+  margin: 0 0 16px;
+  color: var(--how-we-build-accent-text);
+  font-family: var(--how-we-build-font-display);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 14px;
+  letter-spacing: 1.12px;
+  text-transform: uppercase;
+}
+
+.how-we-build__heading {
+  margin: 0;
+  color: var(--how-we-build-title);
+  font-family: var(--how-we-build-font-display);
+  font-size: 57px;
+  font-weight: 500;
+  line-height: 63px;
+}
+
+.how-we-build__intro-text {
+  max-width: 680px;
+  margin: 18px 0 0;
+  color: var(--how-we-build-title);
+  /* Regular weight: the site's global `p` rule sets a light weight (300), too thin for reading text. */
+  font-weight: 400;
+  font-size: 20px;
+  line-height: 32px;
+}
+
+@media (max-width: 1024px) {
+  .how-we-build__intro {
+    padding: 72px 40px 40px;
+  }
+
+  .how-we-build__heading {
+    font-size: 38px;
+    line-height: 44px;
+  }
+}
+
+@media (max-width: 640px) {
+  .how-we-build__intro {
+    padding: 56px 20px 28px;
+  }
+
+  .how-we-build__heading {
+    font-size: 32px;
+    line-height: 36px;
+  }
+
+  .how-we-build__intro-text {
+    font-size: 18px;
+    line-height: 29px;
+  }
+}

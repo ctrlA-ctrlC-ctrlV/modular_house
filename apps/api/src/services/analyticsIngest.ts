@@ -30,20 +30,13 @@
  * `vi.useFakeTimers({ toFake: ['Date'] })`, so the default clock reads the
  * faked system time — both paths yield deterministic timestamps.
  */
-import { PrismaClient, type AnalyticsSourceGroup } from '@prisma/client';
+import type { AnalyticsSourceGroup } from '@prisma/client';
 import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
 import { isbot } from 'isbot';
 import { classify, extractReferrerHost } from './trafficSource.js';
+import { prisma } from '../lib/prisma.js';
 import { logger } from '../middleware/logger.js';
-
-// ---------------------------------------------------------------------------
-// Module-level Prisma client (mirrors services/submissions.ts)
-// ---------------------------------------------------------------------------
-// A single shared client is the repository convention; the test DB is
-// selected by DATABASE_URL in the test environment, so the same module works
-// against both the dev and port-5434 test databases.
-const prisma = new PrismaClient();
 
 // ---------------------------------------------------------------------------
 // Payload schema — M2 shape, unknown keys rejected (T092 hardening pass)

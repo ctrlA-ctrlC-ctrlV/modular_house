@@ -405,6 +405,87 @@ describe('POST /submissions/enquiry - Contract Tests', () => {
       expect(response.body.details).toHaveLength(4); // firstName, email, phone, consent
     });
 
+    /*
+     * Source page validation. The quick enquiry form on /house-extensions
+     * sends sourcePage 'house-extensions' (apps/web/src/routes/HouseExtension.tsx),
+     * so the schema must accept that value; unknown values remain rejected.
+     */
+    it('should accept the house-extensions source page used by the quick enquiry form', async () => {
+      const houseExtensionSubmission = {
+        firstName: 'John',
+        email: 'john.doe@example.com',
+        phone: '+353 1 234 5678',
+        address: '123 Main Street, Dublin',
+        preferredProduct: 'House Extension',
+        message: 'Preferred extension size: 30m2',
+        consent: true,
+        website: '',
+        sourcePage: 'house-extensions',
+      };
+
+      await request(app)
+        .post('/submissions/enquiry')
+        .send(houseExtensionSubmission)
+        .expect(200);
+
+      expect(mockedSubmissionsService.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          submissionData: expect.objectContaining({ sourcePage: 'house-extensions' }),
+          sourcePageSlug: 'house-extensions',
+        })
+      );
+    });
+
+    /*
+     * The "Get a Free Quote" button on /how-we-build opens the same quick
+     * enquiry form with the picked garden room size pre-filled, and submits
+     * sourcePage 'how-we-build' (specs/014-info-page/implementation-script.md,
+     * section "Decisions already made", item 7).
+     */
+    it('should accept the how-we-build source page used by the quick enquiry form', async () => {
+      const howWeBuildSubmission = {
+        firstName: 'John',
+        email: 'john.doe@example.com',
+        phone: '+353 1 234 5678',
+        address: '123 Main Street, Dublin',
+        preferredProduct: 'Garden Room',
+        message: 'Preferred room size: The Studio (25m²)',
+        consent: true,
+        website: '',
+        sourcePage: 'how-we-build',
+      };
+
+      await request(app)
+        .post('/submissions/enquiry')
+        .send(howWeBuildSubmission)
+        .expect(200);
+
+      expect(mockedSubmissionsService.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          submissionData: expect.objectContaining({ sourcePage: 'how-we-build' }),
+          sourcePageSlug: 'how-we-build',
+        })
+      );
+    });
+
+    it('should return 400 for an unknown sourcePage value', async () => {
+      const response = await request(app)
+        .post('/submissions/enquiry')
+        .send({
+          firstName: 'John',
+          email: 'john.doe@example.com',
+          phone: '+353 1 234 5678',
+          preferredProduct: 'Garden Room',
+          consent: true,
+          sourcePage: 'not-a-page',
+        })
+        .expect(400);
+
+      expect(response.body.details).toEqual(
+        expect.arrayContaining([expect.objectContaining({ field: 'sourcePage' })])
+      );
+    });
+
     it('should return 400 for invalid preferredProduct value', async () => {
       const invalidSubmission = {
         firstName: 'John',

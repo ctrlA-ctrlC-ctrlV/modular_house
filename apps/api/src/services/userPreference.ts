@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { PrismaClient } from '@prisma/client';
+import type { PrismaClient } from '@prisma/client';
+import { prisma as sharedPrisma } from '../lib/prisma.js';
 
 // ---------------------------------------------------------------------------
 // Validation schema (H1)
@@ -39,7 +40,7 @@ export class UserPreferenceService {
   private readonly prisma: PrismaClient;
 
   constructor(prisma?: PrismaClient) {
-    this.prisma = prisma ?? new PrismaClient();
+    this.prisma = prisma ?? sharedPrisma;
   }
 
   // -------------------------------------------------------------------------

@@ -167,6 +167,20 @@ describe('Cookie policy route reachability (T054, T-F4)', () => {
     }
   });
 
+  it('explains what happens to analytics cookies when consent is withdrawn', async () => {
+    renderRoute('/cookie-policy');
+
+    const main = await screen.findByRole('main');
+    await waitFor(() => {
+      expect(main).toHaveTextContent(
+        'You can change your mind at any time with the control below. Doing so clears your stored ' +
+          'choice, deletes our own analytics cookies (mh_vid and mh_sid) and shows the banner again. ' +
+          'Choosing Necessary Cookies Only also deletes them. Cookies already set by Google Analytics ' +
+          'are not deleted by this control; you can remove them in your browser settings.',
+      );
+    });
+  });
+
   it('does not fall through to the 404 catch-all', async () => {
     renderRoute('/cookie-policy');
 

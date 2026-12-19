@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Header as UIHeader, MenuItem, HeaderVariant } from '@modular-house/ui'
+import { HOW_WE_BUILD_NAV_LABEL, HOW_WE_BUILD_PATH } from '../data/how-we-build-links'
 
 // ===========================================================================
 // Types & Interfaces
@@ -58,6 +59,8 @@ function Header({ variant = 'dark', positionOver = true }: HeaderProps) {
     { label: 'Home', href: '/' }, // Standard practice is usually Logo = Home, but can be added back if needed
     { label: 'Garden Room', href: '/garden-rooms' },
     { label: 'House Extensions', href: '/house-extensions' },
+    // Information page on the structure (specs/014-info-page/plan.md, section "3.1 Reused", Header row)
+    { label: HOW_WE_BUILD_NAV_LABEL, href: HOW_WE_BUILD_PATH },
     //{ label: 'Gallery', href: '/gallery' },
     //{ label: 'About', href: '/about' },
     { label: 'Contact', href: '/contact' }

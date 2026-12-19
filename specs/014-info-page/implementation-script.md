@@ -685,13 +685,15 @@ made" item 6). Run `pnpm --filter @modular-house/ui test` and `pnpm --filter @mo
   > moved off `on-panel-muted`. Follow-up (owner decision): the explorer scrolls the page's scroll container,
   > not only `window`, and the page passes a sticky offset of 0. See `T23-responsive-a11y/change-log.md`.
 
-- [ ] **T24. Release checks and launch list.** Folder: `T24-release-checks`.
+- [x] **T24. Release checks and launch list.** Folder: `T24-release-checks`.
   Sources: plan section "7. Task Order", step 8; plan section "8. Open Before Launch".
   Outcome: all checks below run and are recorded; `specs/014-info-page/T24-release-checks/
   launch-checklist.md` lists every item of plan section 8 with its status, plus the manual checks of
   plan section "6. Testing" (VoiceOver and NVDA, Lighthouse accessibility 100, CLS < 0.05, usability with
   customers aged 45+) for the owner.
   Done when: every check passes or its failure is recorded as it is; `graphify update .` has run.
+  > note: Lighthouse run with `lhci collect` only (the repo config uploads publicly and its `/index.html` URLs
+  > measure a 404 swap); 4 findings recorded, none fixed. See `T24-release-checks/launch-checklist.md`.
 
 ## Rules
 

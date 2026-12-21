@@ -93,7 +93,7 @@ named beside the task.
   > note: by owner decision, mailer logs also drop recipient addresses and subjects (recipient domain
   > kept). See `E05-send-or-throw/change-log.md`.
 
-- [ ] **E06. Auth email uses the shared mailer and fails loudly.** Folder: `E06-auth-mailer-wiring`.
+- [x] **E06. Auth email uses the shared mailer and fails loudly.** Folder: `E06-auth-mailer-wiring`.
   Fixes causes B and D.
   Sources: plan section "2. Causes", items B and D; `apps/api/src/routes/admin/auth.ts` (OTP resend near
   line 312, password reset near line 397); `apps/api/src/services/auth.ts` (constructor at line 121, OTP
@@ -111,6 +111,8 @@ named beside the task.
   - a grep-style test asserts that `new MailerService(` appears only in `mailer.ts`.
 
   Done when: the tests pass, and the API suite is green (`--no-file-parallelism`).
+  > note: routes use the shared singleton; 14 existing test mocks gained `sendEmailOrThrow`. See
+  > `E06-auth-mailer-wiring/change-log.md`.
 
 ## Phase 3: alerting (plan section 4)
 

@@ -61,11 +61,15 @@ vi.mock('../../src/services/loginCode.js', () => ({
 }));
 
 const mockMailerSend = vi.hoisted(() => vi.fn());
-vi.mock('../../src/services/mailer.js', () => ({
-  MailerService: class {
+vi.mock('../../src/services/mailer.js', () => {
+  // AuthService defaults to the shared `mailer` singleton and sends with
+  // `sendEmailOrThrow` (email-delivery E06); both methods share one mock.
+  class MockMailerService {
     sendEmail = mockMailerSend;
-  },
-}));
+    sendEmailOrThrow = mockMailerSend;
+  }
+  return { MailerService: MockMailerService, mailer: new MockMailerService() };
+});
 
 // ---------------------------------------------------------------------------
 // Module under test (imported after mocks)

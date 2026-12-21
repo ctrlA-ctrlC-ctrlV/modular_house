@@ -25,6 +25,13 @@ vi.mock('../../src/services/mailer.js', () => {
       attempt: 1,
       timestamp: new Date(),
     });
+    // Auth flows call `sendEmailOrThrow` (email-delivery E06).
+    sendEmailOrThrow = vi.fn().mockResolvedValue({
+      success: true,
+      messageId: 'mock-message-id',
+      attempt: 1,
+      timestamp: new Date(),
+    });
     close = vi.fn().mockResolvedValue(undefined);
   }
   return {

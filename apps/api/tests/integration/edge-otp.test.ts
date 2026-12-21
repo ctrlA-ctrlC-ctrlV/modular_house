@@ -48,6 +48,9 @@ const { sendEmailMock, closeMock } = vi.hoisted(() => ({
 vi.mock('../../src/services/mailer.js', () => {
   class MockMailerService {
     sendEmail = sendEmailMock;
+    // Auth flows call `sendEmailOrThrow` (email-delivery E06); it shares the
+    // same mock, so a rejected send still simulates a delivery failure.
+    sendEmailOrThrow = sendEmailMock;
     close = closeMock;
   }
   return {

@@ -22,7 +22,7 @@ import jwt, { type SignOptions } from 'jsonwebtoken';
 import type { PrismaClient } from '@prisma/client';
 import { prisma as sharedPrisma } from '../lib/prisma.js';
 import { LoginCodeService } from './loginCode.js';
-import { MailerService } from './mailer.js';
+import { mailer, type MailerService } from './mailer.js';
 import { logger } from '../middleware/logger.js';
 import { config } from '../config/env.js';
 import {
@@ -125,7 +125,8 @@ export class AuthService {
     this.jwtSecret = config.security.jwtSecret;
     this.jwtExpiresIn = config.security.jwtExpiresIn;
     this.loginCodeService = loginCodeService ?? new LoginCodeService(this.prisma, this.clock);
-    this.mailerService = mailerService ?? new MailerService();
+    // One mailer per process: the shared singleton, unless a test injects one.
+    this.mailerService = mailerService ?? mailer;
 
     if (
       config.app.nodeEnv === 'production' &&
@@ -257,8 +258,10 @@ export class AuthService {
     // back the issued code row so it does not orphan or count toward the
     // F2 throttle window, and surface a clear non-technical error so the
     // user can retry (spec "Email delivery delay or failure").
+    // `sendEmailOrThrow` (not `sendEmail`, which never throws) makes a failed
+    // delivery reach the catch block below.
     try {
-      await this.mailerService.sendEmail({
+      await this.mailerService.sendEmailOrThrow({
         to: user.email,
         subject: 'Your login verification code',
         text: `Your verification code is: ${code}\n\nThis code expires in 10 minutes.`,

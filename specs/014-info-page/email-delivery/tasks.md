@@ -26,7 +26,7 @@ named beside the task.
   > `unclassified` (C needs at least one attempt); email addresses in reasons are redacted; branch cut
   > from `014-info-page` because `main` lacks this plan. See `E01-outage-report/change-log.md`.
 
-- [ ] **E02. Diagnosis findings (owner run).** Folder: `E02-diagnosis`.
+- [x] **E02. Diagnosis findings (owner run).** Folder: `E02-diagnosis`.
   Needs: owner input "Production evidence".
   Sources: plan sections "1. Evidence to collect" and "2. Causes found in the code".
   Outcome: `E02-diagnosis/findings.md`. It records the start date of the outage, the counts by status,
@@ -35,6 +35,9 @@ named beside the task.
   Tests first: none (records only).
   Done when: the owner has confirmed the findings. If the cause is C, the owner fixes the credentials or
   sender on the server, and the code tasks below still go ahead.
+  > note: verdict C (stale `MAIL_PASS` GitHub secret) made silent by A. Container log lines were not
+  > collected and `test-email.ts` was not run; the owner's live-site check and a local `verify()` stand in.
+  > See `E02-diagnosis/change-log.md`.
 
 ## Phase 2: fix (plan section 3)
 

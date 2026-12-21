@@ -1,5 +1,29 @@
 # Change log: E03 Injectable transport for MailerService
 
+## [2026-12-21T16:40:00+00:00] - docs(email-delivery): record the e03 4xx retry change
+
+**Outcome sought:** review finding 1 (nit) in `review-log.md`: the 4xx part of the retry change was not
+recorded accurately.
+**Sources:** `E03-injectable-transport/review-log.md`, findings 1 to 3.
+
+### Red
+- Not applicable (records only).
+
+### Green
+- Files changed: this change log (the Deviations entry below now states that every 4xx is retried) and
+  `tasks.md` (the E03 note says the same).
+
+### Checks
+- none (no code changed)
+
+### Deviations
+- Finding 2 (the verify TTL is a literal, not a `config` value) is carried into E04, which adds the mail
+  verification settings to `config`.
+
+### Open for the owner
+- Finding 3: `sendWithRetry` logs the recipient (`to`) and subject. This predates E03, but it conflicts with
+  "Decisions already made", item 6, and no task removes it.
+
 ## [2026-12-21T16:00:00+00:00] - feat(api): make the mailer transport and clock injectable
 
 **Outcome sought:** the `MailerService` constructor takes an optional `MailerDependencies` object
@@ -42,8 +66,11 @@ decision of 2026-12-21 on 5xx retries (see Deviations).
 - **5xx replies are no longer retried (owner decision, 2026-12-21).** The task's test requires that a `550`
   is not retried, but the existing `shouldRetry` retried every 5xx, which contradicts "the defaults leave
   production behaviour unchanged". The owner chose to follow SMTP reply classes: 4xx and network errors are
-  retried; 5xx (for example `550` and `535`) fail at once. Production behaviour therefore changes for
-  permanent rejections: they fail after 1 attempt instead of 3, about 6 seconds sooner. `535` and `451`
+  retried; 5xx (for example `550` and `535`) fail at once. Production behaviour therefore changes in two
+  ways: permanent rejections fail after 1 attempt instead of 3, about 6 seconds sooner; and every 4xx reply
+  is now retried, where before a 4xx was retried only when its error code was a network code or its text
+  contained "timeout", "connection", "network" or "temporarily" (for example, `451 Temporary local problem`
+  used to fail after 1 attempt and now gets up to 3). `535` and `451`
   regression tests were added alongside the required `550` case.
 - `MailClock` has a `sleep` member as well as `now`, so the retry back-off can be injected and tests do not
   wait 6 seconds. This sits within the task's `clock` dependency.

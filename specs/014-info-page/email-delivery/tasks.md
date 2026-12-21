@@ -50,8 +50,8 @@ named beside the task.
   `from`, `to`, `subject` and attachments it is given; the retry runs on `ECONNRESET` and stops after 3
   attempts; a `550` error is not retried.
   Done when: the tests pass with no network access, and the existing API suite is still green.
-  > note: by owner decision (2026-12-21), SMTP 5xx replies are no longer retried (4xx and network errors
-  > still are), which changes production behaviour for permanent rejections. `MailClock` also has `sleep`.
+  > note: by owner decision (2026-12-21), retries follow SMTP reply classes: 5xx is no longer retried, and
+  > every 4xx is now retried (before, only 4xx with network or "temporarily" text was). `MailClock` has `sleep`.
   > See `E03-injectable-transport/change-log.md`.
 
 - [ ] **E04. MailTransportHealth re-verifies.** Folder: `E04-transport-health`. Fixes cause A.

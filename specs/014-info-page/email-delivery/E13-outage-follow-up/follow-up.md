@@ -9,7 +9,8 @@
 During the outage (2026-11-17 to 2026-12-21) every enquiry was stored, but the internal notification to the
 team was not delivered for some of them. Customers who sent those enquiries got no reply from the team. This
 record covers how those customers are followed up. It does not include customer personal data: the
-submission ids, names and contact details stay in the admin panel and in the owner's local report output.
+submission ids stay in the owner's local report output, and names and contact details stay in the production
+database. They are read only through the authenticated CSV export described below.
 
 ## Report run
 
@@ -33,20 +34,21 @@ start. A run with `--since 2026-11-17` would list the same failed submissions.
 | Internal notification failed | 9 (cause C: 1, cause A: 8) |
 | Enquiry lost (missing or invalid email log) | 0 |
 
-All 9 enquiries are stored with their full contents and can be opened in the admin panel (Submissions). No
+All 9 enquiries are stored with their full contents in the production database. The current admin web app has
+no Submissions page, so they are read through the API's CSV export (see "Steps for the team"). No
 customer confirmation is involved: the resend scope is internal notifications only (owner input "Resend
 scope" in `implementation-script.md`).
 
 ## Approach chosen: manual contact
 
-The team contacts each of the 9 customers directly, using the enquiry details in the admin panel.
+The team contacts each of the 9 customers directly, using the enquiry details from the CSV export.
 
 Reasons:
 
 - **Speed.** Some customers have waited up to five weeks. Contacting them directly can start today. E12
   (resend) belongs to Phase 3, which has not been built yet.
 - **Resending adds nothing here.** A resend from E12 delivers the internal notification to the team inbox.
-  The team already has the same details in the admin panel, so a resend would not reach the customer or tell
+  The CSV export gives the team the same details, so a resend would not reach the customer or tell
   the team anything new.
 - **No extra load or risk.** No bulk sending runs against the newly restored SMTP account, and no message is
   sent from tooling that is not yet released.
@@ -56,15 +58,31 @@ outage.
 
 ## Steps for the team
 
-1. In the admin panel, open Submissions and filter to the dates 2026-11-17 to 2026-12-21.
-2. Match the list to the 9 failed ids in the owner's local report output (the `failed` array in the JSON
-   summary).
-3. Contact each customer through the details in the enquiry. Apologise for the delay and answer the request.
-4. Track progress outside this repository (for example, in the team's CRM or a private sheet). Do not commit
+1. Sign in to the admin web app with an account whose role has the `submissions:export` permission. Copy the
+   bearer token from the `Authorization` header of any `/admin/...` request (browser developer tools,
+   Network tab).
+2. Download the export from the production API (`GET /admin/submissions/export.csv`, defined in
+   `apps/api/src/routes/admin/submissions.ts`):
+
+   ```
+   curl -fsS -H "Authorization: Bearer <token>" -o submissions.csv <API base URL>/admin/submissions/export.csv
+   ```
+
+   The file holds every submission, with the columns `ID`, `Created At`, `First Name`, `Last Name`, `Email`,
+   `Phone`, `Product` and `Message`, among others. The admin web client calls
+   `/admin/submissions/export` without `.csv`, which the API does not serve, so call the endpoint directly.
+3. Match the `ID` column to the 9 failed ids in the owner's local report output (the `failed` array in the
+   JSON summary). Keep only those 9 rows.
+4. Contact each customer through the details in the enquiry. Apologise for the delay and answer the request.
+5. Track progress outside this repository (for example, in the team's CRM or a private sheet). Do not commit
    names, addresses or ids.
+6. Delete `submissions.csv` and any copies after the follow-up. The file holds customer personal data for
+   every submission, not only the 9. Save it outside the repository working tree, and do not email or share
+   it.
 
 ## Sign-off
 
-- Approach: manual contact. Signed off by the owner on 2026-12-21.
+- Approach: manual contact. Signed off by the owner on 2026-12-21. Reconfirmed on 2026-12-21 after review
+  found that the admin web app has no Submissions page. The retrieval route is the authenticated CSV export.
 - Report run: the E02 run (`--since 2026-10-01`) is accepted as the record. Signed off by the owner on
   2026-12-21.

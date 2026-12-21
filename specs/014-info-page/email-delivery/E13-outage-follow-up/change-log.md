@@ -1,5 +1,41 @@
 # Change log: E13 Follow-up list for the outage window
 
+## [2026-12-21T18:00:00+00:00] - docs(email-delivery): fix the e13 follow-up retrieval route after review
+
+**Outcome sought:** review finding 1 (blocking) in `review-log.md`: replace the admin-panel steps with a
+retrieval route that exists, note the personal-data handling of that route, and record the owner's
+reconfirmation.
+**Sources:** `E13-outage-follow-up/review-log.md`, finding 1; `apps/web/src/App.tsx` (admin routes, lines 456
+to 496: login, two-factor, password reset, settings and analytics only); `apps/api/src/app.ts` line 73 (mounts
+`/admin/submissions`); `apps/api/src/routes/admin/submissions.ts` line 31 (`GET /export.csv`,
+`requirePermission('submissions', 'export')`); `apps/api/src/services/submissionsExport.ts` (CSV columns);
+`apps/web/src/lib/apiClient.ts` line 408 (calls `/admin/submissions/export`).
+
+### Red
+- Not applicable (records only).
+
+### Green
+- Files changed: `follow-up.md` (scope, affected-submissions, approach and reasons sections no longer refer
+  to an admin Submissions page; steps rewritten around the authenticated CSV export, with matching against
+  the 9 failed ids and deletion of the file afterwards; sign-off records the owner's reconfirmation), this
+  change log.
+
+### Checks
+- `grep -n "admin panel" E13-outage-follow-up/follow-up.md` -> no matches.
+- `grep -nE "@[a-z0-9-]+\.[a-z]|[0-9a-f]{8}-[0-9a-f]{4}-" E13-outage-follow-up/follow-up.md` -> no matches.
+- Owner reconfirmed on 2026-12-21: manual contact, with the data read through the CSV export.
+
+### Deviations
+- The first entry wrongly assumed that the admin web app lists submissions. The approach (manual contact) is
+  unchanged; only the retrieval route changed, and the owner reconfirmed it.
+- The web client's export call (`/admin/submissions/export`, without `.csv`) does not match the API route. It
+  predates this task and is outside `tasks.md`, so it is recorded, not fixed.
+
+### Open for the owner
+- Fixing the web client's export path, or adding an admin Submissions page, would need a task outside
+  `tasks.md`.
+- Delete the exported CSV after the follow-up.
+
 ## [2026-12-21T17:00:00+00:00] - docs(email-delivery): record the e13 outage follow-up approach
 
 **Outcome sought:** `E13-outage-follow-up/follow-up.md` holds the command run (`email-outage-report.ts --since

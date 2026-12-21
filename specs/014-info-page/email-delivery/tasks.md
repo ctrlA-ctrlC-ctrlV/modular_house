@@ -225,7 +225,8 @@ named beside the task.
   Tests first: none (records only).
   Done when: the owner has signed off the follow-up approach.
   > note: by owner decision, the E02 run (`--since 2026-10-01`, covering the whole window) stands in for a
-  > new `--since 2026-11-17` run; approach is manual contact. Done before Phase 3; E14 waits for Phase 3.
+  > new `--since 2026-11-17` run; approach is manual contact, with the data read through the CSV export
+  > (the admin web app has no Submissions page). Done before Phase 3; E14 waits for Phase 3.
   > See `E13-outage-follow-up/change-log.md`.
 
 - [ ] **E14. Release checks and runbook.** Folder: `E14-release-checks`.

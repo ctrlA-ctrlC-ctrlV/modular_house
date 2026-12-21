@@ -1,5 +1,40 @@
 # Change log: E05 sendEmailOrThrow and EmailDeliveryError
 
+## [2026-12-21T21:00:00+00:00] - fix(api): anchor the smtp status code and accept mailbox rejections
+
+**Outcome sought:** the two nits in the third section of `E05-send-or-throw/review-log.md` (the review of
+`cb67af0`).
+**Sources:** that review log; RFC 3463 (subject 1 "Addressing Status", subject 2 "Mailbox Status").
+
+### Red
+- Test: `apps/api/src/services/__tests__/mailer.test.ts` -
+  `classifies a RCPT TO failure for %s by its enhanced status code only`, for three cases:
+  - a full mailbox (`552 5.2.2`): recipient-level;
+  - a disabled mailbox (`550 5.2.1`): recipient-level;
+  - a relay denial that quotes an IP address (`554 Relay denied for 5.1.20.4`): transport failure.
+- Failure seen: `Tests 3 failed | 19 passed (22)`
+
+### Green
+- Files changed:
+  - `apps/api/src/services/mailer.ts`:
+    - `ENHANCED_STATUS_PATTERN` is anchored to the enhanced code that follows the reply code;
+    - `5.2.1` (mailbox disabled) and `5.2.2` (mailbox full) count as recipient rejections;
+    - other `5.2.x` codes (for example `5.2.3`, message too large) still count as transport failures.
+  - `mailer.test.ts` (3 new cases) and this change log.
+- Passing run: `npx vitest run src/services/__tests__/` -> `Tests 52 passed (52)`
+
+### Checks
+- `pnpm --filter @modular-house/api lint` -> exit 0
+- `pnpm --filter @modular-house/api typecheck` -> exit 0; `npx tsc --noEmit -p tsconfig.test.json` -> no errors
+- `pnpm --filter @modular-house/api test:run -- --no-file-parallelism` -> `Test Files 67 passed (67)`,
+  `Tests 604 passed (604)`
+
+### Deviations
+- none
+
+### Open for the owner
+- none
+
 ## [2026-12-21T19:30:00+00:00] - fix(api): narrow recipient rejections and tidy mailer log fields
 
 **Outcome sought:** the nits in `E05-send-or-throw/review-log.md` (E05 findings 1 to 3) and in the second

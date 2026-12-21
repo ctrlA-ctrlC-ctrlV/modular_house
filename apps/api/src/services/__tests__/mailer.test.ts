@@ -221,6 +221,22 @@ describe('MailerService with an injected transport', () => {
     expect(mailer.health.snapshot()).toMatchObject({ state: 'down', consecutiveFailures: 1 });
   });
 
+  it.each([
+    ['a full mailbox', '552 5.2.2 Mailbox full', 552, 'up', 0],
+    ['a disabled mailbox', '550 5.2.1 Mailbox disabled', 550, 'up', 0],
+    ['a relay denial that quotes an IP address', '554 Relay denied for 5.1.20.4', 554, 'down', 1],
+  ])('classifies a RCPT TO failure for %s by its enhanced status code only', async (_label, response, responseCode, state, failures) => {
+    const transport = new FakeTransport([
+      Object.assign(smtpError({ code: 'EENVELOPE', responseCode, response }), { command: 'RCPT TO' }),
+    ]);
+    const mailer = createMailer(transport);
+    await mailer.ensureReady();
+
+    await mailer.sendEmail({ to: 'team@example.test', subject: 's', text: 't' });
+
+    expect(mailer.health.snapshot()).toMatchObject({ state, consecutiveFailures: failures });
+  });
+
   it('passes the SMTP codes of a failed send to the transport health', async () => {
     const transport = new FakeTransport([
       smtpError({ code: 'EAUTH', responseCode: 535, response: '535 5.7.8 Error: authentication failed' }),

@@ -197,8 +197,20 @@ interface SendLogContext {
 /** SMTP reply codes that reject a recipient address when no enhanced status code says otherwise. */
 const ADDRESS_REJECTION_REPLY_CODES: readonly number[] = [550, 551, 553];
 
-/** Matches an RFC 3463 enhanced status code (`class.subject.detail`) in an SMTP reply. */
-const ENHANCED_STATUS_PATTERN = /\b([245])\.(\d{1,3})\.(\d{1,3})\b/;
+/**
+ * Matches the RFC 3463 enhanced status code (`class.subject.detail`) that
+ * follows the reply code at the start of an SMTP reply, for example
+ * `550 5.1.1`. Anchoring prevents a dotted number elsewhere in the text,
+ * such as an IP address, from being read as a status code.
+ */
+const ENHANCED_STATUS_PATTERN = /^\d{3}[ -]([245])\.(\d{1,3})\.(\d{1,3})\b/;
+
+/**
+ * Mailbox-status codes (RFC 3463, subject 2) that concern one recipient's
+ * mailbox rather than the server: `5.2.1` mailbox disabled, `5.2.2` mailbox
+ * full.
+ */
+const RECIPIENT_MAILBOX_STATUS_DETAILS: readonly string[] = ['1', '2'];
 
 /**
  * Decides whether a failure on the `RCPT TO` command rejects the recipient
@@ -206,8 +218,9 @@ const ENHANCED_STATUS_PATTERN = /\b([245])\.(\d{1,3})\.(\d{1,3})\b/;
  * a server-side fault on that command such as `554 5.7.1 Relay access
  * denied` or `530 5.7.0 Authentication required`.
  *
- * - With an enhanced status code: only permanent address-status codes
- *   (`5.1.x`, RFC 3463 "Addressing Status") qualify.
+ * - With an enhanced status code: permanent address-status codes (`5.1.x`,
+ *   RFC 3463 "Addressing Status") and the recipient mailbox codes `5.2.1`
+ *   (disabled) and `5.2.2` (full) qualify.
  * - Without one: only the 5xx reply codes 550, 551 and 553 qualify.
  * Transient (4xx) failures never qualify; they concern the server.
  */
@@ -220,7 +233,11 @@ function isRecipientAddressRejection(fields: SmtpErrorFields): boolean {
   }
   const enhanced = fields.response === undefined ? null : ENHANCED_STATUS_PATTERN.exec(fields.response);
   if (enhanced !== null) {
-    return enhanced[1] === '5' && enhanced[2] === '1';
+    const [, statusClass, subject, detail] = enhanced;
+    return (
+      statusClass === '5' &&
+      (subject === '1' || (subject === '2' && RECIPIENT_MAILBOX_STATUS_DETAILS.includes(detail)))
+    );
   }
   return ADDRESS_REJECTION_REPLY_CODES.includes(fields.responseCode);
 }

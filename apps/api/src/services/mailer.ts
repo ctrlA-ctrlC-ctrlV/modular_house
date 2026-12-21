@@ -8,14 +8,19 @@
  * pooled SMTP transport.
  *
  * RESPONSIBILITIES:
- * - Build the transport (pooled Nodemailer SMTP by default) and verify it.
+ * - Build the transport (pooled Nodemailer SMTP by default). Readiness is
+ *   owned by `MailTransportHealth`, which re-verifies after a failure instead
+ *   of caching the boot result for the life of the process.
  * - Send a message, retrying transient failures (SMTP 4xx replies and
  *   network errors) with exponential back-off. Permanent SMTP rejections
  *   (5xx, for example 550 or 535) fail immediately.
  * - Report each outcome as an `EmailResult` without throwing.
  *
  * COLLABORATORS:
- * - `config.mail` (`../config/env.ts`): host, port, credentials and sender.
+ * - `config.mail` (`../config/env.ts`): host, port, credentials, sender and
+ *   the verification TTL and interval.
+ * - `MailTransportHealth` (`./mail-transport-health.ts`): readiness state,
+ *   exposed as `health` for the periodic check and for alerting.
  * - `SubmissionsService` and the admin authentication flows, which use the
  *   exported `mailer` singleton.
  *
@@ -33,6 +38,7 @@ import nodemailer from 'nodemailer';
 import type { SendMailOptions } from 'nodemailer';
 import { config } from '../config/env.js';
 import { logger } from '../middleware/logger.js';
+import { MailTransportHealth } from './mail-transport-health.js';
 
 /** Maximum retry attempts for transient email failures */
 const MAX_RETRY_ATTEMPTS = 3;
@@ -48,12 +54,6 @@ const GREETING_TIMEOUT_MS = 10000;
 
 /** Socket inactivity timeout (milliseconds) */
 const SOCKET_TIMEOUT_MS = 30000;
-
-/**
- * Default time for which a successful transport verification is trusted
- * (milliseconds). Consumed by transport health tracking (task E04).
- */
-export const DEFAULT_MAIL_VERIFY_TTL_MS = 60000;
 
 /** Network-level error codes that indicate a transient failure. */
 const RETRYABLE_ERROR_CODES: readonly string[] = ['ECONNREFUSED', 'ETIMEDOUT', 'ECONNRESET', 'ESOCKET'];
@@ -109,7 +109,7 @@ export interface MailerDependencies {
   clock?: MailClock;
   /**
    * Time for which a successful verification is trusted, in milliseconds.
-   * @default DEFAULT_MAIL_VERIFY_TTL_MS
+   * @default config.mail.verifyTtlMs (MAIL_VERIFY_TTL_MS, 60000)
    */
   verifyTtlMs?: number;
 }
@@ -217,11 +217,12 @@ export interface EmailResult {
 export class MailerService {
   private transporter: MailTransport;
   private readonly clock: MailClock;
-  private isReady: boolean = false;
-  private verificationPromise: Promise<void>;
 
-  /** Time for which a successful verification is trusted, in milliseconds. */
-  readonly verifyTtlMs: number;
+  /**
+   * Readiness of the transport. `server.ts` starts and stops its periodic
+   * check; alerting subscribes to its changes of state.
+   */
+  readonly health: MailTransportHealth;
 
   /**
    * @param dependencies - Optional collaborators; see `MailerDependencies`.
@@ -246,16 +247,20 @@ export class MailerService {
 
     // Resolve each optional dependency to its production default.
     this.clock = dependencies.clock ?? SYSTEM_MAIL_CLOCK;
-    this.verifyTtlMs = dependencies.verifyTtlMs ?? DEFAULT_MAIL_VERIFY_TTL_MS;
     this.transporter = (dependencies.transportFactory ?? createSmtpTransport)();
 
-    // Store verification promise for readiness checks
-    this.verificationPromise = this.verifyConnection();
-    
-    // Non-blocking - allow server to start
-    this.verificationPromise.catch(() => {
-      // Error already logged in verifyConnection
+    // Readiness is delegated to the health tracker, which verifies through
+    // `verifyConnection` (and therefore keeps its log entries).
+    this.health = new MailTransportHealth({
+      verify: () => this.verifyConnection(),
+      clock: this.clock,
+      ttlMs: dependencies.verifyTtlMs ?? config.mail.verifyTtlMs,
+      intervalMs: config.mail.verifyIntervalMs,
     });
+
+    // Boot verification, non-blocking so the server can start. `check()`
+    // never rejects, and callers of `ensureReady()` join it while it runs.
+    void this.health.check();
   }
 
   /**
@@ -264,7 +269,6 @@ export class MailerService {
   private async verifyConnection(): Promise<void> {
     try {
       await this.transporter.verify();
-      this.isReady = true;
       logger.info({
         host: config.mail.host,
         port: config.mail.port,
@@ -272,34 +276,30 @@ export class MailerService {
         hasAuth: !!(config.mail.user && config.mail.pass),
       }, 'SMTP connection verified successfully');
     } catch (error) {
-      this.isReady = false;
       const errorMessage = error instanceof Error ? error.message : 'Unknown error';
       logger.error({
         error: errorMessage,
         host: config.mail.host,
         port: config.mail.port,
-      }, 'SMTP connection verification failed - email sending will not work');
+      }, 'SMTP connection verification failed - email sending will not work until it succeeds');
       throw error;
     }
   }
 
   /**
-   * Wait for SMTP connection to be ready (or fail)
+   * Resolves true when the transport is usable. Verifies again when the
+   * cached state is `down` or `unknown`, or when the last successful
+   * verification is older than the TTL (see `MailTransportHealth.check`).
    */
   async ensureReady(): Promise<boolean> {
-    try {
-      await this.verificationPromise;
-      return this.isReady;
-    } catch {
-      return false;
-    }
+    return (await this.health.check()) === 'up';
   }
 
   /**
-   * Check if transporter is ready to send emails
+   * Whether the transport is currently known to work, without verifying.
    */
   get ready(): boolean {
-    return this.isReady;
+    return this.health.snapshot().state === 'up';
   }
 
   /**
@@ -430,7 +430,11 @@ export class MailerService {
       attachments: options.attachments,
     };
 
-    return this.sendWithRetry(mailOptions);
+    // The final outcome, after any retries, updates the transport health:
+    // a failure marks it down so that the next readiness check re-verifies.
+    const result = await this.sendWithRetry(mailOptions);
+    this.health.recordSendResult(result);
+    return result;
   }
 
   /**

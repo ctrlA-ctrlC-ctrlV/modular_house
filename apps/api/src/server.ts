@@ -1,6 +1,7 @@
 import app from './app.js';
 import { config } from './config/env.js';
 import { prisma } from './lib/prisma.js';
+import { mailer } from './services/mailer.js';
 
 const PORT = config.app.port;
 
@@ -8,6 +9,10 @@ const PORT = config.app.port;
 const server = app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
 });
+
+// Periodic re-verification of the mail transport (MAIL_VERIFY_INTERVAL_MS).
+// The timer is unref'd, so it never keeps the process alive on its own.
+mailer.health.start();
 
 // Handle any uncaught errors  
 process.on('uncaughtException', (error) => {
@@ -21,11 +26,14 @@ process.on('unhandledRejection', (reason, promise) => {
 });
 
 /**
- * Stops accepting connections, then closes the database once the requests in
- * progress have finished, so that none of them loses its connection.
+ * Stops the background mail verification and accepts no new connections, then
+ * closes the database once the requests in progress have finished, so that
+ * none of them loses its connection.
  */
 function shutDown(signal: string): void {
   console.log(`${signal} received, shutting down gracefully`);
+  // Stop background mail verification before the connections close.
+  mailer.health.stop();
   server.close(() => {
     prisma.$disconnect()
       .catch((error: unknown) => {

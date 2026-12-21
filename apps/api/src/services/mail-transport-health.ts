@@ -1,0 +1,339 @@
+/**
+ * Mail Transport Health
+ * =============================================================================
+ *
+ * PURPOSE:
+ * Owns the readiness of the outbound mail transport. Before this class, the
+ * transport was verified once at boot and the result was cached for the life
+ * of the process, so a single failed verification (network not yet up, a
+ * DNS error, a short provider outage) silently stopped every quote email
+ * until the next restart (cause A in plan.md, section 2).
+ *
+ * RESPONSIBILITIES:
+ * - Hold the transport state (`unknown`, `up` or `down`) together with the
+ *   time of the last verification, the last successful send, the last error
+ *   and the number of consecutive failures.
+ * - Verify on demand through `check()`: a fresh success is reused for the
+ *   TTL, while a `down` or `unknown` state is verified again at once.
+ *   Concurrent callers share one verification, so polling cannot flood the
+ *   provider.
+ * - Fold send outcomes into the state through `recordSendResult()`.
+ * - Notify subscribers when, and only when, the state changes.
+ * - Run a periodic check on an `unref()`ed timer (`start()` / `stop()`).
+ *
+ * COLLABORATORS:
+ * - `MailerService` (`./mailer.ts`): supplies the verification function and
+ *   the clock, delegates `ensureReady()` and `ready` here and reports every
+ *   send outcome.
+ * - `server.ts`: starts the periodic check and stops it on shutdown.
+ *
+ * EXTENSION POINTS:
+ * - `subscribe()` is the hook for alerting (the email health monitor in
+ *   plan.md, section 4). New consumers subscribe; this class does not change.
+ *
+ * =============================================================================
+ */
+
+import { logger } from '../middleware/logger.js';
+import type { MailClock } from './mailer.js';
+
+// ---------------------------------------------------------------------------
+// Types
+// ---------------------------------------------------------------------------
+
+/** Transport state: not yet verified, working, or failing. */
+export type MailTransportState = 'unknown' | 'up' | 'down';
+
+/** What produced a state change: a verification or a send outcome. */
+export type MailTransportChangeSource = 'check' | 'send';
+
+/**
+ * Details of the most recent failure. Held in memory only; consumers that
+ * publish health information expose the codes, never the message.
+ */
+export interface MailTransportFailure {
+  /** Error message as reported by the transport. */
+  message: string;
+  /** Nodemailer or Node.js error code, for example `EAUTH` or `ECONNRESET`. */
+  code?: string;
+  /** SMTP reply code, for example 535 or 550. */
+  responseCode?: number;
+}
+
+/** Point-in-time view of the transport health. */
+export interface MailTransportHealthSnapshot {
+  /** Current state. */
+  state: MailTransportState;
+  /** Time of the last verification attempt, successful or not. */
+  lastVerifiedAt: Date | null;
+  /** Time of the last successful send. */
+  lastSuccessAt: Date | null;
+  /** Most recent failure, cleared by the next success. */
+  lastError: MailTransportFailure | null;
+  /** Failed verifications and sends since the last success. */
+  consecutiveFailures: number;
+}
+
+/** Notification delivered to subscribers when the state changes. */
+export interface MailTransportStateChange {
+  /** State before the change. */
+  previous: MailTransportState;
+  /** State after the change. */
+  current: MailTransportState;
+  /** Whether a verification or a send outcome caused the change. */
+  source: MailTransportChangeSource;
+  /** Health immediately after the change. */
+  snapshot: MailTransportHealthSnapshot;
+}
+
+/** Callback invoked on each change of state. */
+export type MailTransportStateListener = (change: MailTransportStateChange) => void;
+
+/**
+ * Outcome of one send, as reported by `MailerService`. `EmailResult`
+ * satisfies this shape.
+ */
+export interface MailSendOutcome {
+  /** Whether the message was accepted. */
+  success: boolean;
+  /** Failure message, when the send failed. */
+  error?: string;
+  /** Nodemailer or Node.js error code, when known. */
+  code?: string;
+  /** SMTP reply code, when known. */
+  responseCode?: number;
+}
+
+/** Collaborators and settings of `MailTransportHealth`. */
+export interface MailTransportHealthOptions {
+  /** Verifies the transport; resolves when it works and rejects when it does not. */
+  verify: () => Promise<void>;
+  /** Time source for the TTL and the recorded timestamps. */
+  clock: MailClock;
+  /** Time for which a successful verification is reused, in milliseconds. */
+  ttlMs: number;
+  /** Period of the background check started by `start()`, in milliseconds. */
+  intervalMs: number;
+}
+
+/** Handle of the periodic check (Node.js `Timeout`, which supports `unref`). */
+export type MailTransportHealthTimer = ReturnType<typeof setInterval>;
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+/**
+ * Converts an unknown thrown value into failure details. Each Nodemailer
+ * field is narrowed by type; anything else is ignored.
+ */
+function toFailure(error: unknown): MailTransportFailure {
+  const failure: MailTransportFailure = {
+    message: error instanceof Error ? error.message : 'Unknown error',
+  };
+  if (typeof error === 'object' && error !== null) {
+    if ('code' in error && typeof error.code === 'string') {
+      failure.code = error.code;
+    }
+    if ('responseCode' in error && typeof error.responseCode === 'number') {
+      failure.responseCode = error.responseCode;
+    }
+  }
+  return failure;
+}
+
+// ---------------------------------------------------------------------------
+// MailTransportHealth
+// ---------------------------------------------------------------------------
+
+export class MailTransportHealth {
+  private readonly options: MailTransportHealthOptions;
+  private readonly listeners = new Set<MailTransportStateListener>();
+
+  private state: MailTransportState = 'unknown';
+  private lastVerifiedAt: Date | null = null;
+  private lastSuccessAt: Date | null = null;
+  private lastError: MailTransportFailure | null = null;
+  private consecutiveFailures = 0;
+
+  /** Time of the last successful verification, used for the TTL. */
+  private lastVerifySuccessMs: number | null = null;
+  /** Verification in progress, shared by concurrent `check()` calls. */
+  private inFlight: Promise<MailTransportState> | null = null;
+  /** Handle of the periodic check, while it runs. */
+  private timer: MailTransportHealthTimer | null = null;
+
+  /**
+   * @param options - Verification function, clock, TTL and check interval;
+   *   see `MailTransportHealthOptions`.
+   */
+  constructor(options: MailTransportHealthOptions) {
+    this.options = options;
+  }
+
+  /**
+   * Returns the current state, verifying the transport when needed.
+   *
+   * A state of `up` whose last successful verification is younger than the
+   * TTL is returned without contacting the provider. Any other state is
+   * verified at once, so a failure is never cached past the next call.
+   * Never rejects: a failed verification resolves to `down`.
+   */
+  async check(): Promise<MailTransportState> {
+    if (this.state === 'up' && this.isVerificationFresh()) {
+      return this.state;
+    }
+
+    // Join a verification already in progress rather than starting another.
+    if (this.inFlight === null) {
+      this.inFlight = this.verifyNow().finally(() => {
+        this.inFlight = null;
+      });
+    }
+    return this.inFlight;
+  }
+
+  /**
+   * Folds the outcome of one send into the health state. A success marks
+   * the transport `up`; a failure marks it `down`, which makes the next
+   * `check()` verify again.
+   */
+  recordSendResult(outcome: MailSendOutcome): void {
+    if (outcome.success) {
+      this.lastSuccessAt = new Date(this.options.clock.now());
+      this.recordSuccess('send');
+      return;
+    }
+
+    const failure: MailTransportFailure = { message: outcome.error ?? 'Unknown error' };
+    if (outcome.code !== undefined) {
+      failure.code = outcome.code;
+    }
+    if (outcome.responseCode !== undefined) {
+      failure.responseCode = outcome.responseCode;
+    }
+    this.recordFailure(failure, 'send');
+  }
+
+  /**
+   * Registers a listener for changes of state.
+   *
+   * @returns A function that removes the listener.
+   */
+  subscribe(listener: MailTransportStateListener): () => void {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+
+  /** Returns a copy of the current health. */
+  snapshot(): MailTransportHealthSnapshot {
+    return {
+      state: this.state,
+      lastVerifiedAt: this.lastVerifiedAt,
+      lastSuccessAt: this.lastSuccessAt,
+      lastError: this.lastError === null ? null : { ...this.lastError },
+      consecutiveFailures: this.consecutiveFailures,
+    };
+  }
+
+  /**
+   * Starts the periodic check. The timer is `unref()`ed so that it never
+   * keeps the process alive. Calling `start()` again while it runs returns
+   * the existing timer.
+   *
+   * @returns The timer handle.
+   */
+  start(): MailTransportHealthTimer {
+    if (this.timer === null) {
+      this.timer = setInterval(() => {
+        // `check()` never rejects, so the promise needs no handler.
+        void this.check();
+      }, this.options.intervalMs);
+      this.timer.unref();
+    }
+    return this.timer;
+  }
+
+  /** Stops the periodic check, if it runs. */
+  stop(): void {
+    if (this.timer !== null) {
+      clearInterval(this.timer);
+      this.timer = null;
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // Internals
+  // -------------------------------------------------------------------------
+
+  /** True while the last successful verification is younger than the TTL. */
+  private isVerificationFresh(): boolean {
+    return (
+      this.lastVerifySuccessMs !== null &&
+      this.options.clock.now() - this.lastVerifySuccessMs < this.options.ttlMs
+    );
+  }
+
+  /** Runs one verification and records its outcome. */
+  private async verifyNow(): Promise<MailTransportState> {
+    try {
+      await this.options.verify();
+      const now = this.options.clock.now();
+      this.lastVerifiedAt = new Date(now);
+      this.lastVerifySuccessMs = now;
+      this.recordSuccess('check');
+    } catch (error) {
+      this.lastVerifiedAt = new Date(this.options.clock.now());
+      this.lastVerifySuccessMs = null;
+      this.recordFailure(toFailure(error), 'check');
+    }
+    return this.state;
+  }
+
+  /** Applies a success: clears the failure count and error, state `up`. */
+  private recordSuccess(source: MailTransportChangeSource): void {
+    this.consecutiveFailures = 0;
+    this.lastError = null;
+    this.transitionTo('up', source);
+  }
+
+  /** Applies a failure: counts it, keeps its details, state `down`. */
+  private recordFailure(failure: MailTransportFailure, source: MailTransportChangeSource): void {
+    this.consecutiveFailures += 1;
+    this.lastError = failure;
+    this.lastVerifySuccessMs = null;
+    this.transitionTo('down', source);
+  }
+
+  /** Sets the state and notifies listeners when it actually changes. */
+  private transitionTo(next: MailTransportState, source: MailTransportChangeSource): void {
+    const previous = this.state;
+    this.state = next;
+    if (previous === next) {
+      return;
+    }
+
+    const change: MailTransportStateChange = {
+      previous,
+      current: next,
+      source,
+      snapshot: this.snapshot(),
+    };
+    for (const listener of this.listeners) {
+      try {
+        listener(change);
+      } catch (error) {
+        // A faulty listener must not affect the others or the caller.
+        logger.error(
+          {
+            alert: 'email-health',
+            error: error instanceof Error ? error.message : 'Unknown error',
+          },
+          'Mail transport state listener failed'
+        );
+      }
+    }
+  }
+}

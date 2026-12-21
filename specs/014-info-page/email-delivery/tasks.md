@@ -54,7 +54,7 @@ named beside the task.
   > every 4xx is now retried (before, only 4xx with network or "temporarily" text was). `MailClock` has `sleep`.
   > See `E03-injectable-transport/change-log.md`.
 
-- [ ] **E04. MailTransportHealth re-verifies.** Folder: `E04-transport-health`. Fixes cause A.
+- [x] **E04. MailTransportHealth re-verifies.** Folder: `E04-transport-health`. Fixes cause A.
   Sources: plan section "2. Causes", item A; plan section "3. Fix".
   Outcome: `apps/api/src/services/mail-transport-health.ts` exports `MailTransportHealth`. It holds the
   state (`unknown`, `up` or `down`), `lastVerifiedAt`, `lastError`, `consecutiveFailures` and
@@ -75,6 +75,9 @@ named beside the task.
 
   Done when: the tests pass. `SubmissionsService` still compiles without change, and its existing tests
   are green.
+  > note: adds `MAIL_VERIFY_TTL_MS` (default 60000) beside the interval, both under `config.mail` (E09
+  > should reuse `config.mail.verifyIntervalMs`); listeners hear state changes only, so E08 must also follow
+  > send outcomes. See `E04-transport-health/change-log.md`.
 
 - [ ] **E05. sendEmailOrThrow and EmailDeliveryError.** Folder: `E05-send-or-throw`. Fixes cause B.
   Sources: plan section "2. Causes", item B; `specs/012-panel-phase-1/plan.md`, section "4.2" (E-MAILFAIL).

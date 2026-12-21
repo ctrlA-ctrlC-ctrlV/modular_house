@@ -1,0 +1,303 @@
+/**
+ * Unit tests for MailTransportHealth and its use by MailerService (task E04).
+ * =============================================================================
+ *
+ * PURPOSE:
+ * Verifies that transport readiness is re-checked instead of being cached
+ * for the life of the process (cause A in plan.md, section 2), that
+ * verification honours its TTL, and that listeners hear about changes of
+ * state only.
+ *
+ * COVERAGE:
+ * - Regression for cause A: a failed boot verification is followed by a
+ *   successful `ensureReady()` once the transport recovers.
+ * - The TTL is honoured with a fake clock; a `down` state re-verifies at once.
+ * - A failed send moves the state to `down`; a successful send to `up`.
+ * - Listeners are told about changes of state only, not about every check.
+ * - Concurrent checks share one verification; the periodic check is
+ *   started, unref'd and stopped.
+ *
+ * ISOLATION:
+ * No SMTP connection or network access: the transport and clock are fakes,
+ * and `nodemailer` is stubbed so that importing `mailer.ts` (which builds the
+ * module-level singleton) opens nothing.
+ *
+ * =============================================================================
+ */
+
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import type { SendMailOptions } from 'nodemailer';
+
+vi.mock('nodemailer', () => ({
+  default: {
+    createTransport: () => ({
+      verify: () => Promise.resolve(true),
+      sendMail: () => Promise.resolve({ messageId: '<stub@test>' }),
+      close: () => undefined,
+    }),
+  },
+}));
+
+import {
+  MailTransportHealth,
+  type MailTransportStateChange,
+} from '../mail-transport-health.js';
+import {
+  MailerService,
+  type MailClock,
+  type MailTransport,
+  type MailTransportSendInfo,
+} from '../mailer.js';
+
+// ---------------------------------------------------------------------------
+// Test doubles, typed against the real interfaces
+// ---------------------------------------------------------------------------
+
+/** Fake clock with a settable time; sleeps advance it without waiting. */
+class FakeClock implements MailClock {
+  constructor(private time = 1_000_000) {}
+
+  now(): number {
+    return this.time;
+  }
+
+  advance(ms: number): void {
+    this.time += ms;
+  }
+
+  async sleep(ms: number): Promise<void> {
+    this.time += ms;
+  }
+}
+
+/**
+ * Scripted verification: each call consumes the next outcome (`'ok'` or an
+ * error); when the script is empty, verification succeeds.
+ */
+class ScriptedVerify {
+  calls = 0;
+
+  constructor(private readonly outcomes: (Error | 'ok')[] = []) {}
+
+  readonly run = async (): Promise<void> => {
+    this.calls += 1;
+    const outcome = this.outcomes.shift() ?? 'ok';
+    if (outcome !== 'ok') {
+      throw outcome;
+    }
+  };
+}
+
+/** Fake transport whose verify and send outcomes are scripted. */
+class FakeTransport implements MailTransport {
+  verifyCalls = 0;
+
+  constructor(
+    private readonly verifyOutcomes: (Error | 'ok')[] = [],
+    private readonly sendOutcomes: (Error | 'ok')[] = []
+  ) {}
+
+  async sendMail(_options: SendMailOptions): Promise<MailTransportSendInfo> {
+    const outcome = this.sendOutcomes.shift() ?? 'ok';
+    if (outcome !== 'ok') {
+      throw outcome;
+    }
+    return { messageId: '<sent@test>' };
+  }
+
+  async verify(): Promise<true> {
+    this.verifyCalls += 1;
+    const outcome = this.verifyOutcomes.shift() ?? 'ok';
+    if (outcome !== 'ok') {
+      throw outcome;
+    }
+    return true;
+  }
+
+  close(): void {}
+}
+
+/** Builds an error shaped like a Nodemailer SMTP failure. */
+function smtpError(code: string, responseCode?: number): Error {
+  return Object.assign(new Error(`${code} failure`), { code, responseCode });
+}
+
+const TTL_MS = 60_000;
+
+/** Creates a health tracker over a scripted verification and a fake clock. */
+function createHealth(verify: ScriptedVerify, clock = new FakeClock()): MailTransportHealth {
+  return new MailTransportHealth({ verify: verify.run, clock, ttlMs: TTL_MS, intervalMs: 300_000 });
+}
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+// ---------------------------------------------------------------------------
+// Regression for cause A, through MailerService
+// ---------------------------------------------------------------------------
+
+describe('MailerService readiness (cause A regression)', () => {
+  it('re-verifies after a failed boot verification and reports ready once the transport recovers', async () => {
+    const transport = new FakeTransport([smtpError('ECONNREFUSED'), 'ok']);
+    const mailer = new MailerService({ transportFactory: () => transport, clock: new FakeClock() });
+
+    // The boot verification (started by the constructor) fails.
+    await expect(mailer.ensureReady()).resolves.toBe(false);
+    expect(mailer.ready).toBe(false);
+
+    // The next readiness check verifies again instead of reusing the failure.
+    await expect(mailer.ensureReady()).resolves.toBe(true);
+    expect(mailer.ready).toBe(true);
+    expect(transport.verifyCalls).toBe(2);
+  });
+
+  it('marks the transport down after a failed send and re-verifies on the next readiness check', async () => {
+    const transport = new FakeTransport([], [smtpError('EAUTH', 535)]);
+    const mailer = new MailerService({ transportFactory: () => transport, clock: new FakeClock() });
+    await mailer.ensureReady();
+
+    const result = await mailer.sendEmail({ to: 'team@example.test', subject: 's', text: 't' });
+
+    expect(result.success).toBe(false);
+    expect(mailer.health.snapshot().state).toBe('down');
+    await expect(mailer.ensureReady()).resolves.toBe(true);
+    expect(transport.verifyCalls).toBe(2);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// MailTransportHealth
+// ---------------------------------------------------------------------------
+
+describe('MailTransportHealth', () => {
+  it('starts unknown and becomes up after a successful check', async () => {
+    const health = createHealth(new ScriptedVerify());
+
+    expect(health.snapshot().state).toBe('unknown');
+    await expect(health.check()).resolves.toBe('up');
+    expect(health.snapshot()).toMatchObject({ state: 'up', consecutiveFailures: 0, lastError: null });
+  });
+
+  it('honours the TTL: no new verification while a success is fresh, one after it expires', async () => {
+    const verify = new ScriptedVerify();
+    const clock = new FakeClock();
+    const health = createHealth(verify, clock);
+
+    await health.check();
+    clock.advance(TTL_MS - 1);
+    await health.check();
+    expect(verify.calls).toBe(1);
+
+    clock.advance(1);
+    await health.check();
+    expect(verify.calls).toBe(2);
+  });
+
+  it('re-verifies at once when the state is down, regardless of the TTL', async () => {
+    const verify = new ScriptedVerify([smtpError('ETIMEDOUT'), 'ok']);
+    const health = createHealth(verify);
+
+    await expect(health.check()).resolves.toBe('down');
+    await expect(health.check()).resolves.toBe('up');
+    expect(verify.calls).toBe(2);
+  });
+
+  it('records the failure details and counts consecutive failures', async () => {
+    const clock = new FakeClock();
+    const health = createHealth(new ScriptedVerify([smtpError('EAUTH', 535), smtpError('EAUTH', 535)]), clock);
+
+    await health.check();
+    await health.check();
+
+    const snapshot = health.snapshot();
+    expect(snapshot.state).toBe('down');
+    expect(snapshot.consecutiveFailures).toBe(2);
+    expect(snapshot.lastError).toEqual({ message: 'EAUTH failure', code: 'EAUTH', responseCode: 535 });
+    expect(snapshot.lastVerifiedAt).toEqual(new Date(clock.now()));
+  });
+
+  it('moves to down after a failed send and back to up after a successful one', async () => {
+    const clock = new FakeClock();
+    const health = createHealth(new ScriptedVerify(), clock);
+    await health.check();
+
+    health.recordSendResult({ success: false, error: 'connection lost' });
+    expect(health.snapshot()).toMatchObject({ state: 'down', consecutiveFailures: 1 });
+
+    health.recordSendResult({ success: true });
+    expect(health.snapshot()).toMatchObject({
+      state: 'up',
+      consecutiveFailures: 0,
+      lastSuccessAt: new Date(clock.now()),
+    });
+  });
+
+  it('notifies listeners on changes of state only, not on every check', async () => {
+    const clock = new FakeClock();
+    const health = createHealth(new ScriptedVerify(['ok', 'ok', smtpError('ECONNRESET'), smtpError('ECONNRESET'), 'ok']), clock);
+    const changes: MailTransportStateChange[] = [];
+    health.subscribe((change) => changes.push(change));
+
+    // unknown -> up, then two further successful checks (TTL expired each time).
+    await health.check();
+    clock.advance(TTL_MS);
+    await health.check();
+    // up -> down, then a second failure while already down.
+    clock.advance(TTL_MS);
+    await health.check();
+    await health.check();
+    // down -> up.
+    await health.check();
+
+    expect(changes.map((change) => [change.previous, change.current, change.source])).toEqual([
+      ['unknown', 'up', 'check'],
+      ['up', 'down', 'check'],
+      ['down', 'up', 'check'],
+    ]);
+  });
+
+  it('stops notifying a listener after it unsubscribes, and isolates a listener that throws', async () => {
+    const health = createHealth(new ScriptedVerify());
+    const received: string[] = [];
+    health.subscribe(() => {
+      throw new Error('listener failure');
+    });
+    const unsubscribe = health.subscribe((change) => received.push(change.current));
+
+    await expect(health.check()).resolves.toBe('up');
+    unsubscribe();
+    health.recordSendResult({ success: false, error: 'x' });
+
+    expect(received).toEqual(['up']);
+  });
+
+  it('shares one verification between concurrent checks', async () => {
+    const verify = new ScriptedVerify();
+    const health = createHealth(verify);
+
+    const states = await Promise.all([health.check(), health.check(), health.check()]);
+
+    expect(states).toEqual(['up', 'up', 'up']);
+    expect(verify.calls).toBe(1);
+  });
+
+  it('runs the periodic check on an unref’d timer and stops it', async () => {
+    vi.useFakeTimers();
+    const verify = new ScriptedVerify();
+    const clock = new FakeClock();
+    const health = new MailTransportHealth({ verify: verify.run, clock, ttlMs: TTL_MS, intervalMs: 300_000 });
+
+    const timer = health.start();
+    expect(timer.hasRef()).toBe(false);
+
+    clock.advance(300_000);
+    await vi.advanceTimersByTimeAsync(300_000);
+    expect(verify.calls).toBe(1);
+
+    health.stop();
+    clock.advance(300_000);
+    await vi.advanceTimersByTimeAsync(300_000);
+    expect(verify.calls).toBe(1);
+  });
+});

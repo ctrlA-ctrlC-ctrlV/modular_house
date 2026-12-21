@@ -42,6 +42,10 @@ interface MailConfig {
   fromEmail: string;
   internalTo: string;
   rejectUnauthorized: boolean;
+  /** Time for which a successful transport verification is reused (MAIL_VERIFY_TTL_MS). */
+  verifyTtlMs: number;
+  /** Period of the background transport check (MAIL_VERIFY_INTERVAL_MS). */
+  verifyIntervalMs: number;
 }
 
 interface SecurityConfig {
@@ -145,6 +149,10 @@ export const config: EnvConfig = {
     fromEmail: getRequiredEnvVar('MAIL_FROM_EMAIL'),
     internalTo: getRequiredEnvVar('MAIL_INTERNAL_TO'),
     rejectUnauthorized: getBooleanEnvVar('MAIL_REJECT_UNAUTHORIZED', true),
+    // Readiness is re-verified at most once per TTL on demand, and on this
+    // interval in the background (task E04). Defaults: 1 minute and 5 minutes.
+    verifyTtlMs: getNumericEnvVar('MAIL_VERIFY_TTL_MS', 60000),
+    verifyIntervalMs: getNumericEnvVar('MAIL_VERIFY_INTERVAL_MS', 300000),
   },
   security: {
     jwtSecret: getRequiredEnvVar('JWT_SECRET'),

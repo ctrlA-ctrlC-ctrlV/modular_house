@@ -65,8 +65,10 @@ outage.
    `apps/api/src/routes/admin/submissions.ts`):
 
    ```
-   curl -fsS -H "Authorization: Bearer <token>" -o submissions.csv <API base URL>/admin/submissions/export.csv
+   curl -fsS -H "Authorization: Bearer <token>" -o "$HOME/submissions.csv" <API base URL>/admin/submissions/export.csv
    ```
+
+   The output path is outside the repository on purpose, so the file can never land in the working tree.
 
    The file holds every submission, with the columns `ID`, `Created At`, `First Name`, `Last Name`, `Email`,
    `Phone`, `Product` and `Message`, among others. The admin web client calls
@@ -76,9 +78,8 @@ outage.
 4. Contact each customer through the details in the enquiry. Apologise for the delay and answer the request.
 5. Track progress outside this repository (for example, in the team's CRM or a private sheet). Do not commit
    names, addresses or ids.
-6. Delete `submissions.csv` and any copies after the follow-up. The file holds customer personal data for
-   every submission, not only the 9. Save it outside the repository working tree, and do not email or share
-   it.
+6. Delete `$HOME/submissions.csv` and any copies after the follow-up. The file holds customer personal data
+   for every submission, not only the 9. Do not email or share it.
 
 ## Sign-off
 

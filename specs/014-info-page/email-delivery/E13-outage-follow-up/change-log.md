@@ -17,8 +17,10 @@ to 496: login, two-factor, password reset, settings and analytics only); `apps/a
 ### Green
 - Files changed: `follow-up.md` (scope, affected-submissions, approach and reasons sections no longer refer
   to an admin Submissions page; steps rewritten around the authenticated CSV export, with matching against
-  the 9 failed ids and deletion of the file afterwards; sign-off records the owner's reconfirmation), this
-  change log.
+  the 9 failed ids and deletion of the file afterwards; sign-off records the owner's reconfirmation),
+  `tasks.md` (E13 note names the CSV export route), this change log.
+- Review nits (fix-round review): `follow-up.md` step 2 writes the export to `$HOME/submissions.csv`,
+  outside the repository, instead of the current folder; this entry's file list now names `tasks.md`.
 
 ### Checks
 - `grep -n "admin panel" E13-outage-follow-up/follow-up.md` -> no matches.

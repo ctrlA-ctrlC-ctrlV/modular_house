@@ -14,7 +14,12 @@
  * - Send a message, retrying transient failures (SMTP 4xx replies and
  *   network errors) with exponential back-off. Permanent SMTP rejections
  *   (5xx, for example 550 or 535) fail immediately.
- * - Report each outcome as an `EmailResult` without throwing.
+ * - Report each outcome as an `EmailResult` without throwing (`sendEmail`),
+ *   or throw `EmailDeliveryError` on failure (`sendEmailOrThrow`) for flows
+ *   that must not continue without the email.
+ * - Log each attempt without recipient addresses or subjects: only the
+ *   recipient domains, attempt counts, durations, message ids and the
+ *   transport error with any address redacted.
  *
  * COLLABORATORS:
  * - `config.mail` (`../config/env.ts`): host, port, credentials, sender and
@@ -39,6 +44,8 @@ import type { SendMailOptions } from 'nodemailer';
 import { config } from '../config/env.js';
 import { logger } from '../middleware/logger.js';
 import { MailTransportHealth } from './mail-transport-health.js';
+import { EmailDeliveryError } from './email-delivery-error.js';
+import { redactEmailAddresses } from '../lib/redact-email-addresses.js';
 
 /** Maximum retry attempts for transient email failures */
 const MAX_RETRY_ATTEMPTS = 3;
@@ -173,6 +180,35 @@ interface SendAttemptOutcome {
   responseCode?: number;
   /** True when the final failure was a recipient rejection (`RCPT TO`). */
   recipientRejected: boolean;
+  /** Error raised by the transport on the final failed attempt. */
+  error?: unknown;
+}
+
+/**
+ * Recipient information that may be logged. Full addresses identify
+ * customers and are never logged; the domain is enough to trace delivery
+ * problems with one provider.
+ */
+interface SendLogContext {
+  /** Distinct, lower-cased domains of the message recipients. */
+  recipientDomains: string[];
+}
+
+/**
+ * Extracts the distinct recipient domains from an address list such as
+ * `a@x.ie, "B" <b@y.com>`. Entries without an `@` are skipped.
+ */
+function toRecipientDomains(to: string): string[] {
+  const domains = new Set<string>();
+  for (const entry of to.split(',')) {
+    // The domain is the text after the last `@`, up to a closing bracket,
+    // quote or whitespace.
+    const match = /@([^\s<>"']+)/.exec(entry.slice(entry.lastIndexOf('@')));
+    if (match) {
+      domains.add(match[1].toLowerCase());
+    }
+  }
+  return [...domains];
 }
 
 /**
@@ -368,13 +404,21 @@ export class MailerService {
     return RETRY_BASE_DELAY_MS * Math.pow(2, attempt - 1);
   }
 
-  private async sendWithRetry(mailOptions: SendMailOptions, attempt: number = 1): Promise<SendAttemptOutcome> {
+  /**
+   * Sends one message, retrying transient failures, and returns the final
+   * outcome. Log entries carry `logContext` in place of the recipient and
+   * subject.
+   */
+  private async sendWithRetry(
+    mailOptions: SendMailOptions,
+    logContext: SendLogContext,
+    attempt: number = 1
+  ): Promise<SendAttemptOutcome> {
     const startTime = this.clock.now();
 
     try {
-      logger.info({ 
-        to: mailOptions.to, 
-        subject: mailOptions.subject, 
+      logger.info({
+        ...logContext,
         attempt,
         maxAttempts: MAX_RETRY_ATTEMPTS,
       }, 'Attempting to send email');
@@ -384,8 +428,7 @@ export class MailerService {
 
       logger.info({
         messageId: info.messageId,
-        to: mailOptions.to,
-        subject: mailOptions.subject,
+        ...logContext,
         attempt,
         duration_ms: duration,
       }, 'Email sent successfully');
@@ -403,11 +446,15 @@ export class MailerService {
     } catch (error) {
       const duration = this.clock.now() - startTime;
       const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      // SMTP errors often quote the recipient, so the logged copy is redacted.
+      const loggedError = redactEmailAddresses(errorMessage);
+      const { code, responseCode, command } = readSmtpErrorFields(error);
 
       logger.error({
-        error: errorMessage,
-        to: mailOptions.to,
-        subject: mailOptions.subject,
+        error: loggedError,
+        code,
+        responseCode,
+        ...logContext,
         attempt,
         maxAttempts: MAX_RETRY_ATTEMPTS,
         duration_ms: duration,
@@ -417,18 +464,16 @@ export class MailerService {
       if (attempt < MAX_RETRY_ATTEMPTS && this.shouldRetry(error)) {
         const delay = this.getRetryDelay(attempt);
         logger.warn({
-          to: mailOptions.to,
-          subject: mailOptions.subject,
-          error: errorMessage,
+          ...logContext,
+          error: loggedError,
           nextAttempt: attempt + 1,
           delayMs: delay,
         }, 'Retrying email send due to transient error');
 
         await this.clock.sleep(delay);
-        return this.sendWithRetry(mailOptions, attempt + 1);
+        return this.sendWithRetry(mailOptions, logContext, attempt + 1);
       }
 
-      const { code, responseCode, command } = readSmtpErrorFields(error);
       return {
         result: {
           success: false,
@@ -439,6 +484,7 @@ export class MailerService {
         code,
         responseCode,
         recipientRejected: command === 'RCPT TO',
+        error,
       };
     }
   }
@@ -448,6 +494,36 @@ export class MailerService {
    * errors). Never throws; the outcome is reported in the `EmailResult`.
    */
   async sendEmail(options: EmailOptions): Promise<EmailResult> {
+    return (await this.deliver(options)).result;
+  }
+
+  /**
+   * Send an email like `sendEmail`, but throw when it cannot be delivered.
+   * Intended for flows that must not continue without the email, such as
+   * one-time codes and password resets (E-MAILFAIL).
+   *
+   * @returns The `EmailResult` of a successful send.
+   * @throws EmailDeliveryError carrying the attempt count, the SMTP reply
+   *   code when known, and the transport error as `cause`.
+   */
+  async sendEmailOrThrow(options: EmailOptions): Promise<EmailResult> {
+    const outcome = await this.deliver(options);
+    if (outcome.result.success) {
+      return outcome.result;
+    }
+    throw new EmailDeliveryError({
+      attempts: outcome.result.attempt,
+      smtpCode: outcome.responseCode,
+      cause: outcome.error,
+    });
+  }
+
+  /**
+   * Shared send path of `sendEmail` and `sendEmailOrThrow`: builds the
+   * message, sends it with retries and reports the outcome to the
+   * transport health.
+   */
+  private async deliver(options: EmailOptions): Promise<SendAttemptOutcome> {
     const mailOptions: SendMailOptions = {
       from: options.from || `"${config.mail.fromName}" <${config.mail.fromEmail}>`,
       to: options.to,
@@ -464,7 +540,9 @@ export class MailerService {
     // a failure marks it down so that the next readiness check re-verifies.
     // The SMTP codes are passed on, and a recipient rejection is flagged so
     // that it does not mark the transport down.
-    const outcome = await this.sendWithRetry(mailOptions);
+    const outcome = await this.sendWithRetry(mailOptions, {
+      recipientDomains: toRecipientDomains(options.to),
+    });
     this.health.recordSendResult({
       success: outcome.result.success,
       error: outcome.result.error,
@@ -472,7 +550,7 @@ export class MailerService {
       responseCode: outcome.responseCode,
       recipientRejected: outcome.recipientRejected,
     });
-    return outcome.result;
+    return outcome;
   }
 
   /**

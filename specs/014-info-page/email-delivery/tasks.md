@@ -81,7 +81,7 @@ named beside the task.
   > recipient rejection (`RCPT TO`) does not count as a transport failure. See
   > `E04-transport-health/change-log.md`.
 
-- [ ] **E05. sendEmailOrThrow and EmailDeliveryError.** Folder: `E05-send-or-throw`. Fixes cause B.
+- [x] **E05. sendEmailOrThrow and EmailDeliveryError.** Folder: `E05-send-or-throw`. Fixes cause B.
   Sources: plan section "2. Causes", item B; `specs/012-panel-phase-1/plan.md`, section "4.2" (E-MAILFAIL).
   Outcome: `apps/api/src/services/email-delivery-error.ts` exports `EmailDeliveryError extends Error`,
   carrying `attempts`, `smtpCode?` and `cause`. `MailerService.sendEmailOrThrow(options)` returns the
@@ -90,6 +90,8 @@ named beside the task.
   Tests first: in `mailer.test.ts`, check that the send throws with `attempts` set after the retries run
   out, that it resolves when the send succeeds, and that `sendEmail` still resolves `{ success: false }`.
   Done when: the tests pass.
+  > note: by owner decision, mailer logs also drop recipient addresses and subjects (recipient domain
+  > kept). See `E05-send-or-throw/change-log.md`.
 
 - [ ] **E06. Auth email uses the shared mailer and fails loudly.** Folder: `E06-auth-mailer-wiring`.
   Fixes causes B and D.

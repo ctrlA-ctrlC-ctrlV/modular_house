@@ -44,6 +44,8 @@ import {
   type MailTransport,
   type MailTransportSendInfo,
 } from '../mailer.js';
+import { EmailDeliveryError } from '../email-delivery-error.js';
+import { logger } from '../../middleware/logger.js';
 
 // ---------------------------------------------------------------------------
 // Test doubles, typed against the real interfaces
@@ -237,5 +239,95 @@ describe('MailerService with an injected transport', () => {
     expect(result.success).toBe(true);
     expect(result.attempt).toBe(2);
     expect(clock.sleeps).toEqual([2000]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// sendEmailOrThrow (task E05)
+// ---------------------------------------------------------------------------
+
+describe('MailerService.sendEmailOrThrow', () => {
+  it('resolves the EmailResult when the send succeeds', async () => {
+    const mailer = createMailer(new FakeTransport());
+
+    const result = await mailer.sendEmailOrThrow({ to: 'team@example.test', subject: 's', text: 't' });
+
+    expect(result).toMatchObject({ success: true, attempt: 1, messageId: '<message-1@test>' });
+  });
+
+  it('throws EmailDeliveryError with the attempt count once the retries run out', async () => {
+    const reset = smtpError({ code: 'ECONNRESET' });
+    const mailer = createMailer(new FakeTransport([reset, reset, reset]));
+
+    const error = await mailer
+      .sendEmailOrThrow({ to: 'team@example.test', subject: 's', text: 't' })
+      .then(() => null, (thrown: unknown) => thrown);
+
+    expect(error).toBeInstanceOf(EmailDeliveryError);
+    if (!(error instanceof EmailDeliveryError)) return;
+    expect(error.attempts).toBe(3);
+    expect(error.smtpCode).toBeUndefined();
+    expect(error.cause).toBe(reset);
+    expect(error.name).toBe('EmailDeliveryError');
+  });
+
+  it('carries the SMTP code of a permanent failure and keeps the recipient out of the message', async () => {
+    const auth = smtpError({ code: 'EAUTH', responseCode: 535, response: '535 5.7.8 Error: authentication failed' });
+    const mailer = createMailer(new FakeTransport([auth]));
+
+    const error = await mailer
+      .sendEmailOrThrow({ to: 'person@example.test', subject: 's', text: 't' })
+      .then(() => null, (thrown: unknown) => thrown);
+
+    expect(error).toBeInstanceOf(EmailDeliveryError);
+    if (!(error instanceof EmailDeliveryError)) return;
+    expect(error.attempts).toBe(1);
+    expect(error.smtpCode).toBe(535);
+    expect(error.message).not.toContain('person@example.test');
+  });
+
+  it('leaves sendEmail resolving { success: false } for the same failure', async () => {
+    const mailer = createMailer(new FakeTransport([smtpError({ code: 'EAUTH', responseCode: 535 })]));
+
+    await expect(
+      mailer.sendEmail({ to: 'team@example.test', subject: 's', text: 't' })
+    ).resolves.toMatchObject({ success: false, attempt: 1 });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Log privacy (owner decision of 2026-12-21, recorded in E05)
+// ---------------------------------------------------------------------------
+
+describe('MailerService logging', () => {
+  it('logs the recipient domain but never the address or the subject', async () => {
+    const infoSpy = vi.spyOn(logger, 'info');
+    const warnSpy = vi.spyOn(logger, 'warn');
+    const errorSpy = vi.spyOn(logger, 'error');
+    const reset = smtpError({ code: 'ECONNRESET' });
+    const mailer = createMailer(new FakeTransport([reset, 'ok']));
+
+    await mailer.sendEmail({ to: 'Customer.Name@Example.test', subject: 'Quote for Jane Doe', text: 't' });
+
+    const logged = JSON.stringify([...infoSpy.mock.calls, ...warnSpy.mock.calls, ...errorSpy.mock.calls]);
+    expect(logged).not.toContain('Customer.Name');
+    expect(logged).not.toContain('Jane Doe');
+    expect(logged).toContain('"recipientDomains":["example.test"]');
+
+    infoSpy.mockRestore();
+    warnSpy.mockRestore();
+    errorSpy.mockRestore();
+  });
+
+  it('redacts an address quoted in the logged SMTP error', async () => {
+    const errorSpy = vi.spyOn(logger, 'error');
+    const mailer = createMailer(
+      new FakeTransport([smtpError({ responseCode: 550, response: '550 5.1.1 <someone@example.test> unknown' })])
+    );
+
+    await mailer.sendEmail({ to: 'someone@example.test', subject: 's', text: 't' });
+
+    expect(JSON.stringify(errorSpy.mock.calls)).not.toContain('someone@example.test');
+    errorSpy.mockRestore();
   });
 });

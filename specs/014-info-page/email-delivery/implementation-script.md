@@ -25,14 +25,20 @@ Never guess a blank value. A blank input blocks only the tasks listed beside it.
 
 - **Production evidence** (blocks E02 and E13): the output of the E01 report run against production, the
   relevant API container log lines, and the result of `apps/api/scripts/test-email.ts` run on the
-  server. The owner runs these. The agent has no access to production. `____`
-- **SMTP provider and limits** (needed in the E02 verdict and the E14 runbook): `____`
+  server. The owner runs these. The agent has no access to production. **Collected (2026-12-21):** see
+  `E02-diagnosis/findings.md` (the E01 report run by the owner; container log lines and `test-email.ts`
+  replaced by the owner's live-site check and a local `verify()`).
+- **SMTP provider and limits** (needed in the E02 verdict and the E14 runbook): **a self-hosted Linux mail
+  server (`mail.modularhouse.ie`, port 587); the owner states it has no sending limit.**
 - **Alert channel** (blocks E09): Slack, ntfy, Pushover or other, and whether a webhook URL exists for
-  staging. The URL itself goes only into the server's `.env`, never into this file or a commit. `____`
+  staging. The URL itself goes only into the server's `.env`, never into this file or a commit. **ntfy**
+  (chosen for zero cost; no budget for a paid channel). The public ntfy.sh server with a long random topic,
+  or a self-hosted ntfy later. No URL exists yet, for staging or production: the owner creates the topic.
+  ntfy treats a plain request body as the message, so E09 adds an ntfy payload formatter.
 - **Migration approval** (blocks E10): yes for a `SystemAlert` table, or no for in-memory alert state.
-  `____`
+  **Yes** (approved 2026-12-21).
 - **Resend scope** (blocks E12): internal notification only, or internal notification plus customer
-  confirmation. `____`
+  confirmation. **Internal notification only** (the team email; no customer confirmation).
 
 ## Sources of truth, in order
 

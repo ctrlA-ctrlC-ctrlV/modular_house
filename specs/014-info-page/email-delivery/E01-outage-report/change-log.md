@@ -101,5 +101,6 @@ other reasons for cause C, null `email_log`); `apps/api/src/types/submission.ts`
   read-only projection (`id`, `createdAt`, `emailLog` since 2026-12-01). Nothing was written, no email was
   sent and no payload was loaded. Its output is not recorded in this repository and is not used as E02
   evidence. Every later run set `DATABASE_URL` to the port-5434 test database explicitly.
+  **Acknowledged by the owner on 2026-12-21.**
 - E02 needs the owner to run `pnpm tsx scripts/email-outage-report.ts --since <date>` against production,
   together with the API container logs and `scripts/test-email.ts`.

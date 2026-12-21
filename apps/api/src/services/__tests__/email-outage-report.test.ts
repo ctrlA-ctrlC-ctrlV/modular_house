@@ -243,6 +243,11 @@ describe('parseEmailOutageReportArgs', () => {
     expect(() => parseEmailOutageReportArgs(['--since', 'yesterday'])).toThrow(/ISO/);
   });
 
+  it('rejects a calendar date that does not exist instead of rolling it over', () => {
+    expect(() => parseEmailOutageReportArgs(['--since', '2026-02-30'])).toThrow(/ISO/);
+    expect(() => parseEmailOutageReportArgs(['--since', '2026-13-01'])).toThrow(/ISO/);
+  });
+
   it('rejects unknown arguments', () => {
     expect(() => parseEmailOutageReportArgs(['--since', '2026-11-01', '--send'])).toThrow(
       /--send/

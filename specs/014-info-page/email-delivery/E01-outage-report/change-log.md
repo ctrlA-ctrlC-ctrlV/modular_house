@@ -1,5 +1,35 @@
 # Change log: E01 Outage report script (read only)
 
+## [2026-12-21T11:40:00+00:00] - fix(api): reject non-existent calendar days in the outage report since flag
+
+**Outcome sought:** review finding 1 (nit) in `review-log.md`. `--since 2026-02-30` was rolled over to
+2026-03-02 instead of being rejected, which contradicted the parser comment.
+**Sources:** `E01-outage-report/review-log.md`, findings, item 1.
+
+### Red
+- Test: `apps/api/src/services/__tests__/email-outage-report.test.ts` -
+  `rejects a calendar date that does not exist instead of rolling it over`
+- Failure seen: `AssertionError: expected [Function] to throw an error` (1 failed, 15 passed)
+
+### Green
+- Files changed: `apps/api/src/services/email-outage-report.ts` (the calendar part is rebuilt from UTC fields
+  and compared with the input; the checks are ordered so `toISOString` never runs on an invalid date; the
+  comment now states what is checked), the test file (one new case), this change log.
+- Passing run: `npx vitest run src/services/__tests__/email-outage-report.test.ts` -> `Tests 16 passed (16)`
+
+### Checks
+- `pnpm --filter @modular-house/api lint` -> exit 0
+- `pnpm --filter @modular-house/api typecheck` -> exit 0
+- `pnpm --filter @modular-house/api test:run -- --no-file-parallelism` -> `Test Files 64 passed (64)`,
+  `Tests 559 passed (559)`
+
+### Deviations
+- none
+
+### Open for the owner
+- Review finding 2 still needs the owner's acknowledgement (see "Production read during the smoke test"
+  below).
+
 ## [2026-12-21T11:20:00+00:00] - feat(api): add a read-only email outage report script
 
 **Outcome sought:** a pure function `summariseEmailLogs(rows)` in `apps/api/src/services/email-outage-report.ts`

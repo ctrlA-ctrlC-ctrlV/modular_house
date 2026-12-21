@@ -403,10 +403,22 @@ export function parseEmailOutageReportArgs(argv: readonly string[]): EmailOutage
     throw new Error(`Missing ${SINCE_FLAG} <ISO date>, for example ${SINCE_FLAG} 2026-11-01`);
   }
 
-  // Both the shape and the calendar value are checked: the pattern rejects
-  // free text, and the Date check rejects impossible values such as month 13.
+  // Both the shape and the calendar value are checked. The pattern rejects
+  // free text and the NaN check rejects out-of-range fields such as month 13.
+  // `Date` rolls a non-existent day over (2026-02-30 becomes 2026-03-02), so
+  // the calendar part is also rebuilt from UTC fields and compared with the
+  // input to reject such days.
+  // The checks short-circuit in order, so `toISOString` (which throws on an
+  // invalid date) only runs on a well-formed, parseable calendar part.
   const since = new Date(sinceValue);
-  if (!ISO_DATE_PATTERN.test(sinceValue) || Number.isNaN(since.getTime())) {
+  const calendarPart = sinceValue.slice(0, 10);
+  const calendarDate = new Date(`${calendarPart}T00:00:00Z`);
+  const isValid =
+    ISO_DATE_PATTERN.test(sinceValue) &&
+    !Number.isNaN(since.getTime()) &&
+    !Number.isNaN(calendarDate.getTime()) &&
+    calendarDate.toISOString().slice(0, 10) === calendarPart;
+  if (!isValid) {
     throw new Error(`${SINCE_FLAG} must be an ISO 8601 date, received "${sinceValue}"`);
   }
 

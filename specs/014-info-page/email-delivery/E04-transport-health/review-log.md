@@ -111,3 +111,89 @@ non-test code is unchanged from the baseline: `mailer.ts` singleton, `routes/adm
    `MAIL_VERIFY_INTERVAL_MS` are positive. With `0` (or a negative value), `setInterval` runs about every 1 ms,
    and with a TTL of `0` each tick verifies, which goes against decision 7. Fix asked for: reject values `<= 0`
    (or clamp to a minimum) when reading the config.
+
+## 2026-12-21 - E04 fix round (baseline: 2e5a931, reviewed: d4864bd)
+
+E04 - PASS-WITH-NITS - findings 1, 2, 3 and 5 of the first review are fixed with tests that fail on the old code; the owner decisions on a stale `up` and on 5xx/4xx are implemented as recorded; two nits remain (a stale `ensureReady()` comment and a broad recipient-rejection rule)
+
+**Done when, line by line (the fixes asked for):**
+- [x] Finding 3 (owner decision 1): a stale `up` is reported as ready and re-verified in the background; `down`
+  and `unknown` are verified at once and awaited - `mail-transport-health.ts:200-209` (`check()`), single-flight
+  through `startVerification()` at `:298`. Test "treats a stale up as ready and re-verifies in the background"
+  passes; on the old code it fails with `expected 'down' to be 'up'`.
+- [x] Finding 1: the SMTP `code` and `responseCode` of a failed send reach the health tracker through an internal
+  `SendAttemptOutcome`, and `EmailResult` is unchanged - `mailer.ts:441`, `:468` (at `d4864bd`). Tests "passes the
+  SMTP codes of a failed send to the transport health" (fails on the old code: `expected { Object (message) } to
+  match object { code: 'EAUTH', responseCode: 535 }`) and "returns only the EmailResult fields to the caller".
+  A recipient rejection leaves the state unchanged - `mail-transport-health.ts:219`; tests in both files fail on the
+  old code with `expected { state: 'down', ... }`.
+- [x] Finding 2: the recorded error message is redacted on both paths - `mail-transport-health.ts:144`, `:230`;
+  test "redacts email addresses from the recorded error message" fails on the old code with the raw address.
+- [x] Finding 5: `getPositiveNumericEnvVar` rejects `<= 0` - `config/env.ts:120-126`, used at `:166-167`; the three
+  `it.each` cases in `tests/unit/config/env.spec.ts` fail on the old code with `promise resolved ... instead of
+  rejecting`.
+- [x] Shared redaction helper - `apps/api/src/lib/redact-email-addresses.ts`. The pattern and the `[redacted]`
+  marker are byte-identical to the ones removed from `email-outage-report.ts`, which now imports the helper
+  (`:40`, used at `:306`); its tests are green in the full suite.
+- [x] Finding 4 stays with E08, as recorded in tasks.md.
+
+**Revert check:** with `mail-transport-health.ts`, `mailer.ts` and `config/env.ts` restored from `2e5a931`, all 8 new
+E04 tests fail on values (3 health, 2 mailer, 3 env; messages quoted above), and the 9th ("returns only the
+EmailResult fields") passes, as the change log says. Restored with `git checkout HEAD -- <paths>`; `git status` clean.
+
+**Correctness review:**
+- Stale-while-revalidate: `void this.startVerification()` cannot cause an unhandled rejection, because `verifyNow`
+  catches every `verify` error and the `finally` callback only clears `inFlight`. A concurrent caller during the
+  background refresh sees a stale `up` and joins the same `inFlight`, so there is still one verification at a time.
+  If a send fails while the refresh runs, the state goes `down`, and the next `check()` joins the in-flight
+  verification and awaits it, as it should.
+- Periodic timer: with the defaults (interval 5 minutes > TTL 1 minute) every tick finds a stale `up` and starts a
+  background verification. A failure moves the state to `down` and notifies listeners, so detection still works; the
+  tick only stops awaiting the result, and the timer never used it. Once the state is `down`, the following
+  `check()` (send or tick) verifies and waits, and `ensureReady()` returns `false` while the transport still fails,
+  so `SubmissionsService` skips the send as before (cause-A fix kept).
+- A successful send while `down` sets `up` with no fresh verification, so the next `check()` returns `up` and
+  re-verifies in the background. This is consistent with owner decision 1.
+- `RCPT TO` detection: Nodemailer 7.0.10 (`lib/smtp-connection/index.js:1671`, `:1685`) builds the per-recipient error
+  and the "all recipients were rejected" error with `_formatError(..., 'EENVELOPE', str, 'RCPT TO')`, and
+  `_formatError` sets `err.command` (`:826-828`). When only some recipients are rejected, Nodemailer sends anyway
+  and no error is raised. The detection works, but see finding 2.
+- Owner decision 3 (5xx not retried, every 4xx retried) is unchanged in this range.
+
+**Re-run by the reviewer:**
+- `npx vitest run src/services/__tests__/ tests/unit/config/env.spec.ts` (apps/api, at `7475c6f`) -> 4 files, 60 passed
+- `pnpm --filter @modular-house/api lint` -> exit 0
+- `pnpm --filter @modular-house/api typecheck` -> exit 0
+- `npx tsc --noEmit -p tsconfig.test.json` (apps/api) -> exit 0
+- `pnpm --filter @modular-house/api test:run -- --no-file-parallelism` (at `7475c6f`) -> Test Files 66 passed (66),
+  Tests 593 passed (593)
+
+**Typing audit:** `any` found: none. The two grep hits are the English word "any" in comments (a removed line in
+`email-outage-report.ts` and "after any retries" in `mailer.ts`). No `as` casts, `!`, `@ts-ignore` or
+`@ts-expect-error` in the added lines; the test adds `command` with `Object.assign`, not a cast. `unknown` uses:
+none added; `readSmtpErrorFields(error: unknown)` and `toFailure(error: unknown)` (Nodemailer errors, external) now
+narrow `command` with `in` and `typeof` too. New interface members (`MailSendOutcome.recipientRejected`,
+`SmtpErrorFields.command`, every `SendAttemptOutcome` member) have JSDoc.
+
+**Secrets audit:** credentials, recipient addresses or message bodies in logs, health output or alert payloads:
+none added. The grep hits are doc-comment examples (`user@example.com`) and test fixtures on the reserved `.test`
+TLD. This range makes `lastError.message` safer (redacted). The send logs in `mailer.ts` still carry `to` and
+`subject` at `d4864bd`; E05 removes them.
+
+**Diff audit:** `git diff --name-only 2e5a931 d4864bd` lists 10 files. Each is named in the change log: yes
+(`config/env.ts`, `lib/redact-email-addresses.ts`, both service test files, `email-outage-report.ts`,
+`mail-transport-health.ts`, `mailer.ts`, `tests/unit/config/env.spec.ts`, `change-log.md`, `tasks.md`). Dependency
+or lockfile changes: none. The commit message is one line with no body or trailer.
+
+**Findings:**
+1. `apps/api/src/services/mailer.ts:311-313` (at `d4864bd`; `:347-349` at `7475c6f`) - nit. The `ensureReady()` JSDoc
+   still says it "verifies again ... when the last successful verification is older than the TTL", which implies the
+   call waits. After the owner decision it resolves `true` at once for a stale `up` and refreshes in the background.
+   Fix asked for: reword the comment to match `MailTransportHealth.check()`.
+2. `apps/api/src/services/mailer.ts:441` (at `d4864bd`), `mail-transport-health.ts:219` - nit. Every final failure
+   whose command is `RCPT TO` is treated as a recipient problem. Some `RCPT TO` replies are transport or configuration
+   faults: `554 5.7.1 Relay access denied`, `530 5.7.0 Authentication required`, and a 4xx such as `451 4.3.0` that
+   is still failing after the retries. These never move the state to `down`, so a relay or auth misconfiguration that
+   shows up only at `RCPT TO` would never raise an E08 alert. Fix asked for: set `recipientRejected` only for
+   address-level rejections (5xx with an enhanced status of `5.1.x`, or reply codes 550/551/553 without `5.7.x`), or
+   have E08 alert on repeated `RCPT TO` rejections across different sends. Record the choice in the change log.

@@ -1,0 +1,205 @@
+/**
+ * Unit tests for MailerService with an injected transport (task E03).
+ * =============================================================================
+ *
+ * PURPOSE:
+ * Exercises `MailerService` through `MailerDependencies` so that no test
+ * opens an SMTP connection or touches the network. A typed fake transport
+ * records every message, and a fake clock records retry back-off delays and
+ * resolves them immediately.
+ *
+ * COVERAGE:
+ * - The fake transport receives the `from`, `to`, `subject` and attachments
+ *   it is given.
+ * - A network error (`ECONNRESET`) is retried and stops after 3 attempts,
+ *   with exponential back-off delays.
+ * - A permanent SMTP rejection (`550`) and an authentication failure (`535`)
+ *   are not retried; a temporary rejection (`451`) is.
+ *
+ * ISOLATION:
+ * `nodemailer` is replaced with a stub so that importing `mailer.ts`, which
+ * constructs the module-level singleton, cannot open a real connection.
+ *
+ * =============================================================================
+ */
+
+import { describe, it, expect, vi } from 'vitest';
+import type { SendMailOptions } from 'nodemailer';
+
+// Replace nodemailer before `mailer.ts` is imported: the module-level
+// singleton otherwise creates a pooled SMTP transport and verifies it.
+vi.mock('nodemailer', () => ({
+  default: {
+    createTransport: () => ({
+      verify: () => Promise.resolve(true),
+      sendMail: () => Promise.resolve({ messageId: '<stub@test>' }),
+      close: () => undefined,
+    }),
+  },
+}));
+
+import {
+  MailerService,
+  type MailClock,
+  type MailTransport,
+  type MailTransportSendInfo,
+} from '../mailer.js';
+
+// ---------------------------------------------------------------------------
+// Test doubles, typed against the real interfaces
+// ---------------------------------------------------------------------------
+
+/** Error shape produced by Nodemailer for SMTP and socket failures. */
+interface FakeSmtpError extends Error {
+  code?: string;
+  responseCode?: number;
+  response?: string;
+}
+
+/** Builds an error carrying the given Nodemailer fields. */
+function smtpError(fields: { code?: string; responseCode?: number; response?: string }): FakeSmtpError {
+  return Object.assign(new Error(fields.response ?? fields.code ?? 'smtp error'), fields);
+}
+
+/**
+ * Fake transport: records every message passed to `sendMail` and answers
+ * each call from a queue of outcomes (an error to reject with, or success).
+ */
+class FakeTransport implements MailTransport {
+  readonly sent: SendMailOptions[] = [];
+  verifyCalls = 0;
+
+  constructor(private readonly outcomes: (FakeSmtpError | 'ok')[] = []) {}
+
+  async sendMail(options: SendMailOptions): Promise<MailTransportSendInfo> {
+    this.sent.push(options);
+    const outcome = this.outcomes.shift() ?? 'ok';
+    if (outcome !== 'ok') {
+      throw outcome;
+    }
+    return { messageId: `<message-${this.sent.length}@test>` };
+  }
+
+  async verify(): Promise<true> {
+    this.verifyCalls += 1;
+    return true;
+  }
+
+  close(): void {}
+}
+
+/** Fake clock: a settable time and a sleep that records its delay. */
+class FakeClock implements MailClock {
+  readonly sleeps: number[] = [];
+
+  constructor(private time = 0) {}
+
+  now(): number {
+    return this.time;
+  }
+
+  async sleep(ms: number): Promise<void> {
+    this.sleeps.push(ms);
+    this.time += ms;
+  }
+}
+
+/** Creates a mailer wired to the given fakes. */
+function createMailer(transport: FakeTransport, clock = new FakeClock()): MailerService {
+  return new MailerService({ transportFactory: () => transport, clock });
+}
+
+// ---------------------------------------------------------------------------
+// Tests
+// ---------------------------------------------------------------------------
+
+describe('MailerService with an injected transport', () => {
+  it('passes from, to, subject and attachments to the transport', async () => {
+    const transport = new FakeTransport();
+    const mailer = createMailer(transport);
+    const attachment = { filename: 'plan.svg', content: Buffer.from('<svg/>'), contentType: 'image/svg+xml' };
+
+    const result = await mailer.sendEmail({
+      from: '"Sender" <sender@example.test>',
+      to: 'team@example.test',
+      subject: 'New enquiry',
+      text: 'body',
+      attachments: [attachment],
+    });
+
+    expect(result.success).toBe(true);
+    expect(result.attempt).toBe(1);
+    expect(result.messageId).toBe('<message-1@test>');
+    expect(transport.sent).toHaveLength(1);
+    expect(transport.sent[0]).toMatchObject({
+      from: '"Sender" <sender@example.test>',
+      to: 'team@example.test',
+      subject: 'New enquiry',
+      attachments: [attachment],
+    });
+  });
+
+  it('verifies the injected transport, not a real SMTP server, for readiness', async () => {
+    const transport = new FakeTransport();
+    const mailer = createMailer(transport);
+
+    await expect(mailer.ensureReady()).resolves.toBe(true);
+    expect(transport.verifyCalls).toBe(1);
+  });
+
+  it('retries ECONNRESET with back-off and stops after 3 attempts', async () => {
+    const reset = smtpError({ code: 'ECONNRESET' });
+    const transport = new FakeTransport([reset, reset, reset, reset]);
+    const clock = new FakeClock();
+    const mailer = createMailer(transport, clock);
+
+    const result = await mailer.sendEmail({ to: 'team@example.test', subject: 's', text: 't' });
+
+    expect(result.success).toBe(false);
+    expect(result.attempt).toBe(3);
+    expect(transport.sent).toHaveLength(3);
+    expect(clock.sleeps).toEqual([2000, 4000]);
+  });
+
+  it('does not retry a permanent 550 rejection', async () => {
+    const transport = new FakeTransport([
+      smtpError({ code: 'EENVELOPE', responseCode: 550, response: '550 5.1.1 Mailbox unavailable' }),
+    ]);
+    const clock = new FakeClock();
+    const mailer = createMailer(transport, clock);
+
+    const result = await mailer.sendEmail({ to: 'team@example.test', subject: 's', text: 't' });
+
+    expect(result.success).toBe(false);
+    expect(result.attempt).toBe(1);
+    expect(transport.sent).toHaveLength(1);
+    expect(clock.sleeps).toEqual([]);
+  });
+
+  it('does not retry a 535 authentication failure', async () => {
+    const transport = new FakeTransport([
+      smtpError({ code: 'EAUTH', responseCode: 535, response: '535 5.7.8 Error: authentication failed' }),
+    ]);
+    const mailer = createMailer(transport);
+
+    const result = await mailer.sendEmail({ to: 'team@example.test', subject: 's', text: 't' });
+
+    expect(result.attempt).toBe(1);
+    expect(transport.sent).toHaveLength(1);
+  });
+
+  it('retries a temporary 451 rejection and succeeds on the next attempt', async () => {
+    const transport = new FakeTransport([
+      smtpError({ responseCode: 451, response: '451 4.3.0 Temporary local problem' }),
+      'ok',
+    ]);
+    const clock = new FakeClock();
+    const mailer = createMailer(transport, clock);
+
+    const result = await mailer.sendEmail({ to: 'team@example.test', subject: 's', text: 't' });
+
+    expect(result.success).toBe(true);
+    expect(result.attempt).toBe(2);
+    expect(clock.sleeps).toEqual([2000]);
+  });
+});

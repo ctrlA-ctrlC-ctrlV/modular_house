@@ -41,7 +41,7 @@ named beside the task.
 
 ## Phase 2: fix (plan section 3)
 
-- [ ] **E03. Injectable transport for MailerService.** Folder: `E03-injectable-transport`.
+- [x] **E03. Injectable transport for MailerService.** Folder: `E03-injectable-transport`.
   Sources: plan section "3. Fix"; `implementation-script.md`, "Decisions already made", items 2 and 5.
   Outcome: the `MailerService` constructor takes an optional `MailerDependencies` object
   (`transportFactory`, `clock`, `verifyTtlMs`). The defaults leave production behaviour unchanged. Tests
@@ -50,6 +50,9 @@ named beside the task.
   `from`, `to`, `subject` and attachments it is given; the retry runs on `ECONNRESET` and stops after 3
   attempts; a `550` error is not retried.
   Done when: the tests pass with no network access, and the existing API suite is still green.
+  > note: by owner decision (2026-12-21), SMTP 5xx replies are no longer retried (4xx and network errors
+  > still are), which changes production behaviour for permanent rejections. `MailClock` also has `sleep`.
+  > See `E03-injectable-transport/change-log.md`.
 
 - [ ] **E04. MailTransportHealth re-verifies.** Folder: `E04-transport-health`. Fixes cause A.
   Sources: plan section "2. Causes", item A; plan section "3. Fix".

@@ -10,7 +10,7 @@ named beside the task.
 
 ## Phase 1: diagnosis (plan section 1)
 
-- [ ] **E01. Outage report script (read only).** Folder: `E01-outage-report`.
+- [x] **E01. Outage report script (read only).** Folder: `E01-outage-report`.
   Sources: plan section "1. Evidence to collect"; `apps/api/src/types/submission.ts` (`EmailLog`,
   `emailLogSchema`); `apps/api/prisma/schema.prisma` (`Submission.emailLog`).
   Outcome: a pure function `summariseEmailLogs(rows)` in `apps/api/src/services/email-outage-report.ts`
@@ -22,6 +22,9 @@ named beside the task.
   "SMTP connection not available" failures with `attempts: 0` reported as cause A; a null `email_log`
   reported as `missing`; rows that do not match `emailLogSchema` reported as `invalid`, not thrown.
   Done when: the tests pass, and `pnpm --filter @modular-house/api typecheck` and `lint` pass.
+  > note: also counts `not-sent` and `invalid`; non-A failures with `attempts: 0` are labelled
+  > `unclassified` (C needs at least one attempt); email addresses in reasons are redacted; branch cut
+  > from `014-info-page` because `main` lacks this plan. See `E01-outage-report/change-log.md`.
 
 - [ ] **E02. Diagnosis findings (owner run).** Folder: `E02-diagnosis`.
   Needs: owner input "Production evidence".

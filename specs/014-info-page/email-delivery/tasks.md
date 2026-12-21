@@ -215,7 +215,7 @@ named beside the task.
 
 ## Phase 4: recovery and release (plan section 5)
 
-- [ ] **E13. Follow-up list for the outage window.** Folder: `E13-outage-follow-up`.
+- [x] **E13. Follow-up list for the outage window.** Folder: `E13-outage-follow-up`.
   Needs: E02 complete.
   Sources: E02 `findings.md`; the E01 script.
   Outcome: `E13-outage-follow-up/follow-up.md` holds the command run (`email-outage-report.ts --since
@@ -224,6 +224,9 @@ named beside the task.
   server or in the admin panel.
   Tests first: none (records only).
   Done when: the owner has signed off the follow-up approach.
+  > note: by owner decision, the E02 run (`--since 2026-10-01`, covering the whole window) stands in for a
+  > new `--since 2026-11-17` run; approach is manual contact. Done before Phase 3; E14 waits for Phase 3.
+  > See `E13-outage-follow-up/change-log.md`.
 
 - [ ] **E14. Release checks and runbook.** Folder: `E14-release-checks`.
   Sources: every task above.

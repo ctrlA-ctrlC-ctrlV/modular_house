@@ -65,5 +65,10 @@ Not run. In its place:
 - Process: rotating the SMTP password must include updating the `MAIL_PASS` GitHub secret and re-running the
   CD pipeline (to be recorded in the E14 runbook).
 - E13: follow up the 9 affected submissions.
-- The root `.env` still names `mail.sdeal.ie`. The API reads it only when started from the repository root
-  (`apps/api/src/config/env.ts`, lines 11 to 15).
+- Local configuration: `apps/api/src/config/env.ts` (lines 11 to 15) loads the first `.env` that exists, in
+  this order: `apps/.env` (commented as the repository root, but the path resolves to `apps/`),
+  `<cwd>/.env`, then `<cwd>/../../.env`. Started from `apps/api`, the API therefore reads `apps/api/.env`, and
+  falls back to the repository-root `.env` only when that file is missing. `dotenv` does not override
+  variables already set in the process environment. Both local files now name `mail.modularhouse.ie`.
+- Owner input "SMTP provider and limits" is deferred to E14: the verdict above does not depend on the
+  provider's sending limits, and the E14 runbook needs them.

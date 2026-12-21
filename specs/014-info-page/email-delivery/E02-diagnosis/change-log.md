@@ -1,5 +1,28 @@
 # Change log: E02 Diagnosis findings (owner run)
 
+## [2026-12-21T15:00:00+00:00] - docs(email-delivery): correct the e02 findings after review
+
+**Outcome sought:** review findings 1 to 3 (nits) in `review-log.md`.
+**Sources:** `E02-diagnosis/review-log.md`, findings; `apps/api/src/config/env.ts`, lines 11 to 15.
+
+### Red
+- Not applicable (records only).
+
+### Green
+- Files changed: `findings.md` (removed the stale claim that the root `.env` names `mail.sdeal.ie`; the owner
+  had already corrected it to `mail.modularhouse.ie`; described the `.env` lookup order precisely; recorded
+  that "SMTP provider and limits" is deferred to E14 because the verdict does not depend on it), this change
+  log (removed the same stale claim).
+
+### Checks
+- `grep -E "^MAIL_HOST=" .env` (repository root) -> `mail.modularhouse.ie`
+
+### Deviations
+- none
+
+### Open for the owner
+- "SMTP provider and limits" in `implementation-script.md` is still blank; needed by E14.
+
 ## [2026-12-21T13:00:00+00:00] - docs(email-delivery): record the email outage diagnosis findings
 
 **Outcome sought:** `E02-diagnosis/findings.md`. It records the start date of the outage, the counts by
@@ -34,4 +57,3 @@ account of the SMTP password change and the GitHub secret update; local `transpo
 ### Open for the owner
 - Owner input "SMTP provider and limits" in `implementation-script.md` is still blank; the E14 runbook needs
   it.
-- The root `.env` still names `mail.sdeal.ie` (read only when the API starts from the repository root).

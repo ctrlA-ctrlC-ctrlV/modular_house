@@ -194,6 +194,37 @@ interface SendLogContext {
   recipientDomains: string[];
 }
 
+/** SMTP reply codes that reject a recipient address when no enhanced status code says otherwise. */
+const ADDRESS_REJECTION_REPLY_CODES: readonly number[] = [550, 551, 553];
+
+/** Matches an RFC 3463 enhanced status code (`class.subject.detail`) in an SMTP reply. */
+const ENHANCED_STATUS_PATTERN = /\b([245])\.(\d{1,3})\.(\d{1,3})\b/;
+
+/**
+ * Decides whether a failure on the `RCPT TO` command rejects the recipient
+ * address itself (for example a mistyped or unknown mailbox), as opposed to
+ * a server-side fault on that command such as `554 5.7.1 Relay access
+ * denied` or `530 5.7.0 Authentication required`.
+ *
+ * - With an enhanced status code: only permanent address-status codes
+ *   (`5.1.x`, RFC 3463 "Addressing Status") qualify.
+ * - Without one: only the 5xx reply codes 550, 551 and 553 qualify.
+ * Transient (4xx) failures never qualify; they concern the server.
+ */
+function isRecipientAddressRejection(fields: SmtpErrorFields): boolean {
+  if (fields.command !== 'RCPT TO' || fields.responseCode === undefined) {
+    return false;
+  }
+  if (fields.responseCode < 500 || fields.responseCode >= 600) {
+    return false;
+  }
+  const enhanced = fields.response === undefined ? null : ENHANCED_STATUS_PATTERN.exec(fields.response);
+  if (enhanced !== null) {
+    return enhanced[1] === '5' && enhanced[2] === '1';
+  }
+  return ADDRESS_REJECTION_REPLY_CODES.includes(fields.responseCode);
+}
+
 /**
  * Extracts the distinct recipient domains from an address list such as
  * `a@x.ie, "B" <b@y.com>`. Entries without an `@` are skipped.
@@ -335,7 +366,8 @@ export class MailerService {
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Unknown error';
       logger.error({
-        error: errorMessage,
+        // Provider messages can quote the account name, so addresses are redacted.
+        error: redactEmailAddresses(errorMessage),
         host: config.mail.host,
         port: config.mail.port,
       }, 'SMTP connection verification failed - email sending will not work until it succeeds');
@@ -344,9 +376,10 @@ export class MailerService {
   }
 
   /**
-   * Resolves true when the transport is usable. Verifies again when the
-   * cached state is `down` or `unknown`, or when the last successful
-   * verification is older than the TTL (see `MailTransportHealth.check`).
+   * Resolves true when the transport is usable. A `down` or `unknown` state
+   * is verified again before resolving. An `up` state resolves true at once;
+   * when its last verification is older than the TTL it is re-verified in
+   * the background (see `MailTransportHealth.check`).
    */
   async ensureReady(): Promise<boolean> {
     return (await this.health.check()) === 'up';
@@ -448,11 +481,14 @@ export class MailerService {
       const errorMessage = error instanceof Error ? error.message : 'Unknown error';
       // SMTP errors often quote the recipient, so the logged copy is redacted.
       const loggedError = redactEmailAddresses(errorMessage);
-      const { code, responseCode, command } = readSmtpErrorFields(error);
+      const smtpFields = readSmtpErrorFields(error);
+      const { code, responseCode } = smtpFields;
 
       logger.error({
         error: loggedError,
-        code,
+        // `errorCode`, not `code`: the logger redacts any `code` field
+        // because it is used for one-time login codes.
+        errorCode: code,
         responseCode,
         ...logContext,
         attempt,
@@ -483,7 +519,7 @@ export class MailerService {
         },
         code,
         responseCode,
-        recipientRejected: command === 'RCPT TO',
+        recipientRejected: isRecipientAddressRejection(smtpFields),
         error,
       };
     }

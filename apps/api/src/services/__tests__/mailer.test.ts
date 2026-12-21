@@ -206,6 +206,21 @@ describe('MailerService with an injected transport', () => {
     expect(mailer.health.snapshot()).toMatchObject({ state: 'up', consecutiveFailures: 0 });
   });
 
+  it('counts a server-side failure on RCPT TO, such as a relay denial, as a transport failure', async () => {
+    const transport = new FakeTransport([
+      Object.assign(
+        smtpError({ code: 'EENVELOPE', responseCode: 554, response: '554 5.7.1 Relay access denied' }),
+        { command: 'RCPT TO' }
+      ),
+    ]);
+    const mailer = createMailer(transport);
+    await mailer.ensureReady();
+
+    await mailer.sendEmail({ to: 'team@example.test', subject: 's', text: 't' });
+
+    expect(mailer.health.snapshot()).toMatchObject({ state: 'down', consecutiveFailures: 1 });
+  });
+
   it('passes the SMTP codes of a failed send to the transport health', async () => {
     const transport = new FakeTransport([
       smtpError({ code: 'EAUTH', responseCode: 535, response: '535 5.7.8 Error: authentication failed' }),
@@ -316,6 +331,40 @@ describe('MailerService logging', () => {
 
     infoSpy.mockRestore();
     warnSpy.mockRestore();
+    errorSpy.mockRestore();
+  });
+
+  it('logs every distinct recipient domain of an address list and skips malformed entries', async () => {
+    const infoSpy = vi.spyOn(logger, 'info');
+    const mailer = createMailer(new FakeTransport());
+
+    await mailer.sendEmail({ to: 'a@X.ie, "B" <b@y.com>, not-an-address, c@x.ie', subject: 's', text: 't' });
+
+    expect(JSON.stringify(infoSpy.mock.calls)).toContain('"recipientDomains":["x.ie","y.com"]');
+    infoSpy.mockRestore();
+  });
+
+  it('logs the error code of a failed send under a key the log redaction keeps', async () => {
+    const errorSpy = vi.spyOn(logger, 'error');
+    const mailer = createMailer(new FakeTransport([smtpError({ code: 'EAUTH', responseCode: 535 })]));
+
+    await mailer.sendEmail({ to: 'team@example.test', subject: 's', text: 't' });
+
+    expect(errorSpy.mock.calls.some(([fields]) => JSON.stringify(fields).includes('"errorCode":"EAUTH"'))).toBe(true);
+    errorSpy.mockRestore();
+  });
+
+  it('redacts an address quoted in the logged verification error', async () => {
+    const errorSpy = vi.spyOn(logger, 'error');
+    const transport = new FakeTransport();
+    transport.verify = async () => {
+      throw new Error('535 authentication failed for sender@example.test');
+    };
+    const mailer = createMailer(transport);
+
+    await mailer.ensureReady();
+
+    expect(JSON.stringify(errorSpy.mock.calls)).not.toContain('sender@example.test');
     errorSpy.mockRestore();
   });
 

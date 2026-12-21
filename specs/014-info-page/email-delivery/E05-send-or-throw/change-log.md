@@ -1,5 +1,44 @@
 # Change log: E05 sendEmailOrThrow and EmailDeliveryError
 
+## [2026-12-21T19:30:00+00:00] - fix(api): narrow recipient rejections and tidy mailer log fields
+
+**Outcome sought:** the nits in `E05-send-or-throw/review-log.md` (E05 findings 1 to 3) and in the second
+section of `E04-transport-health/review-log.md` (E04 fix-round findings 1 and 2).
+**Sources:** both review logs; RFC 3463 (enhanced status codes, class 5, subject 1 "Addressing Status");
+`apps/api/src/middleware/logger.ts`, line 49 (the `code` redact path).
+
+### Red
+- Tests in `apps/api/src/services/__tests__/mailer.test.ts`:
+  - `counts a server-side failure on RCPT TO, such as a relay denial, as a transport failure` (E04 finding 2)
+  - `logs the error code of a failed send under a key the log redaction keeps` (E05 finding 1)
+  - `redacts an address quoted in the logged verification error` (E05 finding 2)
+  - `logs every distinct recipient domain of an address list and skips malformed entries` (E05 finding 3;
+    it passed at once, because the behaviour was already correct and only the test was missing)
+- Failure seen: `Tests 3 failed | 16 passed (19)`
+
+### Green
+- Files changed: `apps/api/src/services/mailer.ts`:
+  - `isRecipientAddressRejection()` flags only address-level rejections on `RCPT TO`: a 5xx reply whose
+    enhanced status is `5.1.x`, or, without an enhanced status, 550, 551 or 553. Relay or authentication
+    refusals (`5.7.x`) and 4xx failures now count as transport failures.
+  - the failure log uses `errorCode` instead of `code`, which the logger redacts for one-time codes.
+  - the `verifyConnection` log redacts addresses.
+  - the `ensureReady()` comment now describes the stale-`up` behaviour.
+  - `mailer.test.ts` has 4 new tests, and this change log is updated.
+- Passing run: `npx vitest run src/services/__tests__/` -> `Tests 49 passed (49)`
+
+### Checks
+- `pnpm --filter @modular-house/api lint` -> exit 0
+- `pnpm --filter @modular-house/api typecheck` -> exit 0; `npx tsc --noEmit -p tsconfig.test.json` -> no errors
+- `pnpm --filter @modular-house/api test:run -- --no-file-parallelism` -> `Test Files 66 passed (66)`,
+  `Tests 597 passed (597)`
+
+### Deviations
+- E04 fix-round finding 2: the rule is narrowed in the mailer, so the health tracker and E08 need no change.
+
+### Open for the owner
+- none
+
 ## [2026-12-21T18:50:00+00:00] - feat(api): add sendEmailOrThrow and keep recipients out of mailer logs
 
 **Outcome sought:** `apps/api/src/services/email-delivery-error.ts` exports `EmailDeliveryError extends Error`,

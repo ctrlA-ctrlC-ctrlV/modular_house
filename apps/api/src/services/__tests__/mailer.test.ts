@@ -188,6 +188,42 @@ describe('MailerService with an injected transport', () => {
     expect(transport.sent).toHaveLength(1);
   });
 
+  it('does not mark the transport down when only the recipient is rejected', async () => {
+    const transport = new FakeTransport([
+      Object.assign(
+        smtpError({ code: 'EENVELOPE', responseCode: 550, response: '550 5.1.1 Mailbox unavailable' }),
+        { command: 'RCPT TO' }
+      ),
+    ]);
+    const mailer = createMailer(transport);
+    await mailer.ensureReady();
+
+    const result = await mailer.sendEmail({ to: 'missing@example.test', subject: 's', text: 't' });
+
+    expect(result.success).toBe(false);
+    expect(mailer.health.snapshot()).toMatchObject({ state: 'up', consecutiveFailures: 0 });
+  });
+
+  it('passes the SMTP codes of a failed send to the transport health', async () => {
+    const transport = new FakeTransport([
+      smtpError({ code: 'EAUTH', responseCode: 535, response: '535 5.7.8 Error: authentication failed' }),
+    ]);
+    const mailer = createMailer(transport);
+
+    await mailer.sendEmail({ to: 'team@example.test', subject: 's', text: 't' });
+
+    expect(mailer.health.snapshot().lastError).toMatchObject({ code: 'EAUTH', responseCode: 535 });
+  });
+
+  it('returns only the EmailResult fields to the caller', async () => {
+    const transport = new FakeTransport([smtpError({ code: 'EAUTH', responseCode: 535 })]);
+    const mailer = createMailer(transport);
+
+    const result = await mailer.sendEmail({ to: 'team@example.test', subject: 's', text: 't' });
+
+    expect(Object.keys(result).sort()).toEqual(['attempt', 'error', 'success', 'timestamp']);
+  });
+
   it('retries a temporary 451 rejection and succeeds on the next attempt', async () => {
     const transport = new FakeTransport([
       smtpError({ responseCode: 451, response: '451 4.3.0 Temporary local problem' }),

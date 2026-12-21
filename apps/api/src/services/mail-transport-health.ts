@@ -13,11 +13,16 @@
  * - Hold the transport state (`unknown`, `up` or `down`) together with the
  *   time of the last verification, the last successful send, the last error
  *   and the number of consecutive failures.
- * - Verify on demand through `check()`: a fresh success is reused for the
- *   TTL, while a `down` or `unknown` state is verified again at once.
+ * - Verify on demand through `check()`: a fresh `up` is reused for the TTL;
+ *   a stale `up` is still reported as `up` while it is re-verified in the
+ *   background, so a momentary verification failure never holds back a
+ *   send; a `down` or `unknown` state is verified at once and awaited.
  *   Concurrent callers share one verification, so polling cannot flood the
  *   provider.
- * - Fold send outcomes into the state through `recordSendResult()`.
+ * - Fold send outcomes into the state through `recordSendResult()`. A
+ *   failure caused only by a rejected recipient says nothing about the
+ *   transport and is ignored.
+ * - Redact email addresses from the recorded error message.
  * - Notify subscribers when, and only when, the state changes.
  * - Run a periodic check on an `unref()`ed timer (`start()` / `stop()`).
  *
@@ -35,6 +40,7 @@
  */
 
 import { logger } from '../middleware/logger.js';
+import { redactEmailAddresses } from '../lib/redact-email-addresses.js';
 import type { MailClock } from './mailer.js';
 
 // ---------------------------------------------------------------------------
@@ -52,7 +58,7 @@ export type MailTransportChangeSource = 'check' | 'send';
  * publish health information expose the codes, never the message.
  */
 export interface MailTransportFailure {
-  /** Error message as reported by the transport. */
+  /** Error message as reported by the transport, with email addresses redacted. */
   message: string;
   /** Nodemailer or Node.js error code, for example `EAUTH` or `ECONNRESET`. */
   code?: string;
@@ -102,6 +108,12 @@ export interface MailSendOutcome {
   code?: string;
   /** SMTP reply code, when known. */
   responseCode?: number;
+  /**
+   * True when the server rejected the recipient (SMTP `RCPT TO`). The
+   * failure concerns the message, not the transport, so the health state is
+   * left unchanged.
+   */
+  recipientRejected?: boolean;
 }
 
 /** Collaborators and settings of `MailTransportHealth`. */
@@ -129,7 +141,7 @@ export type MailTransportHealthTimer = ReturnType<typeof setInterval>;
  */
 function toFailure(error: unknown): MailTransportFailure {
   const failure: MailTransportFailure = {
-    message: error instanceof Error ? error.message : 'Unknown error',
+    message: redactEmailAddresses(error instanceof Error ? error.message : 'Unknown error'),
   };
   if (typeof error === 'object' && error !== null) {
     if ('code' in error && typeof error.code === 'string') {
@@ -174,23 +186,26 @@ export class MailTransportHealth {
   /**
    * Returns the current state, verifying the transport when needed.
    *
-   * A state of `up` whose last successful verification is younger than the
-   * TTL is returned without contacting the provider. Any other state is
-   * verified at once, so a failure is never cached past the next call.
+   * - `up`, verified within the TTL: returned without contacting the
+   *   provider.
+   * - `up`, older than the TTL: returned as `up` at once while a
+   *   verification runs in the background (stale-while-revalidate), so a
+   *   momentary verification failure cannot hold back a send. A failed
+   *   refresh moves the state to `down` for the following calls.
+   * - `down` or `unknown`: verified at once and awaited, so a failure is
+   *   never cached past the next call (cause A).
+   *
    * Never rejects: a failed verification resolves to `down`.
    */
   async check(): Promise<MailTransportState> {
-    if (this.state === 'up' && this.isVerificationFresh()) {
-      return this.state;
+    if (this.state === 'up') {
+      if (!this.isVerificationFresh()) {
+        // `startVerification()` never rejects, so the promise needs no handler.
+        void this.startVerification();
+      }
+      return 'up';
     }
-
-    // Join a verification already in progress rather than starting another.
-    if (this.inFlight === null) {
-      this.inFlight = this.verifyNow().finally(() => {
-        this.inFlight = null;
-      });
-    }
-    return this.inFlight;
+    return this.startVerification();
   }
 
   /**
@@ -199,13 +214,21 @@ export class MailTransportHealth {
    * `check()` verify again.
    */
   recordSendResult(outcome: MailSendOutcome): void {
+    // A rejected recipient (for example a mistyped customer address) proves
+    // nothing about the transport, so neither success nor failure is recorded.
+    if (!outcome.success && outcome.recipientRejected === true) {
+      return;
+    }
+
     if (outcome.success) {
       this.lastSuccessAt = new Date(this.options.clock.now());
       this.recordSuccess('send');
       return;
     }
 
-    const failure: MailTransportFailure = { message: outcome.error ?? 'Unknown error' };
+    const failure: MailTransportFailure = {
+      message: redactEmailAddresses(outcome.error ?? 'Unknown error'),
+    };
     if (outcome.code !== undefined) {
       failure.code = outcome.code;
     }
@@ -267,6 +290,19 @@ export class MailTransportHealth {
   // -------------------------------------------------------------------------
   // Internals
   // -------------------------------------------------------------------------
+
+  /**
+   * Starts a verification, or joins the one already in progress, so that
+   * concurrent callers never trigger more than one.
+   */
+  private startVerification(): Promise<MailTransportState> {
+    if (this.inFlight === null) {
+      this.inFlight = this.verifyNow().finally(() => {
+        this.inFlight = null;
+      });
+    }
+    return this.inFlight;
+  }
 
   /** True while the last successful verification is younger than the TTL. */
   private isVerificationFresh(): boolean {

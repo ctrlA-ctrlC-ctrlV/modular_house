@@ -113,6 +113,18 @@ function getNumericEnvVar(name: string, defaultValue: number): number {
   return parsed;
 }
 
+/**
+ * Reads a numeric variable that must be greater than zero, such as a period
+ * or a time-to-live, where zero or a negative value would make a timer spin.
+ */
+function getPositiveNumericEnvVar(name: string, defaultValue: number): number {
+  const parsed = getNumericEnvVar(name, defaultValue);
+  if (parsed <= 0) {
+    throw new Error(`Environment variable ${name} must be a positive number`);
+  }
+  return parsed;
+}
+
 function getBooleanEnvVar(name: string, defaultValue: boolean): boolean {
   const value = process.env[name];
   if (!value) return defaultValue;
@@ -151,8 +163,8 @@ export const config: EnvConfig = {
     rejectUnauthorized: getBooleanEnvVar('MAIL_REJECT_UNAUTHORIZED', true),
     // Readiness is re-verified at most once per TTL on demand, and on this
     // interval in the background (task E04). Defaults: 1 minute and 5 minutes.
-    verifyTtlMs: getNumericEnvVar('MAIL_VERIFY_TTL_MS', 60000),
-    verifyIntervalMs: getNumericEnvVar('MAIL_VERIFY_INTERVAL_MS', 300000),
+    verifyTtlMs: getPositiveNumericEnvVar('MAIL_VERIFY_TTL_MS', 60000),
+    verifyIntervalMs: getPositiveNumericEnvVar('MAIL_VERIFY_INTERVAL_MS', 300000),
   },
   security: {
     jwtSecret: getRequiredEnvVar('JWT_SECRET'),

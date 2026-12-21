@@ -23,6 +23,7 @@
  *
  * COLLABORATORS:
  * - `apps/api/src/types/submission.ts` (`emailLogSchema`): the stored shape.
+ * - `apps/api/src/lib/redact-email-addresses.ts`: address redaction.
  * - `apps/api/scripts/email-outage-report.ts`: the CLI that loads rows with
  *   Prisma and prints this summary. This module performs no I/O itself.
  *
@@ -36,6 +37,7 @@
  */
 
 import { emailLogSchema } from '../types/submission.js';
+import { redactEmailAddresses } from '../lib/redact-email-addresses.js';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -50,16 +52,6 @@ export const SMTP_NOT_AVAILABLE_REASON = 'SMTP connection not available';
 
 /** Cause label used when no rule matches a failure. */
 export const UNCLASSIFIED_CAUSE = 'unclassified';
-
-/** Replacement text for any email address found in a failure reason. */
-const REDACTED_ADDRESS = '[redacted]';
-
-/**
- * Matches an email-address-like token. Angle brackets, quotes and whitespace
- * are excluded from both parts so that surrounding SMTP punctuation such as
- * `<user@example.com>` is preserved around the redaction marker.
- */
-const EMAIL_ADDRESS_PATTERN = /[^\s<>"'@]+@[^\s<>"'@]+\.[^\s<>"'@]+/g;
 
 // ---------------------------------------------------------------------------
 // Types
@@ -236,11 +228,6 @@ function incrementCounts(counts: EmailOutcomeCounts, outcome: InternalEmailOutco
       counts.invalid += 1;
       break;
   }
-}
-
-/** Replaces every email address in the text with a redaction marker. */
-function redactEmailAddresses(text: string): string {
-  return text.replace(EMAIL_ADDRESS_PATTERN, REDACTED_ADDRESS);
 }
 
 /** Returns the cause of the first matching rule, or `unclassified`. */

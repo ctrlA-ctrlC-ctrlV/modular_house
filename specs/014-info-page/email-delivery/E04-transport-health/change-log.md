@@ -1,5 +1,64 @@
 # Change log: E04 MailTransportHealth re-verifies
 
+## [2026-12-21T18:10:00+00:00] - fix(api): send on a stale smtp check and ignore recipient rejections
+
+**Outcome sought:** review findings 1, 2, 3 and 5 in `review-log.md` (nits), with the owner's decision of
+2026-12-21 on finding 3.
+**Sources:** `E04-transport-health/review-log.md`, findings 1 to 5; owner decisions of 2026-12-21 (a stale
+`up` sends now and re-verifies in the background; recipient addresses are removed from mailer logs in E05).
+
+### Red
+- Tests (8 new, all failing first):
+  - `mail-transport-health.test.ts`: `treats a stale up as ready and re-verifies in the background`;
+    `ignores a send that failed only because the recipient was rejected`; `redacts email addresses from the
+    recorded error message`
+  - `mailer.test.ts`: `does not mark the transport down when only the recipient is rejected`; `passes the
+    SMTP codes of a failed send to the transport health`
+  - `tests/unit/config/env.spec.ts`: `should reject a non-positive MAIL_VERIFY_TTL_MS of 0`, and the same
+    for `MAIL_VERIFY_INTERVAL_MS` of `0` and `-5`
+- Failure seen: `Tests 8 failed | 46 passed (54)`, for example `expected 'down' to be 'up'` and `promise
+  resolved ... instead of rejecting`. A ninth new test, `returns only the EmailResult fields to the caller`,
+  passed from the start; it guards the public contract during the change.
+
+### Green
+- Files changed:
+  - `apps/api/src/services/mail-transport-health.ts`:
+    - finding 3: a stale `up` returns `up` at once and re-verifies in the background (stale-while-revalidate);
+      `down` and `unknown` are still verified at once and awaited;
+    - finding 1: `MailSendOutcome.recipientRejected` leaves the state unchanged;
+    - finding 2: the recorded error message is redacted.
+  - `apps/api/src/services/mailer.ts`: finding 1. `sendWithRetry` returns an internal `SendAttemptOutcome`
+    (the `EmailResult` plus `code`, `responseCode` and `recipientRejected`, which is set when the failed SMTP
+    command is `RCPT TO`). `sendEmail` passes these to the health tracker and returns only the
+    `EmailResult`.
+  - `apps/api/src/lib/redact-email-addresses.ts` (new): the shared redaction helper, moved out of
+    `email-outage-report.ts`, which now imports it with unchanged behaviour (its tests are still green).
+  - `apps/api/src/config/env.ts`: finding 5. `getPositiveNumericEnvVar` rejects a TTL or interval of 0 or
+    less.
+  - Tests: `mail-transport-health.test.ts` (3 new; 2 existing tests now let the background refresh settle),
+    `mailer.test.ts` (3 new), `tests/unit/config/env.spec.ts` (5 new).
+  - `specs/014-info-page/email-delivery/tasks.md` (E04 note updated), this change log.
+- Passing run: `npx vitest run src/services/__tests__/ tests/unit/config/env.spec.ts` -> `Tests 54 passed (54)`
+
+### Checks
+- `pnpm --filter @modular-house/api lint` -> exit 0
+- `pnpm --filter @modular-house/api typecheck` -> exit 0; `npx tsc --noEmit -p tsconfig.test.json` -> no errors
+- `pnpm --filter @modular-house/api test:run -- --no-file-parallelism` -> `Test Files 66 passed (66)`,
+  `Tests 587 passed (587)`
+
+### Deviations
+- **Stale `up` (owner decision).** tasks.md says `check()` verifies when the cached result is older than the
+  TTL. It still does, but for a stale `up` the verification runs in the background and `check()` returns
+  `up` at once. This keeps the pre-E04 behaviour that every send after a good verification is attempted with
+  retries, while `down` and `unknown` are still verified before a send (the cause-A fix).
+- **Recipient rejections** (`RCPT TO`) are not transport failures and are ignored by the health tracker, so
+  a mistyped customer address cannot raise an alert. Other 5xx failures, such as a sender rejection or
+  `535`, still count.
+- Finding 4 (E08 needs send outcomes and a periodic-check source) is left to E08, as recorded in tasks.md.
+
+### Open for the owner
+- none
+
 ## [2026-12-21T17:20:00+00:00] - fix(api): re-verify the smtp transport after a failed check
 
 **Outcome sought:** `apps/api/src/services/mail-transport-health.ts` exports `MailTransportHealth`. It holds the

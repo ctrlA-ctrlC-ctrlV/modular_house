@@ -155,6 +155,24 @@ interface SmtpErrorFields {
   response?: string;
   /** Nodemailer or Node.js error code, for example ECONNRESET or EAUTH. */
   code?: string;
+  /** SMTP command that failed, for example `RCPT TO`. */
+  command?: string;
+}
+
+/**
+ * Internal outcome of a send: the public `EmailResult` plus the SMTP
+ * details that the transport health needs. Only the `EmailResult` fields
+ * are returned to callers, so the public contract is unchanged.
+ */
+interface SendAttemptOutcome {
+  /** Result returned to the caller. */
+  result: EmailResult;
+  /** Nodemailer or Node.js error code of the final failure, when known. */
+  code?: string;
+  /** SMTP reply code of the final failure, when known. */
+  responseCode?: number;
+  /** True when the final failure was a recipient rejection (`RCPT TO`). */
+  recipientRejected: boolean;
 }
 
 /**
@@ -174,6 +192,9 @@ function readSmtpErrorFields(error: unknown): SmtpErrorFields {
   }
   if ('code' in error && typeof error.code === 'string') {
     fields.code = error.code;
+  }
+  if ('command' in error && typeof error.command === 'string') {
+    fields.command = error.command;
   }
   return fields;
 }
@@ -347,7 +368,7 @@ export class MailerService {
     return RETRY_BASE_DELAY_MS * Math.pow(2, attempt - 1);
   }
 
-  private async sendWithRetry(mailOptions: SendMailOptions, attempt: number = 1): Promise<EmailResult> {
+  private async sendWithRetry(mailOptions: SendMailOptions, attempt: number = 1): Promise<SendAttemptOutcome> {
     const startTime = this.clock.now();
 
     try {
@@ -370,10 +391,13 @@ export class MailerService {
       }, 'Email sent successfully');
 
       return {
-        success: true,
-        messageId: info.messageId,
-        attempt,
-        timestamp: new Date(this.clock.now()),
+        result: {
+          success: true,
+          messageId: info.messageId,
+          attempt,
+          timestamp: new Date(this.clock.now()),
+        },
+        recipientRejected: false,
       };
 
     } catch (error) {
@@ -404,11 +428,17 @@ export class MailerService {
         return this.sendWithRetry(mailOptions, attempt + 1);
       }
 
+      const { code, responseCode, command } = readSmtpErrorFields(error);
       return {
-        success: false,
-        error: errorMessage,
-        attempt,
-        timestamp: new Date(this.clock.now()),
+        result: {
+          success: false,
+          error: errorMessage,
+          attempt,
+          timestamp: new Date(this.clock.now()),
+        },
+        code,
+        responseCode,
+        recipientRejected: command === 'RCPT TO',
       };
     }
   }
@@ -432,9 +462,17 @@ export class MailerService {
 
     // The final outcome, after any retries, updates the transport health:
     // a failure marks it down so that the next readiness check re-verifies.
-    const result = await this.sendWithRetry(mailOptions);
-    this.health.recordSendResult(result);
-    return result;
+    // The SMTP codes are passed on, and a recipient rejection is flagged so
+    // that it does not mark the transport down.
+    const outcome = await this.sendWithRetry(mailOptions);
+    this.health.recordSendResult({
+      success: outcome.result.success,
+      error: outcome.result.error,
+      code: outcome.code,
+      responseCode: outcome.responseCode,
+      recipientRejected: outcome.recipientRejected,
+    });
+    return outcome.result;
   }
 
   /**

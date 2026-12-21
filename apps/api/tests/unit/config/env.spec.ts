@@ -192,4 +192,35 @@ describe('config/env', () => {
     const { config } = await import('../../../src/config/env.js');
     expect(config.app.nodeEnv).toBe('production');
   });
+
+  // -----------------------------------------------------------------------
+  // Mail transport verification settings (email-delivery task E04)
+  // -----------------------------------------------------------------------
+  it('should default the mail verification TTL and interval', async () => {
+    setRequiredEnvVars();
+
+    const { config } = await import('../../../src/config/env.js');
+    expect(config.mail.verifyTtlMs).toBe(60000);
+    expect(config.mail.verifyIntervalMs).toBe(300000);
+  });
+
+  it('should read custom mail verification settings', async () => {
+    setRequiredEnvVars({ MAIL_VERIFY_TTL_MS: '30000', MAIL_VERIFY_INTERVAL_MS: '120000' });
+
+    const { config } = await import('../../../src/config/env.js');
+    expect(config.mail.verifyTtlMs).toBe(30000);
+    expect(config.mail.verifyIntervalMs).toBe(120000);
+  });
+
+  it.each([
+    ['MAIL_VERIFY_TTL_MS', '0'],
+    ['MAIL_VERIFY_INTERVAL_MS', '0'],
+    ['MAIL_VERIFY_INTERVAL_MS', '-5'],
+  ])('should reject a non-positive %s of %s', async (name, value) => {
+    setRequiredEnvVars({ [name]: value });
+
+    await expect(import('../../../src/config/env.js')).rejects.toThrow(
+      `Environment variable ${name} must be a positive number`
+    );
+  });
 });

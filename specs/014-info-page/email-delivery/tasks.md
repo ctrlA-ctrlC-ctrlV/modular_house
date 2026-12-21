@@ -77,7 +77,9 @@ named beside the task.
   are green.
   > note: adds `MAIL_VERIFY_TTL_MS` (default 60000) beside the interval, both under `config.mail` (E09
   > should reuse `config.mail.verifyIntervalMs`); listeners hear state changes only, so E08 must also follow
-  > send outcomes. See `E04-transport-health/change-log.md`.
+  > send outcomes. By owner decision, a stale `up` sends at once and re-verifies in the background; a
+  > recipient rejection (`RCPT TO`) does not count as a transport failure. See
+  > `E04-transport-health/change-log.md`.
 
 - [ ] **E05. sendEmailOrThrow and EmailDeliveryError.** Folder: `E05-send-or-throw`. Fixes cause B.
   Sources: plan section "2. Causes", item B; `specs/012-panel-phase-1/plan.md`, section "4.2" (E-MAILFAIL).

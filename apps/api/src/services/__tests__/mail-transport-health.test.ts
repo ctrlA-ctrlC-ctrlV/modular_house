@@ -124,6 +124,11 @@ function smtpError(code: string, responseCode?: number): Error {
 
 const TTL_MS = 60_000;
 
+/** Lets pending promise callbacks, such as a background verification, settle. */
+function flushBackgroundWork(): Promise<void> {
+  return new Promise((resolve) => setImmediate(resolve));
+}
+
 /** Creates a health tracker over a scripted verification and a fake clock. */
 function createHealth(verify: ScriptedVerify, clock = new FakeClock()): MailTransportHealth {
   return new MailTransportHealth({ verify: verify.run, clock, ttlMs: TTL_MS, intervalMs: 300_000 });
@@ -191,7 +196,23 @@ describe('MailTransportHealth', () => {
 
     clock.advance(1);
     await health.check();
+    await flushBackgroundWork();
     expect(verify.calls).toBe(2);
+  });
+
+  it('treats a stale up as ready and re-verifies in the background', async () => {
+    const verify = new ScriptedVerify(['ok', smtpError('ETIMEDOUT')]);
+    const clock = new FakeClock();
+    const health = createHealth(verify, clock);
+    await health.check();
+
+    clock.advance(TTL_MS);
+    // The send is not held back by a stale result, even if the refresh fails.
+    await expect(health.check()).resolves.toBe('up');
+
+    await flushBackgroundWork();
+    expect(verify.calls).toBe(2);
+    expect(health.snapshot().state).toBe('down');
   });
 
   it('re-verifies at once when the state is down, regardless of the TTL', async () => {
@@ -233,19 +254,46 @@ describe('MailTransportHealth', () => {
     });
   });
 
+  it('ignores a send that failed only because the recipient was rejected', async () => {
+    const health = createHealth(new ScriptedVerify());
+    await health.check();
+
+    health.recordSendResult({
+      success: false,
+      error: 'Can not send mail - all recipients were rejected',
+      code: 'EENVELOPE',
+      responseCode: 550,
+      recipientRejected: true,
+    });
+
+    expect(health.snapshot()).toMatchObject({ state: 'up', consecutiveFailures: 0, lastError: null });
+  });
+
+  it('redacts email addresses from the recorded error message', async () => {
+    const health = createHealth(new ScriptedVerify([new Error('553 <someone@example.test>: sender rejected')]));
+
+    await health.check();
+
+    expect(health.snapshot().lastError?.message).toBe('553 <[redacted]>: sender rejected');
+  });
+
   it('notifies listeners on changes of state only, not on every check', async () => {
     const clock = new FakeClock();
     const health = createHealth(new ScriptedVerify(['ok', 'ok', smtpError('ECONNRESET'), smtpError('ECONNRESET'), 'ok']), clock);
     const changes: MailTransportStateChange[] = [];
     health.subscribe((change) => changes.push(change));
 
-    // unknown -> up, then two further successful checks (TTL expired each time).
+    // unknown -> up, then a further successful check once the TTL has
+    // expired (a background refresh, which is allowed to settle).
     await health.check();
     clock.advance(TTL_MS);
     await health.check();
-    // up -> down, then a second failure while already down.
+    await flushBackgroundWork();
+    // up -> down (the stale refresh runs in the background), then a second
+    // failure while already down.
     clock.advance(TTL_MS);
     await health.check();
+    await flushBackgroundWork();
     await health.check();
     // down -> up.
     await health.check();

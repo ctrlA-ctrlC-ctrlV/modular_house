@@ -116,7 +116,7 @@ named beside the task.
 
 ## Phase 3: alerting (plan section 4)
 
-- [ ] **E07. Alert event model and channel interface.** Folder: `E07-alert-channel-contract`.
+- [x] **E07. Alert event model and channel interface.** Folder: `E07-alert-channel-contract`.
   Sources: plan section "4. Alerting"; `implementation-script.md`, "Decisions already made", items 1 and 3.
   Outcome: `apps/api/src/services/email-health/` contains these files:
   - `email-health.types.ts`: `EmailHealthEventType` (`degraded`, `down` or `recovered`),
@@ -129,6 +129,8 @@ named beside the task.
   Tests first: `log-alert-channel.test.ts` checks the log level and fields for each event type, and
   checks that no recipient address or message body is logged.
   Done when: the tests pass.
+  > note: `lastError` carries codes only (no message text); adds `email-health-message.ts` for shared alert
+  > text; the logger is injected. See `E07-alert-channel-contract/change-log.md`.
 
 - [ ] **E08. EmailHealthMonitor.** Folder: `E08-health-monitor`.
   Sources: plan section "4. Alerting".

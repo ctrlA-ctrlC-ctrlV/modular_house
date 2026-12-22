@@ -73,10 +73,13 @@ export class SystemAlertsService {
    * active, so that a repeated outage report never stacks banners.
    */
   async raise(input: RaiseSystemAlertInput): Promise<SystemAlert> {
-    // The lookup and the insert run in one transaction, so two concurrent
-    // raises of the same kind see each other's committed row in the common
-    // case. The monitor serialises its own reports, so a true race does not
-    // occur in practice.
+    // The lookup and the insert run in one transaction, but at PostgreSQL's
+    // default READ COMMITTED level two concurrent raises of the same kind can
+    // both miss the lookup and both insert. The one-active-row rule therefore
+    // rests on the caller: the email health monitor raises `down` at most once
+    // per cooldown and delivers its reports in sequence, so concurrent raises
+    // of one kind do not occur. `resolve` closes every active row of a kind,
+    // so a duplicate would still be cleared on recovery.
     return this.database.$transaction(async (tx) => {
       const existing = await tx.systemAlert.findFirst({
         where: { kind: input.kind, state: 'active' },

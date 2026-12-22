@@ -58,6 +58,9 @@ async function clearEmailDeliveryAlerts(): Promise<void> {
   await prisma.systemAlert.deleteMany({ where: { kind: EMAIL_DELIVERY_ALERT_KIND } });
 }
 
+/** Id of the user created by `createAuthenticatedSession`, removed afterwards. */
+let sessionUserId: string | undefined;
+
 /**
  * Completes login and two-factor verification for a fresh `admin` user and
  * returns the bearer access token.
@@ -77,6 +80,7 @@ async function createAuthenticatedSession(): Promise<string> {
       failedLoginAttempts: 0,
     },
   });
+  sessionUserId = user.id;
 
   const clock = createClock(new Date());
   const { challengeId, code } = await new LoginCodeService(prisma, clock.now).issue(user.id);
@@ -166,6 +170,13 @@ describe('GET /admin/system-alerts/active', () => {
 
   afterAll(async () => {
     await clearEmailDeliveryAlerts();
+    if (sessionUserId !== undefined) {
+      // Sessions and audit rows reference the user, so they go first.
+      const userId = sessionUserId;
+      await prisma.refreshToken.deleteMany({ where: { userId } }).catch(() => {});
+      await prisma.auditLog.deleteMany({ where: { userId } }).catch(() => {});
+      await prisma.user.delete({ where: { id: userId } }).catch(() => {});
+    }
     await disconnectDb();
   });
 

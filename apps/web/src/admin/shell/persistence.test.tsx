@@ -63,8 +63,9 @@ function jsonResponse(status: number, body: unknown): Promise<MockResponse> {
 }
 
 // Routes the stubbed global fetch to per-endpoint canned responses. The
-// authenticated shell only issues /me (hydration) and PUT /preferences
-// (toggle persistence) during these tests; every other path returns 404.
+// authenticated shell issues /me (hydration), PUT /preferences (toggle
+// persistence) and the system-alert banner's poll during these tests; every
+// other path returns 404.
 function setupMocks(overrides: MockOverrides = {}) {
   mockFetch.mockImplementation((url: string, init?: Parameters<typeof fetch>[1]) => {
     const method = (init?.method ?? 'GET').toUpperCase();
@@ -76,6 +77,10 @@ function setupMocks(overrides: MockOverrides = {}) {
     if (url.includes('/admin/settings/preferences') && method === 'PUT') {
       const r = overrides.preferencesPut ?? { status: 200, body: {} };
       return jsonResponse(r.status, r.body);
+    }
+    if (url.includes('/admin/system-alerts/active') && method === 'GET') {
+      // The shell's system-alert banner polls this endpoint; no active alert.
+      return jsonResponse(200, { alerts: [] });
     }
     return jsonResponse(404, {});
   });
@@ -174,6 +179,13 @@ describe('Theme + sidebar persistence (T098, T-F2)', () => {
       expect(screen.getByTestId('settings-page')).toBeInTheDocument();
     });
 
+    // Wait for the one-time /me adoption (light / expanded) before toggling:
+    // the provider starts from the empty cookie mirror ("system"), and a click
+    // that lands before adoption would toggle from that value instead.
+    await waitFor(() => {
+      expect(document.documentElement.getAttribute('data-theme-mode')).toBe('light');
+    });
+
     fireEvent.click(screen.getByRole('button', { name: /toggle theme/i }));
 
     // FR-024: the full preferences object is persisted.
@@ -201,6 +213,13 @@ describe('Theme + sidebar persistence (T098, T-F2)', () => {
 
     await waitFor(() => {
       expect(screen.getByTestId('settings-page')).toBeInTheDocument();
+    });
+
+    // Wait for the one-time /me adoption (light / expanded) before toggling:
+    // the provider starts from the empty cookie mirror ("system"), and a click
+    // that lands before adoption would toggle from that value instead.
+    await waitFor(() => {
+      expect(document.documentElement.getAttribute('data-theme-mode')).toBe('light');
     });
 
     fireEvent.click(screen.getByRole('button', { name: /toggle sidebar/i }));

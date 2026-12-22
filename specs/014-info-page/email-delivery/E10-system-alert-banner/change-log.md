@@ -1,5 +1,47 @@
 # Change log: E10 Persisted system alert and admin banner
 
+## [2026-12-22T18:50:00+00:00] - fix(web,api): fix the E10 review FAIL and nits
+
+**Outcome sought:** review-log.md (2026-12-22, FAIL): finding 1 (blocking) - the web suite is red because mounting
+the banner breaks `persistence.test.tsx > toggling dark mode`; findings 2-5 (nits).
+**Sources:** `E10-system-alert-banner/review-log.md`; `apps/web/src/admin/theme/ThemeProvider.tsx` (one-time `/me`
+adoption); `apps/web/src/admin/shell/TopBar.tsx` (`THEME_CYCLE` light -> dark -> system).
+
+### Cause of finding 1
+`ThemeProvider` starts from the cookie mirror ("system" when the cookie is empty) and adopts the `/me` preference
+once it arrives. The test clicked the theme toggle as soon as the settings page rendered, without waiting for that
+adoption, so it depended on `/me` resolving first. The banner's extra request (answered 404 by the test's fetch
+router) moved `/me` later; a click that lands before adoption cycles system -> light, hence `themeMode: 'light'`.
+This is an ordering race in the test, present before E10. In the product, a toggle before `/me` arrives is
+overwritten by the one-time adoption; that is existing `ThemeProvider` behaviour, outside E10, and `AppShell` is
+frozen, so it is not changed here.
+
+### Changes
+- Finding 1:
+  - `apps/web/src/admin/shell/persistence.test.tsx`: both toggle tests wait for the `/me` adoption
+    (`data-theme-mode="light"`) before clicking; the fetch router answers `/admin/system-alerts/active` with
+    `200 { alerts: [] }`.
+  - `apps/web/src/admin/shell/AppShell.test.tsx` and `apps/web/src/admin/pages/preAuthWiring.test.tsx`: the same
+    route, so App-level tests are deterministic and no longer print the banner's load error.
+- Finding 2: `apps/api/src/services/system-alerts.ts` - the `raise` comment now states that READ COMMITTED does not
+  stop two concurrent raises from both inserting, and that the one-active-row rule rests on the monitor (one `down`
+  per cooldown, reports in sequence); `resolve` clears every active row of a kind.
+- Finding 3: new test "hides a showing banner when a later refresh fails" (`SystemAlertBanner.test.tsx`); with
+  `setAlerts([])` removed from the `catch` it fails, with it restored it passes.
+- Finding 4: `apps/api/tests/integration/system-alerts.test.ts` deletes its session user (and the user's refresh
+  tokens and audit rows, which do not cascade) in `afterAll`.
+- Finding 5: `SystemAlertBanner.tsx` appends "Last successful send" only to `email-delivery` alerts
+  (`EMAIL_DELIVERY_ALERT_KIND`); other kinds show their message as it is. New test "shows the message of another
+  alert kind as it is, without the email suffix" failed first (`textContent` carried the suffix), then passed.
+
+### Checks
+- `npx vitest run src/admin/shell/persistence.test.tsx -t "toggling dark mode"` (apps/web) -> passed 5 of 5 runs
+- `npx vitest run src/admin/shell/SystemAlertBanner.test.tsx` -> `Tests 12 passed (12)`
+- `pnpm --filter @modular-house/web test:run`, three runs -> each `Test Files 80 passed (80)`,
+  `Tests 708 passed (708)`; `[SystemAlertBanner] Failed` lines in the output: 0
+- `npx vitest run tests/integration/system-alerts.test.ts` (apps/api) -> `Tests 10 passed (10)`
+- `pnpm lint` -> exit 0; `pnpm typecheck` -> exit 0
+
 ## [2026-12-22T15:10:00+00:00] - feat(api,web): persist the email outage alert and show it as an admin banner
 
 **Outcome sought:** a Prisma model `SystemAlert` (`id`, `kind`, `state`, `message`, `raisedAt`, `resolvedAt`) with a

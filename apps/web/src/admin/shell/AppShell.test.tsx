@@ -284,6 +284,10 @@ describe('Admin shell (AppShell)', () => {
       if (String(url).includes('/admin/auth/me')) {
         return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(authedUser) });
       }
+      if (String(url).includes('/admin/system-alerts/active')) {
+        // The shell's system-alert banner polls this endpoint; no active alert.
+        return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ alerts: [] }) });
+      }
       return Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve({}) });
     });
 

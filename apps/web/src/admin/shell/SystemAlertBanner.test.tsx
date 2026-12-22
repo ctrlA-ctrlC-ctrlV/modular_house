@@ -154,6 +154,39 @@ describe('SystemAlertBanner', () => {
     expect(screen.queryByRole('alert')).toBeNull();
     expect(loadAlerts).toHaveBeenCalledTimes(3);
   });
+
+  it('hides a showing banner when a later refresh fails', async () => {
+    vi.useFakeTimers();
+    const failure = new Error('network down');
+    const onLoadError = vi.fn();
+    const loadAlerts = vi
+      .fn<() => Promise<ActiveSystemAlert[]>>()
+      .mockResolvedValueOnce([EMAIL_ALERT])
+      .mockRejectedValueOnce(failure);
+
+    render(<SystemAlertBanner loadAlerts={loadAlerts} pollIntervalMs={1000} onLoadError={onLoadError} />);
+    await settle();
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(onLoadError).toHaveBeenCalledWith(failure);
+  });
+
+  it('shows the message of another alert kind as it is, without the email suffix', async () => {
+    const otherAlert: ActiveSystemAlert = {
+      ...EMAIL_ALERT,
+      id: '6f0e3c1a-2b7d-4f1e-8c55-0a9d3e2b4c71',
+      kind: 'storage',
+      message: 'Image uploads are failing.',
+    };
+    render(<SystemAlertBanner loadAlerts={async () => [otherAlert]} />);
+    await settle();
+
+    expect(screen.getByRole('alert').textContent).toBe('Image uploads are failing.');
+  });
 });
 
 // ---------------------------------------------------------------------------

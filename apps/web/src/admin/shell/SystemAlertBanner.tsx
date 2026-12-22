@@ -31,12 +31,19 @@
  * - `loadAlerts`, `pollIntervalMs` and `onLoadError` are injectable, so tests
  *   and other hosts replace the transport, the cadence or the logging
  *   without changing the component.
- * - New alert kinds render without change: the line is built from the
- *   server's message.
+ * - New alert kinds render without change: the line is the server's
+ *   message. Only `email-delivery` alerts (`EMAIL_DELIVERY_ALERT_KIND`) add
+ *   the time of the last successful send, which applies to that kind alone.
  *
  * =============================================================================
  */
 import * as React from 'react';
+
+/**
+ * Kind of the email delivery alert; matches `EMAIL_DELIVERY_ALERT_KIND` in
+ * `apps/api/src/services/email-health/system-alert-channel.ts`.
+ */
+const EMAIL_DELIVERY_ALERT_KIND = 'email-delivery';
 
 import { apiClient } from '../auth/apiClient.js';
 
@@ -203,7 +210,9 @@ function SystemAlertBanner({
           role="alert"
           className="rounded-lg border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive"
         >
-          {alert.message} Last successful send: {formatLastSuccessfulSend(alert.lastSuccessAt)}.
+          {alert.kind === EMAIL_DELIVERY_ALERT_KIND
+            ? `${alert.message} Last successful send: ${formatLastSuccessfulSend(alert.lastSuccessAt)}.`
+            : alert.message}
         </div>
       ))}
     </div>

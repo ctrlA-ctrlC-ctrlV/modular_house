@@ -44,6 +44,21 @@ const SUBMISSIONS_CSV_FILENAME_PREFIX = 'submissions-';
 /** MIME type applied to the saved file, independent of the response header. */
 const CSV_MIME_TYPE = 'text/csv;charset=utf-8';
 
+/**
+ * UTF-8 byte order mark. Excel decodes a CSV without one in the system ANSI
+ * code page, which garbles accented names ("Seán" becomes "SeÃ¡n"); with it,
+ * Excel reads the file as UTF-8. Other spreadsheet software ignores it.
+ */
+const UTF8_BOM = '\uFEFF';
+
+/**
+ * Delay before a download's object URL is released. Some browsers (notably
+ * older Safari and iOS WebKit) start the download asynchronously after the
+ * anchor click and fail if the URL is revoked synchronously, so it is kept
+ * alive briefly. The blob is small and released once the delay passes.
+ */
+export const OBJECT_URL_REVOKE_DELAY_MS = 10_000;
+
 /** Classified cause of a failed export, used by the UI to pick its message. */
 export type SubmissionsExportFailureReason = 'unauthorized' | 'forbidden' | 'failed';
 
@@ -90,8 +105,8 @@ export interface SubmissionsCsvDownloadDependencies {
 /**
  * Saves a blob through a temporary object URL and a synthetic anchor click,
  * the standard browser technique for a script-initiated download. The URL is
- * revoked immediately after the click, which releases the blob once the
- * browser has started the download.
+ * revoked `OBJECT_URL_REVOKE_DELAY_MS` after the click rather than at once,
+ * so browsers that begin the download asynchronously can still read it.
  */
 export function saveBlobAsFile(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
@@ -103,7 +118,7 @@ export function saveBlobAsFile(blob: Blob, filename: string): void {
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), OBJECT_URL_REVOKE_DELAY_MS);
 }
 
 /** Production collaborators. */
@@ -150,8 +165,10 @@ export async function downloadSubmissionsCsv(
   // The body is read as text and wrapped with an explicit CSV type so the
   // saved file opens in spreadsheet software regardless of the response's
   // own header. The export is a text document, so no binary handling is needed.
+  // `text()` strips any byte order mark the server sends, so the mark is
+  // always added here, exactly once.
   const body = await response.text();
-  const blob = new Blob([body], { type: CSV_MIME_TYPE });
+  const blob = new Blob([UTF8_BOM, body], { type: CSV_MIME_TYPE });
   const date = now().toISOString().slice(0, 10);
   saveFile(blob, `${SUBMISSIONS_CSV_FILENAME_PREFIX}${date}.csv`);
 }

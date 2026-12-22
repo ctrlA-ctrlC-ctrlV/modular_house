@@ -96,6 +96,17 @@ describe('Submissions page', () => {
     );
   });
 
+  it('asks the user to sign in again when the session has expired', async () => {
+    const download = vi.fn(() => Promise.reject(new SubmissionsExportError(401, 'unauthorized')));
+    renderPage(['submissions:export'], download);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Export CSV' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Your session has expired. Please sign in again, then retry the export.',
+    );
+  });
+
   it('hides the button and explains why when the user lacks the export permission', () => {
     renderPage(['pages:view']);
 

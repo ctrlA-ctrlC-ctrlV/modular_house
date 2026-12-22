@@ -1,5 +1,48 @@
 # Change log: E13 Follow-up list for the outage window
 
+## [2026-12-22T12:00:00+00:00] - docs(email-delivery): point the e13 follow-up at the export button
+
+**Outcome sought:** the owner asked for an Export CSV button in the admin app (2026-12-22) so the follow-up
+does not depend on DevTools and curl.
+**Sources:** owner request, 2026-12-22; `apps/api/src/routes/admin/submissions.ts` line 31 (export route and
+permission); `apps/web/src/admin/auth/apiClient.ts` (`authenticatedFetch`).
+
+### Red
+- Code commit `bc27e18` (`feat(web): add an admin submissions page with a csv export button`), test-first:
+  - `apps/web/src/admin/submissions/downloadSubmissionsCsv.test.ts` (6 tests): failed with the module
+    missing (`Failed to resolve import "./downloadSubmissionsCsv.js"`).
+  - `apps/web/src/admin/pages/Submissions.test.tsx` (7 tests): failed with the module missing.
+  - `apps/web/src/admin/shell/AppShell.test.tsx` - `renders a "Submissions" navigation link to the
+    submissions page`: failed with no matching link.
+
+### Green
+- Files changed in `bc27e18`:
+  - `apps/web/src/admin/submissions/downloadSubmissionsCsv.ts` (new: authenticated download with injected
+    fetch, save and clock; typed `SubmissionsExportError` with reasons `unauthorized`, `forbidden` and
+    `failed`);
+  - `apps/web/src/admin/pages/Submissions.tsx` (new: the page, Export CSV shown only with
+    `submissions:export`, busy state, plain-language `role="alert"` errors, personal-data notice);
+  - `apps/web/src/admin/shell/Sidebar.tsx` (Submissions nav entry appended after Analytics);
+  - `apps/web/src/App.tsx` (`/admin/submissions` route inside the guarded shell);
+  - the three test files above.
+- Files changed in this commit: `follow-up.md` (step 2 offers the button once deployed, with the DevTools
+  and curl route kept until then; step 6 covers both file names), this change log.
+- Passing run: `pnpm --filter @modular-house/web test:run` -> 79 files, 693 tests passed.
+
+### Checks
+- `pnpm --filter @modular-house/web lint` -> clean.
+- `pnpm --filter @modular-house/web typecheck` -> clean.
+- `pnpm --filter @modular-house/web build` -> succeeded (prerender and sitemap complete).
+- Not checked in a browser: signing in locally needs the emailed verification code.
+
+### Deviations
+- The page and button are outside `tasks.md`. The owner asked for them on 2026-12-22.
+- None of this is live until `fix/email-delivery` is merged and deployed. Until then the follow-up uses the
+  manual route.
+
+### Open for the owner
+- After deployment, sign in, open Submissions and click Export CSV once to confirm the download.
+
 ## [2026-12-22T10:00:00+00:00] - docs(email-delivery): clarify how the e13 export token is obtained
 
 **Outcome sought:** the owner could not find the `Authorization` header in Chrome's Network tab. The steps

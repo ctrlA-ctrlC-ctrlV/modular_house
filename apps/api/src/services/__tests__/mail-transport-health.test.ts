@@ -89,6 +89,27 @@ class ScriptedVerify {
   };
 }
 
+/**
+ * Verification that stays pending until `release()` is called, for tests
+ * that act while a verification is in progress.
+ */
+class DeferredVerify {
+  calls = 0;
+  private readonly pending: (() => void)[] = [];
+
+  readonly run = (): Promise<void> => {
+    this.calls += 1;
+    return new Promise<void>((resolve) => {
+      this.pending.push(resolve);
+    });
+  };
+
+  /** Lets the oldest pending verification succeed. */
+  release(): void {
+    this.pending.shift()?.();
+  }
+}
+
 /** Fake transport whose verify and send outcomes are scripted. */
 class FakeTransport implements MailTransport {
   verifyCalls = 0;
@@ -409,6 +430,50 @@ describe('MailTransportHealth.observe', () => {
     expect(outcomes.map((outcome) => [outcome.periodic, outcome.success])).toEqual([
       [false, true],
       [true, false],
+    ]);
+  });
+
+  it('marks a verification that a periodic tick joins while it runs', async () => {
+    const verify = new DeferredVerify();
+    const deferredHealth = new MailTransportHealth({
+      verify: verify.run,
+      clock: new FakeClock(),
+      ttlMs: TTL_MS,
+      intervalMs: 300_000,
+    });
+    const outcomes: MailTransportOutcome[] = [];
+    deferredHealth.observe((outcome) => outcomes.push(outcome));
+
+    // An on-demand check starts the verification; the periodic tick joins it.
+    const started = deferredHealth.check();
+    const joined = deferredHealth.runPeriodicCheck();
+    verify.release();
+    await Promise.all([started, joined]);
+
+    expect(verify.calls).toBe(1);
+    expect(outcomes.map((outcome) => [outcome.periodic, outcome.success])).toEqual([[true, true]]);
+  });
+
+  it('does not carry a periodic request made during notification over to the next verification', async () => {
+    const health = createHealth(new ScriptedVerify([smtpError('ECONNREFUSED'), smtpError('ECONNREFUSED')]));
+    const outcomes: MailTransportOutcome[] = [];
+    let requested = false;
+    health.observe((outcome) => {
+      outcomes.push(outcome);
+      // Re-entrant periodic request while the first outcome is being recorded.
+      if (!requested) {
+        requested = true;
+        void health.runPeriodicCheck();
+      }
+    });
+
+    await health.check();
+    await flushBackgroundWork();
+    await health.check();
+
+    expect(outcomes.map((outcome) => [outcome.periodic, outcome.success])).toEqual([
+      [false, false],
+      [false, false],
     ]);
   });
 

@@ -254,6 +254,29 @@ describe('EmailHealthMonitor', () => {
     ]);
   });
 
+  it('settles every delivery even when the failure log itself throws', async () => {
+    const recording = new RecordingChannel();
+    const clock = new FakeClock();
+    const health = new MailTransportHealth({ verify: async () => undefined, clock, ttlMs: 1, intervalMs: 1 });
+    const throwingLogger: EmailHealthLogger = {
+      info: () => undefined,
+      error: () => {
+        throw new Error('logger failure');
+      },
+    };
+    const monitor = new EmailHealthMonitor({
+      channels: [new FailingChannel('reject'), recording],
+      clock,
+      logger: throwingLogger,
+    });
+    monitor.attach(health);
+
+    failSend(health);
+
+    await expect(monitor.flush()).resolves.toBeUndefined();
+    expect(recording.types()).toEqual(['degraded']);
+  });
+
   it('never lets a failing channel reach the sender', async () => {
     const { health } = setUp([new FailingChannel('throw')]);
 

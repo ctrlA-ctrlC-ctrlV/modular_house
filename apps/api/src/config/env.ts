@@ -2,6 +2,10 @@ import * as dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { existsSync } from 'fs';
+import {
+  isAlertWebhookFormat,
+  type AlertWebhookFormat,
+} from '../services/email-health/webhook-payload-formatters.js';
 
 // Get current file directory for ESM modules
 const __filename = fileURLToPath(import.meta.url);
@@ -53,6 +57,13 @@ interface MailConfig {
  * alerting needs no configuration beyond the always-on log channel.
  */
 interface AlertsConfig {
+  /**
+   * Endpoint of the webhook alert channel (ALERT_WEBHOOK_URL). Undefined
+   * disables the channel. Treated as a secret: never logged.
+   */
+  webhookUrl: string | undefined;
+  /** Payload shape for the webhook provider (ALERT_WEBHOOK_FORMAT): `json` or `ntfy`. */
+  webhookFormat: AlertWebhookFormat;
   /** Consecutive failures that raise a `down` alert (EMAIL_ALERT_FAILURE_THRESHOLD). */
   failureThreshold: number;
   /** Minimum time between two `down` alerts, in milliseconds (EMAIL_ALERT_COOLDOWN_MS). */
@@ -143,11 +154,47 @@ function getPositiveNumericEnvVar(name: string, defaultValue: number): number {
   return parsed;
 }
 
+/**
+ * Reads an optional absolute http(s) URL. An empty or missing value yields
+ * undefined. The value is not quoted in the error, because webhook URLs
+ * carry their credential in the path.
+ */
+function getOptionalUrlEnvVar(name: string): string | undefined {
+  const value = process.env[name];
+  if (!value) return undefined;
+  let protocol: string;
+  try {
+    protocol = new URL(value).protocol;
+  } catch {
+    throw new Error(`Environment variable ${name} must be an absolute URL`);
+  }
+  if (protocol !== 'https:' && protocol !== 'http:') {
+    throw new Error(`Environment variable ${name} must be an http or https URL`);
+  }
+  return value;
+}
+
+/** Reads the webhook payload format, rejecting names that have no formatter. */
+function getAlertWebhookFormatEnvVar(name: string, defaultValue: AlertWebhookFormat): AlertWebhookFormat {
+  const value = getEnvVar(name, defaultValue).trim().toLowerCase();
+  if (!isAlertWebhookFormat(value)) {
+    throw new Error(`Environment variable ${name} must be one of: json, ntfy`);
+  }
+  return value;
+}
+
 function getBooleanEnvVar(name: string, defaultValue: boolean): boolean {
   const value = process.env[name];
   if (!value) return defaultValue;
   return value.toLowerCase() === 'true';
 }
+
+/**
+ * Period of the background transport check (MAIL_VERIFY_INTERVAL_MS), read
+ * once and shared by `mail.verifyIntervalMs` and `alerts.verifyIntervalMs`,
+ * so that the two can never disagree.
+ */
+const MAIL_VERIFY_INTERVAL_MS = getPositiveNumericEnvVar('MAIL_VERIFY_INTERVAL_MS', 300000);
 
 // Validate and load configuration
 export const config: EnvConfig = {
@@ -182,15 +229,17 @@ export const config: EnvConfig = {
     // Readiness is re-verified at most once per TTL on demand, and on this
     // interval in the background (task E04). Defaults: 1 minute and 5 minutes.
     verifyTtlMs: getPositiveNumericEnvVar('MAIL_VERIFY_TTL_MS', 60000),
-    verifyIntervalMs: getPositiveNumericEnvVar('MAIL_VERIFY_INTERVAL_MS', 300000),
+    verifyIntervalMs: MAIL_VERIFY_INTERVAL_MS,
   },
   alerts: {
+    // The webhook channel is registered only when a URL is configured.
+    webhookUrl: getOptionalUrlEnvVar('ALERT_WEBHOOK_URL'),
+    webhookFormat: getAlertWebhookFormatEnvVar('ALERT_WEBHOOK_FORMAT', 'json'),
     // Defaults: alert after 3 failures in a row, repeat at most once an hour.
     failureThreshold: getPositiveNumericEnvVar('EMAIL_ALERT_FAILURE_THRESHOLD', 3),
     cooldownMs: getPositiveNumericEnvVar('EMAIL_ALERT_COOLDOWN_MS', 3600000),
-    // Read from the same variable as `mail.verifyIntervalMs`, so the two
-    // values can never disagree.
-    verifyIntervalMs: getPositiveNumericEnvVar('MAIL_VERIFY_INTERVAL_MS', 300000),
+    // The same value as `mail.verifyIntervalMs` (one read, above).
+    verifyIntervalMs: MAIL_VERIFY_INTERVAL_MS,
   },
   security: {
     jwtSecret: getRequiredEnvVar('JWT_SECRET'),

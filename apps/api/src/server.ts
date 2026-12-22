@@ -40,11 +40,12 @@ process.on('unhandledRejection', (reason, promise) => {
  */
 function shutDown(signal: string): void {
   console.log(`${signal} received, shutting down gracefully`);
-  // Stop background mail verification and alerting before the connections
-  // close. Alerts already raised are still delivered (see `flush()` below).
+  // Stop background mail verification before the connections close.
   mailer.health.stop();
-  detachEmailHealthMonitor();
   server.close(() => {
+    // Requests still draining may send email, so alerting follows their
+    // outcomes until every connection has closed, and only then stops.
+    detachEmailHealthMonitor();
     // Alerts still in delivery may need the database (a channel can persist
     // them), so they settle before it disconnects. `flush()` never rejects.
     emailHealthMonitor.flush()

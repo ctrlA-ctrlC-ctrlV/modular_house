@@ -156,7 +156,7 @@ named beside the task.
   > (E09 adds `webhookUrl`); channels are registered in `configured-channels.ts`. See
   > `E08-health-monitor/change-log.md`.
 
-- [ ] **E09. Webhook alert channel.** Folder: `E09-webhook-channel`.
+- [x] **E09. Webhook alert channel.** Folder: `E09-webhook-channel`.
   Needs: owner input "Alert channel".
   Sources: plan section "4. Alerting"; `apps/api/src/config/env.ts` (`config.mail`).
   Outcome: `webhook-alert-channel.ts` exports `WebhookAlertChannel`. It sends a JSON `POST` to
@@ -170,6 +170,10 @@ named beside the task.
   headers and body, that a timeout or a non-2xx response rejects (the monitor already isolates it), and
   that the body never contains the SMTP password.
   Done when: the tests pass. No new dependency is added.
+  > note: ntfy publishes the raw body, so an `ntfy` formatter (plain text plus `Title`/`Priority`/`Tags`
+  > headers) is selected with the added `ALERT_WEBHOOK_FORMAT`; errors never quote the URL. CD rebuilds the
+  > production `.env` from GitHub secrets, so enabling the webhook needs `cd.yml` changes (owner). See
+  > `E09-webhook-channel/change-log.md`.
 
 - [ ] **E10. Persisted system alert and admin banner.** Folder: `E10-system-alert-banner`.
   Needs: owner input "Migration approval". If the owner declines, build `InMemoryAlertStateChannel`

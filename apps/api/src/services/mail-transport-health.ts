@@ -154,6 +154,17 @@ export interface MailTransportHealthOptions {
   intervalMs: number;
 }
 
+/**
+ * Periodic mark of one verification. It belongs to that verification alone,
+ * so a mark set while one verification runs can never carry over to the next.
+ */
+interface VerificationMark {
+  /** Whether the periodic timer started or joined the verification. */
+  periodic: boolean;
+  /** Whether the outcome has been recorded; later joins no longer mark it. */
+  recorded: boolean;
+}
+
 /** Handle of the periodic check (Node.js `Timeout`, which supports `unref`). */
 export type MailTransportHealthTimer = ReturnType<typeof setInterval>;
 
@@ -199,8 +210,8 @@ export class MailTransportHealth {
   private lastVerifySuccessMs: number | null = null;
   /** Verification in progress, shared by concurrent `check()` calls. */
   private inFlight: Promise<MailTransportState> | null = null;
-  /** Whether the periodic timer started or joined the verification in progress. */
-  private inFlightPeriodic = false;
+  /** Periodic mark of the verification in progress, while there is one. */
+  private inFlightMark: VerificationMark | null = null;
   /** Handle of the periodic check, while it runs. */
   private timer: MailTransportHealthTimer | null = null;
 
@@ -360,13 +371,23 @@ export class MailTransportHealth {
    * the shared verification as periodic, whichever caller started it.
    */
   private startVerification(periodic: boolean): Promise<MailTransportState> {
-    if (periodic) {
-      this.inFlightPeriodic = true;
-    }
     if (this.inFlight === null) {
-      this.inFlight = this.verifyNow().finally(() => {
+      // The mark is created, and kept, before the verification starts, so
+      // that the verification reads its own mark even if it settles at once.
+      const mark: VerificationMark = { periodic, recorded: false };
+      this.inFlightMark = mark;
+      this.inFlight = this.verifyNow(mark).finally(() => {
         this.inFlight = null;
+        this.inFlightMark = null;
       });
+      return this.inFlight;
+    }
+
+    // Joining: a periodic caller marks the shared verification, unless its
+    // outcome is already recorded (a check requested by a listener or
+    // observer during notification), in which case the mark has no effect.
+    if (periodic && this.inFlightMark !== null && !this.inFlightMark.recorded) {
+      this.inFlightMark.periodic = true;
     }
     return this.inFlight;
   }
@@ -380,7 +401,7 @@ export class MailTransportHealth {
   }
 
   /** Runs one verification and records its outcome. */
-  private async verifyNow(): Promise<MailTransportState> {
+  private async verifyNow(mark: VerificationMark): Promise<MailTransportState> {
     let error: unknown = null;
     let succeeded = false;
     try {
@@ -390,10 +411,11 @@ export class MailTransportHealth {
       error = caught;
     }
 
-    // Read and reset the periodic mark before recording, so that a check
-    // requested by a listener during notification starts unmarked.
-    const periodic = this.inFlightPeriodic;
-    this.inFlightPeriodic = false;
+    // The mark is read and closed before the outcome is recorded: listeners
+    // and observers run during recording, and a periodic check they request
+    // must not change a mark that has already been read.
+    const periodic = mark.periodic;
+    mark.recorded = true;
 
     const now = this.options.clock.now();
     this.lastVerifiedAt = new Date(now);

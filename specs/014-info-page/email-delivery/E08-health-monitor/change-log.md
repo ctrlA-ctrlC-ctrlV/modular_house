@@ -1,5 +1,38 @@
 # Change log: E08 EmailHealthMonitor
 
+## [2026-12-22T14:05:00+00:00] - review nits, committed with E09 (`feat(api): post email health alerts to a webhook with an ntfy formatter`)
+
+**Outcome sought:** address findings 1 to 5 of `review-log.md` (PASS-WITH-NITS).
+**Sources:** `E08-health-monitor/review-log.md`.
+
+### Changes
+- Finding 1 (`config.alerts.verifyIntervalMs`): kept, because E09's task text lists it under `config.alerts`, but
+  `MAIL_VERIFY_INTERVAL_MS` is now read once (`MAIL_VERIFY_INTERVAL_MS` constant in `env.ts`) and shared by
+  `mail.verifyIntervalMs` and `alerts.verifyIntervalMs`, so there is no second copy that could disagree.
+- Finding 2 (periodic mark leaking through re-entrancy): `MailTransportHealth` now keeps a `VerificationMark`
+  (`periodic`, `recorded`) per verification instead of one shared flag. The verification reads its own mark and
+  closes it before recording; a periodic join after that has no effect. The comment is corrected.
+- Finding 3 (join path untested): two tests in the "MailTransportHealth.observe" block:
+  - "marks a verification that a periodic tick joins while it runs" (deferred verification, one outcome with
+    `periodic: true`);
+  - "does not carry a periodic request made during notification over to the next verification". It fails on the
+    reviewed code (`1 failed | 19 passed`) and passes on the fix.
+- Finding 4 (`deliver()` could reject): the channel-failure log is wrapped in its own `try/catch`, so `deliver()`
+  and `flush()` cannot reject. New test "settles every delivery even when the failure log itself throws".
+- Finding 5 (shutdown order): `server.ts` now detaches the monitor inside the `server.close` callback, after the
+  draining requests have finished, and before `flush()` and the database disconnect.
+
+### Checks
+- `npx vitest run src/services/email-health src/services/__tests__/mail-transport-health.test.ts` -> `Tests 52
+  passed (52)` (with E09's tests)
+- lint, typecheck and the test typecheck -> exit 0; `npx vitest run` (apps/api) -> `Test Files 70 passed (70)`,
+  `Tests 642 passed (642)`
+
+### Deviations
+- The fixes share E09's commit, because `env.ts` changes for both tasks.
+- The reviewer's note that a flapping transport can produce `down`/`recovered` pairs more often than once per
+  cooldown is left as accepted behaviour (a new outage after a recovery is reported at once).
+
 ## [2026-12-22T12:30:00+00:00] - feat(api): raise email health alerts from the mail transport outcomes
 
 **Outcome sought:** `email-health-monitor.ts` exports `EmailHealthMonitor`, which takes its channels, a threshold

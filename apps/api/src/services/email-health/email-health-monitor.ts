@@ -245,6 +245,8 @@ export class EmailHealthMonitor {
     // outcome. The promise is tracked so that `flush()` can await it.
     const delivery = this.deliver(event);
     this.pending.add(delivery);
+    // `deliver()` never rejects, so the derived promise cannot reject either
+    // and needs no handler of its own.
     void delivery.finally(() => {
       this.pending.delete(delivery);
     });
@@ -265,7 +267,14 @@ export class EmailHealthMonitor {
             event: event.type,
             error: error instanceof Error ? error.message : 'Unknown error',
           };
-          this.log.error(fields, 'Email health alert channel failed');
+          try {
+            this.log.error(fields, 'Email health alert channel failed');
+          } catch {
+            // A failing logger leaves nothing else to report to. Swallowing
+            // the error keeps `deliver()` from rejecting, which would
+            // otherwise surface as an unhandled rejection and stop the
+            // process (see the handlers in `server.ts`).
+          }
         }
       })
     );

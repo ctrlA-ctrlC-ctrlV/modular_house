@@ -52,6 +52,9 @@ import { TwoFactor } from './admin/pages/TwoFactor'
 import { ForgotPassword, type ForgotPasswordFormData } from './admin/pages/ForgotPassword'
 import { ResetPassword } from './admin/pages/ResetPassword'
 import { Settings } from './admin/pages/Settings'
+// Static import: the page uses only the shared card and button primitives
+// already in the admin bundle, so lazy-loading it would save nothing.
+import { Submissions } from './admin/pages/Submissions'
 
 /**
  * Analytics dashboard, loaded lazily.
@@ -473,6 +476,8 @@ function App() {
               dashboard, replacing the Phase 1 Settings landing view. */}
           <Route index element={<Navigate to="/admin/analytics" replace />} />
           <Route path="settings" element={<Settings />} />
+          {/* Submissions: website enquiries and the CSV export action. */}
+          <Route path="submissions" element={<Submissions />} />
           {/*
             `Analytics` alone is lazily loaded (T153, DoD-5/SC-003) — see the
             component definition above for why the other five admin pages

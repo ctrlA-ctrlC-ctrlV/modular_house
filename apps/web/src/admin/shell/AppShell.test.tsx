@@ -155,6 +155,12 @@ describe('Admin shell (AppShell)', () => {
       expect(link).toHaveAttribute('href', '/admin/analytics');
     });
 
+    it('renders a "Submissions" navigation link to the submissions page', () => {
+      renderShell();
+      const link = screen.getByRole('link', { name: /submissions/i });
+      expect(link).toHaveAttribute('href', '/admin/submissions');
+    });
+
     it('no longer renders the Phase 1 "Coming Soon" placeholder', () => {
       renderShell();
       expect(screen.queryByText('Coming Soon')).toBeNull();

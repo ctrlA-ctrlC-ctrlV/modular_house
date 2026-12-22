@@ -27,6 +27,7 @@
  */
 
 import type { SystemAlert } from '@prisma/client';
+import { SerialTaskQueue } from '../../lib/serial-task-queue.js';
 import { systemAlertsService, type RaiseSystemAlertInput } from '../system-alerts.js';
 import type { EmailHealthAlertChannel, EmailHealthEvent } from './email-health.types.js';
 
@@ -56,11 +57,28 @@ export class SystemAlertChannel implements EmailHealthAlertChannel {
   /**
    * @param store - Persistence of the alert.
    *   @default systemAlertsService (the `system_alerts` table)
+   * @param queue - Orders the store writes.
+   *   @default a queue owned by this channel
    */
-  constructor(private readonly store: SystemAlertStore = systemAlertsService) {}
+  constructor(
+    private readonly store: SystemAlertStore = systemAlertsService,
+    private readonly queue: SerialTaskQueue = new SerialTaskQueue()
+  ) {}
 
-  /** Opens or resolves the email delivery alert. Rejects on a database error. */
-  async notify(event: EmailHealthEvent): Promise<void> {
+  /**
+   * Opens or resolves the email delivery alert. Rejects on a database error.
+   *
+   * The monitor does not wait for one delivery before starting the next, so
+   * a `recovered` report can arrive while the `down` write is still running;
+   * applied out of order, the alert would stay active after recovery. Writes
+   * therefore run one at a time, in the order the reports arrive.
+   */
+  notify(event: EmailHealthEvent): Promise<void> {
+    return this.queue.run(() => this.apply(event));
+  }
+
+  /** Applies one report to the store. */
+  private async apply(event: EmailHealthEvent): Promise<void> {
     switch (event.type) {
       case 'down':
         await this.store.raise({

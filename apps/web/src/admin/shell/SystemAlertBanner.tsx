@@ -39,13 +39,13 @@
  */
 import * as React from 'react';
 
+import { apiClient } from '../auth/apiClient.js';
+
 /**
  * Kind of the email delivery alert; matches `EMAIL_DELIVERY_ALERT_KIND` in
  * `apps/api/src/services/email-health/system-alert-channel.ts`.
  */
 const EMAIL_DELIVERY_ALERT_KIND = 'email-delivery';
-
-import { apiClient } from '../auth/apiClient.js';
 
 // ---------------------------------------------------------------------------
 // Data

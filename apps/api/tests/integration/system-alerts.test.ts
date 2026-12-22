@@ -32,6 +32,7 @@ import {
   EMAIL_DELIVERY_ALERT_KIND,
   EMAIL_DELIVERY_ALERT_MESSAGE,
   SystemAlertChannel,
+  type SystemAlertStore,
   type EmailHealthEvent,
   type EmailHealthEventType,
 } from '../../src/services/email-health/index.js';
@@ -158,6 +159,45 @@ describe('SystemAlertChannel', () => {
 // ---------------------------------------------------------------------------
 // GET /admin/system-alerts/active
 // ---------------------------------------------------------------------------
+
+describe('SystemAlertChannel ordering', () => {
+  it('applies a recovered report only after an earlier down report has been stored', async () => {
+    // Store whose raise completes only when released, so a resolve issued
+    // meanwhile would overtake it without serialisation.
+    const order: string[] = [];
+    let releaseRaise: () => void = () => undefined;
+    const raiseGate = new Promise<void>((resolve) => {
+      releaseRaise = resolve;
+    });
+    const store: SystemAlertStore = {
+      raise: async () => {
+        await raiseGate;
+        order.push('raise');
+        return {
+          id: '5c0f6c2e-8d1a-4c3b-9f7e-2a6b1d4e8f01',
+          kind: EMAIL_DELIVERY_ALERT_KIND,
+          state: 'active',
+          message: EMAIL_DELIVERY_ALERT_MESSAGE,
+          lastSuccessAt: null,
+          raisedAt: new Date(),
+          resolvedAt: null,
+        };
+      },
+      resolve: async () => {
+        order.push('resolve');
+        return 0;
+      },
+    };
+    const channel = new SystemAlertChannel(store);
+
+    const down = channel.notify(makeEvent('down'));
+    const recovered = channel.notify(makeEvent('recovered'));
+    releaseRaise();
+    await Promise.all([down, recovered]);
+
+    expect(order).toEqual(['raise', 'resolve']);
+  });
+});
 
 describe('GET /admin/system-alerts/active', () => {
   let accessToken: string;

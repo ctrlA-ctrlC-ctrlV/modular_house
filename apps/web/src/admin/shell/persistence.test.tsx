@@ -179,11 +179,12 @@ describe('Theme + sidebar persistence (T098, T-F2)', () => {
       expect(screen.getByTestId('settings-page')).toBeInTheDocument();
     });
 
-    // Wait for the one-time /me adoption (light / expanded) before toggling:
-    // the provider starts from the empty cookie mirror ("system"), and a click
-    // that lands before adoption would toggle from that value instead.
+    // Wait until the toggle itself renders the adopted /me mode (light: the
+    // sun icon, the only toggle icon drawn with a <circle>). The adoption effect writes the DOM attribute at once but the
+    // re-render follows; until then the toggle's handler still holds the
+    // cookie-mirror mode ("system"), and a click would cycle from that value.
     await waitFor(() => {
-      expect(document.documentElement.getAttribute('data-theme-mode')).toBe('light');
+      expect(screen.getByRole('button', { name: /toggle theme/i }).querySelector('circle')).not.toBeNull();
     });
 
     fireEvent.click(screen.getByRole('button', { name: /toggle theme/i }));
@@ -215,11 +216,12 @@ describe('Theme + sidebar persistence (T098, T-F2)', () => {
       expect(screen.getByTestId('settings-page')).toBeInTheDocument();
     });
 
-    // Wait for the one-time /me adoption (light / expanded) before toggling:
-    // the provider starts from the empty cookie mirror ("system"), and a click
-    // that lands before adoption would toggle from that value instead.
+    // Wait until the toggle itself renders the adopted /me mode (light: the
+    // sun icon, the only toggle icon drawn with a <circle>). The adoption effect writes the DOM attribute at once but the
+    // re-render follows; until then the toggle's handler still holds the
+    // cookie-mirror mode ("system"), and a click would cycle from that value.
     await waitFor(() => {
-      expect(document.documentElement.getAttribute('data-theme-mode')).toBe('light');
+      expect(screen.getByRole('button', { name: /toggle theme/i }).querySelector('circle')).not.toBeNull();
     });
 
     fireEvent.click(screen.getByRole('button', { name: /toggle sidebar/i }));

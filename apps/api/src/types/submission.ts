@@ -127,6 +127,11 @@ export const emailLogSchema = z.object({
   customer: emailResultSchema.optional(),
   processedAt: z.string().datetime(),
   totalDurationMs: z.number().int().min(0).optional(),
+  /**
+   * Time of the most recent manual resend of the internal notification
+   * (email-delivery E12); absent when the email was never resent.
+   */
+  resentAt: z.string().datetime().optional(),
 });
 
 export type EmailLog = z.infer<typeof emailLogSchema>;

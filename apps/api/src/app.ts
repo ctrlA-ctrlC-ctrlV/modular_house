@@ -28,6 +28,7 @@ import { uploadsRouter } from './routes/admin/uploads.js';
 import { settingsRouter } from './routes/admin/settings.js';
 import adminAnalyticsRouter from './routes/admin/analytics.js';
 import { systemAlertsRouter } from './routes/admin/system-alerts.js';
+import { submissionEmailResendRouter } from './routes/admin/submission-email-resend.js';
 
 const app: Application = express();
 
@@ -88,6 +89,10 @@ app.use('/admin/pages', pagesRouter);
 app.use('/admin/gallery', galleryRouter);
 app.use('/admin/faqs', faqsRouter);
 app.use('/admin/submissions', adminSubmissionsRouter);
+// Resend of a submission's internal notification (email-delivery E12). A
+// separate router on the same prefix, so the submissions router is unchanged;
+// requests it does not match fall through to this one.
+app.use('/admin/submissions', submissionEmailResendRouter);
 app.use('/admin/redirects', redirectsRouter);
 app.use('/admin/uploads', uploadsRouter);
 app.use('/admin/settings', settingsRouter);

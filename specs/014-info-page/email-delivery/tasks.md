@@ -215,7 +215,7 @@ named beside the task.
   > verifies at most once per TTL in any state. The tests live in `health-email.test.ts` beside the new router,
   > so `health.ts` is unchanged. See `E11-email-health-endpoint/change-log.md`.
 
-- [ ] **E12. Resend emails for a submission.** Folder: `E12-resend-submission-email`.
+- [x] **E12. Resend emails for a submission.** Folder: `E12-resend-submission-email`.
   Needs: owner input "Resend scope".
   Sources: plan section "5. Recovery and rollout"; `apps/api/src/services/submissions.ts`
   (`processSubmission`, near line 784); `apps/api/src/routes/admin/` (submissions router).
@@ -229,6 +229,9 @@ named beside the task.
   Tests first: a route test with a mailer stub covering success, failure, unknown id (404) and no
   permission (403).
   Done when: the tests pass.
+  > note: internal notification only (owner input "Resend scope"); guarded by `submissions:export`, since the
+  > seed has no submissions edit permission; failure answers 502 with the failed `EmailResultLog`. See
+  > `E12-resend-submission-email/change-log.md`.
 
 ## Phase 4: recovery and release (plan section 5)
 

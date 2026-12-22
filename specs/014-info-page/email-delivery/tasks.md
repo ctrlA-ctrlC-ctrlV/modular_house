@@ -264,3 +264,6 @@ named beside the task.
   Done when: all of the following pass, and the owner has the checklist:
   - the full checks in `implementation-script.md`, "Checks before finishing a phase";
   - `pnpm build`.
+  > note: deferred by owner decision (2026-12-22) to the next sprint, together with the production alerting
+  > setup (ntfy secrets, uptime checker, `cd.yml` env entries). The owner steps are archived in
+  > `E14-release-checks/alerting-setup-notes.md`.

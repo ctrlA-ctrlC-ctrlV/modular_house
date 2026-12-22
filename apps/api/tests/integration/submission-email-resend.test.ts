@@ -92,6 +92,7 @@ import { createClock } from '../helpers/clock.js';
 import { LoginCodeService } from '../../src/services/loginCode.js';
 import { AUDIT_ACTIONS } from '../../src/services/auditLog.js';
 import { emailLogSchema } from '../../src/types/submission.js';
+import { SubmissionEmailResendService } from '../../src/services/submission-email-resend.js';
 
 // ---------------------------------------------------------------------------
 // Fixtures
@@ -136,12 +137,20 @@ async function createSession(roleName: string): Promise<{ token: string; userId:
   return { token, userId: user.id };
 }
 
+/** Source page of a fixture submission: `bespoke` selects a template that carries the quote number. */
+type FixtureSourcePage = 'contact' | 'bespoke';
+
+/** Quote number given to the customer record of the n-th fixture. */
+function fixtureQuoteNumber(index: number): string {
+  return `QT${RUN_ID}${index}`.slice(0, 20);
+}
+
 /**
- * Creates a contact submission whose internal email failed during the
- * outage, with its customer record, and returns the submission id.
+ * Creates a submission whose internal email failed during the outage, with
+ * its customer record, and returns the submission id.
  */
-async function createFailedSubmission(): Promise<string> {
-  const quoteNumber = `QT${RUN_ID}${createdSubmissionIds.length}`.slice(0, 20);
+async function createFailedSubmission(sourcePage: FixtureSourcePage = 'contact'): Promise<string> {
+  const quoteNumber = fixtureQuoteNumber(createdSubmissionIds.length);
   const customer = await prisma.customer.create({
     data: {
       quoteNumber,
@@ -150,7 +159,7 @@ async function createFailedSubmission(): Promise<string> {
       phone: '0870000000',
       product: 'Garden Room',
       createdBy: 'system',
-      sourcePage: 'contact',
+      sourcePage,
     },
   });
   createdCustomerIds.push(customer.id);
@@ -165,9 +174,9 @@ async function createFailedSubmission(): Promise<string> {
         preferredProduct: 'Garden Room',
         message: 'Please call me.',
         consent: true,
-        sourcePage: 'contact',
+        sourcePage,
       },
-      sourcePageSlug: 'contact',
+      sourcePageSlug: sourcePage,
       consentFlag: true,
       consentText: 'I consent.',
       ipHash: 'test-ip-hash',
@@ -250,6 +259,34 @@ describe('POST /admin/submissions/:id/resend-email', () => {
     expect(audit[0]?.entity).toBe('submission');
   });
 
+  it("uses the quote number of the submission's customer record", async () => {
+    const quoteNumber = fixtureQuoteNumber(createdSubmissionIds.length);
+    const id = await createFailedSubmission('bespoke');
+
+    const res = await resend(id, admin.token);
+
+    expect(res.status).toBe(200);
+    expect(transportState.sent).toHaveLength(1);
+    expect(transportState.sent[0]?.subject).toContain(quoteNumber);
+  });
+
+  it('reports the send outcome even when the audit write fails afterwards', async () => {
+    const id = await createFailedSubmission();
+    const service = new SubmissionEmailResendService({
+      auditLog: {
+        log: async () => {
+          throw new Error('audit table unavailable');
+        },
+      },
+    });
+
+    const result = await service.resend(id, { userId: admin.userId, ipAddress: '127.0.0.1', userAgent: null });
+
+    expect(result.internal.status).toBe('success');
+    const stored = await prisma.submission.findUnique({ where: { id } });
+    expect(emailLogSchema.parse(stored?.emailLog).resentAt).toBe(result.resentAt);
+  });
+
   it('reports a failed resend with 502 and records it', async () => {
     const id = await createFailedSubmission();
     transportState.mode = 'fail';
@@ -269,6 +306,8 @@ describe('POST /admin/submissions/:id/resend-email', () => {
     const res = await resend('00000000-0000-4000-8000-000000000000', admin.token);
 
     expect(res.status).toBe(404);
+    // The route's own answer, not the generic not-found handler's.
+    expect(res.body.message).toBe('Submission not found');
     expect(transportState.sent).toEqual([]);
   });
 

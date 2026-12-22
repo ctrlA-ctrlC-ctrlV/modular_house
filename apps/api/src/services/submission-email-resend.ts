@@ -185,19 +185,32 @@ export class SubmissionEmailResendService {
       emailLog.totalDurationMs = previous.data.totalDurationMs;
     }
 
-    await this.database.submission.update({
-      where: { id: submission.id },
-      data: { emailLog: toJsonObject(emailLog) },
-    });
+    // The email has been sent (or refused) at this point, so the record
+    // keeping below must not turn the outcome into a 500: a caller seeing an
+    // error would retry and email the team twice. Each write failure is
+    // logged with ids and the error name only, as `processSubmission` does
+    // for its own email log update.
+    try {
+      await this.database.submission.update({
+        where: { id: submission.id },
+        data: { emailLog: toEmailLogJson(emailLog) },
+      });
+    } catch (error) {
+      logRecordFailure('email log update', submission.id, actor.userId, error);
+    }
 
-    await this.auditLog.log({
-      userId: actor.userId,
-      action: AUDIT_ACTIONS.SUBMISSION_EMAIL_RESENT,
-      entity: 'submission',
-      entityId: submission.id,
-      ipAddress: actor.ipAddress,
-      userAgent: actor.userAgent,
-    });
+    try {
+      await this.auditLog.log({
+        userId: actor.userId,
+        action: AUDIT_ACTIONS.SUBMISSION_EMAIL_RESENT,
+        entity: 'submission',
+        entityId: submission.id,
+        ipAddress: actor.ipAddress,
+        userAgent: actor.userAgent,
+      });
+    } catch (error) {
+      logRecordFailure('audit log write', submission.id, actor.userId, error);
+    }
 
     // Structured entry without customer data: ids, status and attempts only.
     logger.info(
@@ -260,27 +273,33 @@ function readPayloadEmail(payload: Prisma.JsonValue): string | undefined {
   return typeof email === 'string' ? email : undefined;
 }
 
-/**
- * Converts the email log into a Prisma JSON object. Every member is a string,
- * a number or a nested object of those, so the JSON round trip is lossless;
- * `undefined` members are dropped, as JSON requires.
- */
-function toJsonObject(emailLog: EmailLog): Prisma.InputJsonObject {
-  const value: unknown = JSON.parse(JSON.stringify(emailLog));
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    throw new Error('Email log did not serialise to a JSON object');
-  }
-  return Object.fromEntries(Object.entries(value).filter(isJsonEntry));
+/** Converts one email result into a Prisma JSON object, omitting absent members. */
+function toEmailResultJson(result: EmailResultLog): Prisma.InputJsonObject {
+  return {
+    status: result.status,
+    attempts: result.attempts,
+    ...(result.reason !== undefined ? { reason: result.reason } : {}),
+    ...(result.sentAt !== undefined ? { sentAt: result.sentAt } : {}),
+    ...(result.messageId !== undefined ? { messageId: result.messageId } : {}),
+  };
 }
 
-/** Type guard for an entry whose value is valid Prisma JSON input. */
-function isJsonEntry(entry: [string, unknown]): entry is [string, Prisma.InputJsonValue] {
-  const value = entry[1];
-  return (
-    typeof value === 'string' ||
-    typeof value === 'number' ||
-    typeof value === 'boolean' ||
-    (typeof value === 'object' && value !== null)
+/** Converts the email log into a Prisma JSON object, omitting absent members. */
+function toEmailLogJson(emailLog: EmailLog): Prisma.InputJsonObject {
+  return {
+    internal: toEmailResultJson(emailLog.internal),
+    processedAt: emailLog.processedAt,
+    ...(emailLog.customer !== undefined ? { customer: toEmailResultJson(emailLog.customer) } : {}),
+    ...(emailLog.totalDurationMs !== undefined ? { totalDurationMs: emailLog.totalDurationMs } : {}),
+    ...(emailLog.resentAt !== undefined ? { resentAt: emailLog.resentAt } : {}),
+  };
+}
+
+/** Logs a failed write after the send, with ids and the error name only. */
+function logRecordFailure(write: string, submissionId: string, userId: string, error: unknown): void {
+  logger.error(
+    { submissionId, userId, errorName: error instanceof Error ? error.name : 'unknown' },
+    `Submission resend: ${write} failed after the send`
   );
 }
 

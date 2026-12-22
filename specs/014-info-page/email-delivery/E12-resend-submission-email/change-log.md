@@ -1,5 +1,39 @@
 # Change log: E12 Resend emails for a submission
 
+## [2026-12-22T18:30:00+00:00] - fix(api): address the E12 review nits
+
+**Outcome sought:** the five nits in `review-log.md` (2026-12-22, PASS-WITH-NITS).
+**Sources:** `E12-resend-submission-email/review-log.md`; `apps/api/src/templates/bespoke-internal.ts` (subject).
+
+### Red
+- New tests in `apps/api/tests/integration/submission-email-resend.test.ts`:
+  - "reports the send outcome even when the audit write fails afterwards" failed (the service rejected with
+    `audit table unavailable`).
+  - "uses the quote number of the submission's customer record" (bespoke fixture; the subject must carry the
+    customer's quote number) passed on the existing code: it closes the coverage gap of finding 1, where replacing
+    the lookup with `undefined` left every test green.
+  - The 404 test now also asserts `message: 'Submission not found'` (finding 5), so a missing route no longer passes.
+
+### Green
+- Finding 2: `toJsonObject` and its loose guard are replaced by `toEmailLogJson` and `toEmailResultJson`, which build
+  the `Prisma.InputJsonObject` from the typed `EmailLog` with conditional members; no `unknown` remains.
+- Finding 3: after the send, a failed `email_log` update or audit write is logged (`submissionId`, `userId`,
+  `errorName`) and the send outcome is still returned, so a caller is not invited to resend.
+- Finding 4: recorded under "Open for the owner" below; no code change.
+- Files changed: `apps/api/src/services/submission-email-resend.ts`,
+  `apps/api/tests/integration/submission-email-resend.test.ts`.
+
+### Checks
+- `npx vitest run tests/integration/submission-email-resend.test.ts src/lib` -> `Tests 11 passed (11)`
+- `pnpm --filter @modular-house/api lint` -> exit 0; `typecheck` -> exit 0; `npx tsc --noEmit -p tsconfig.test.json`
+  -> no errors
+- `npx vitest run` (apps/api) -> `Test Files 76 passed (76)`, `Tests 691 passed (691)`
+
+### Open for the owner
+- The resend uses `submissions:export`, which the seed gives to `editor`, whose role description reads "read-only
+  submissions". An editor can therefore trigger an email to the team and an `email_log` write. Confirm this, or
+  schedule a dedicated `submissions:resend` permission with a seed change (seeds are not run by CD).
+
 ## [2026-12-22T16:40:00+00:00] - feat(api): resend a submission's internal notification from the admin API
 
 **Outcome sought:** `POST /admin/submissions/:id/resend-email`, guarded by `requirePermission` for submissions, runs

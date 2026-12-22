@@ -196,7 +196,7 @@ named beside the task.
   > composed by `AdminShell` in `App.tsx` (`AppShell` is frozen) and refreshes every minute. See
   > `E10-system-alert-banner/change-log.md`.
 
-- [ ] **E11. GET /health/email.** Folder: `E11-email-health-endpoint`.
+- [x] **E11. GET /health/email.** Folder: `E11-email-health-endpoint`.
   Sources: plan section "4. Alerting"; `apps/api/src/routes/health.ts`; `apps/api/src/routes/health.test.ts`.
   Outcome:
   - `GET /health/email` needs a `HEALTH_CHECK_TOKEN` bearer token, or an admin JWT.
@@ -210,6 +210,10 @@ named beside the task.
   Tests first: `health.test.ts` cases for 401 without a token, 200 and 503 mapping, no secret fields in
   the body, and two quick calls that trigger only one verify.
   Done when: the tests pass. The token is documented in both `.env.example` files.
+  > note: the endpoint uses a new `MailTransportHealth.probe()` rather than `check()`, because `check()`
+  > re-verifies a `down` transport at once (E04) and would verify on every poll during an outage; `probe()`
+  > verifies at most once per TTL in any state. The tests live in `health-email.test.ts` beside the new router,
+  > so `health.ts` is unchanged. See `E11-email-health-endpoint/change-log.md`.
 
 - [ ] **E12. Resend emails for a submission.** Folder: `E12-resend-submission-email`.
   Needs: owner input "Resend scope".

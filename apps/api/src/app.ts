@@ -14,6 +14,8 @@ import { errorHandler, notFoundHandler } from './middleware/error.js';
 
 // Import routes
 import healthRouter from './routes/health.js';
+import { createEmailHealthRouter } from './routes/health-email.js';
+import { mailer } from './services/mailer.js';
 import submissionsRouter from './routes/submissions.js';
 import analyticsRouter from './routes/analytics.js';
 import { authRouter } from './routes/admin/auth.js';
@@ -60,6 +62,20 @@ app.use(httpLogger);
 app.use('/uploads', express.static(path.join(process.cwd(), 'public', 'uploads')));
 
 // Routes
+// Email transport health for uptime checkers (email-delivery E11). Mounted
+// before `/health`, whose router answers only `GET /health` itself.
+// The shared mailer's tracker is read per request rather than at import, so
+// test suites that replace the mailer module keep working unchanged.
+app.use(
+  '/health/email',
+  createEmailHealthRouter({
+    health: {
+      probe: () => mailer.health.probe(),
+      snapshot: () => mailer.health.snapshot(),
+    },
+    token: config.health.checkToken,
+  })
+);
 app.use('/health', healthRouter);
 app.use('/submissions', submissionsRouter);
 // Public analytics ingest — POST /api/analytics/events (plan §2.3 M1).

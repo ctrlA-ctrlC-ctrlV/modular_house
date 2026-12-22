@@ -493,3 +493,53 @@ describe('MailTransportHealth.observe', () => {
     expect(health.snapshot().state).toBe('down');
   });
 });
+
+// ---------------------------------------------------------------------------
+// MailTransportHealth.probe (task E11)
+// ---------------------------------------------------------------------------
+
+describe('MailTransportHealth.probe', () => {
+  it('verifies when the transport has never been verified', async () => {
+    const verify = new ScriptedVerify();
+    const health = createHealth(verify);
+
+    await expect(health.probe()).resolves.toBe('up');
+    expect(verify.calls).toBe(1);
+  });
+
+  it('verifies at most once per TTL while the transport is down', async () => {
+    const verify = new ScriptedVerify([smtpError('ECONNREFUSED'), smtpError('ECONNREFUSED')]);
+    const clock = new FakeClock();
+    const health = createHealth(verify, clock);
+
+    await expect(health.probe()).resolves.toBe('down');
+    await expect(health.probe()).resolves.toBe('down');
+    expect(verify.calls).toBe(1);
+
+    clock.advance(TTL_MS);
+    await health.probe();
+    expect(verify.calls).toBe(2);
+  });
+
+  it('verifies at most once per TTL while the transport is up, and reports later send outcomes', async () => {
+    const verify = new ScriptedVerify();
+    const clock = new FakeClock();
+    const health = createHealth(verify, clock);
+
+    await health.probe();
+    health.recordSendResult({ success: false, error: 'connection lost', code: 'ECONNRESET' });
+
+    // Within the TTL: no verification, and the state reflects the failed send.
+    await expect(health.probe()).resolves.toBe('down');
+    expect(verify.calls).toBe(1);
+  });
+
+  it('shares one verification between concurrent probes', async () => {
+    const verify = new ScriptedVerify();
+    const health = createHealth(verify);
+
+    await Promise.all([health.probe(), health.probe()]);
+
+    expect(verify.calls).toBe(1);
+  });
+});

@@ -19,6 +19,9 @@
  *   send; a `down` or `unknown` state is verified at once and awaited.
  *   Concurrent callers share one verification, so polling cannot flood the
  *   provider.
+ * - Answer external pollers through `probe()`, which verifies at most once
+ *   per TTL whatever the state, so `/health/email` cannot flood the
+ *   provider even while the transport is down.
  * - Fold send outcomes into the state through `recordSendResult()`. A
  *   failure caused only by a rejected recipient says nothing about the
  *   transport and is ignored.
@@ -239,6 +242,25 @@ export class MailTransportHealth {
    */
   async check(): Promise<MailTransportState> {
     return this.checkWith(false);
+  }
+
+  /**
+   * Returns the state for an external poller (`GET /health/email`).
+   *
+   * Unlike `check()`, which re-verifies a `down` transport at once so that a
+   * send is never blocked by a cached failure, `probe()` verifies only when
+   * the last verification attempt, successful or not, is older than the TTL
+   * (or there has been none), and otherwise returns the current state, which
+   * also reflects send outcomes recorded since. Polling therefore causes at
+   * most one verification per TTL. Concurrent calls share one verification.
+   * Never rejects.
+   */
+  async probe(): Promise<MailTransportState> {
+    const lastAttempt = this.lastVerifiedAt;
+    if (lastAttempt !== null && this.options.clock.now() - lastAttempt.getTime() < this.options.ttlMs) {
+      return this.state;
+    }
+    return this.startVerification(false);
   }
 
   /**

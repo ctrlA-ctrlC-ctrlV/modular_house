@@ -78,6 +78,16 @@ interface AlertsConfig {
   verifyIntervalMs: number;
 }
 
+/** External health checks (email-delivery task E11). */
+interface HealthConfig {
+  /**
+   * Bearer token accepted by `GET /health/email` (HEALTH_CHECK_TOKEN), for
+   * an uptime checker that has no admin account. Undefined accepts admin
+   * access tokens only. Treated as a secret: never logged.
+   */
+  checkToken: string | undefined;
+}
+
 interface SecurityConfig {
   jwtSecret: string;
   jwtExpiresIn: string;
@@ -116,6 +126,7 @@ interface EnvConfig {
   database: DatabaseConfig;
   mail: MailConfig;
   alerts: AlertsConfig;
+  health: HealthConfig;
   security: SecurityConfig;
   admin: AdminConfig;
 }
@@ -185,6 +196,22 @@ function getAlertWebhookFormatEnvVar(name: string, defaultValue: AlertWebhookFor
   return value;
 }
 
+/** Minimum length of HEALTH_CHECK_TOKEN, so that it cannot be guessed. */
+const MIN_HEALTH_CHECK_TOKEN_LENGTH = 32;
+
+/**
+ * Reads the optional health-check token. An empty value disables it; a short
+ * one is rejected. The value is never quoted in the error.
+ */
+function getHealthCheckTokenEnvVar(name: string): string | undefined {
+  const value = process.env[name]?.trim();
+  if (!value) return undefined;
+  if (value.length < MIN_HEALTH_CHECK_TOKEN_LENGTH) {
+    throw new Error(`Environment variable ${name} must be at least ${MIN_HEALTH_CHECK_TOKEN_LENGTH} characters`);
+  }
+  return value;
+}
+
 function getBooleanEnvVar(name: string, defaultValue: boolean): boolean {
   const value = process.env[name];
   if (!value) return defaultValue;
@@ -242,6 +269,10 @@ export const config: EnvConfig = {
     cooldownMs: getPositiveNumericEnvVar('EMAIL_ALERT_COOLDOWN_MS', 3600000),
     // The same value as `mail.verifyIntervalMs` (one read, above).
     verifyIntervalMs: MAIL_VERIFY_INTERVAL_MS,
+  },
+  health: {
+    // Optional: without it, /health/email accepts admin access tokens only.
+    checkToken: getHealthCheckTokenEnvVar('HEALTH_CHECK_TOKEN'),
   },
   security: {
     jwtSecret: getRequiredEnvVar('JWT_SECRET'),

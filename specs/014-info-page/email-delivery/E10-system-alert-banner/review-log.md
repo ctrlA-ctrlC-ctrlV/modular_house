@@ -1,5 +1,48 @@
 # Review log: E10 Persisted system alert and admin banner
 
+## 2026-12-22 - E10 re-review (baseline: 1391c78, reviewed: f1614f9)
+
+E10 - PASS-WITH-NITS - blocking finding 1 is resolved (web suite green 3/3, isolated toggle test 5/5) and nits 2-5
+are addressed with tests that fail on the old behaviour; the change log's cause analysis and one new comment are
+inaccurate. E10 introduces no product bug.
+
+**Finding 1 (first review), verified by experiment:**
+- The banner cannot delay `/me` in production: `AdminShell` (`App.tsx:362-364`) renders nothing until `auth.user`
+  exists, which only `/me` sets (`AuthProvider.tsx:55`).
+- Instrumented pre-fix test: fetch order `/auth/me`, then `/system-alerts/active`; `data-theme-mode` was already
+  `light` at the click, yet the test failed 3/3. The adoption effect (`ThemeProvider.tsx:188-203`) writes the DOM at
+  once while its `setThemeModeState('light')` re-render is pending; TopBar's `cycleTheme` closure still holds
+  `system`, so the click sends `system -> light`.
+- The new wait on `data-theme-mode` is met on its first check; what lets the re-render commit is RTL's
+  `asyncWrapper` draining a `setTimeout(0)`. Either the wait or the 200 route alone makes the test pass.
+
+**Re-run by the reviewer:**
+- `pnpm --filter @modular-house/web test:run` x3 -> each `Test Files 80 passed (80)`, `Tests 708 passed (708)`; 0
+  `[SystemAlertBanner] Failed` lines
+- `npx vitest run src/admin/shell/persistence.test.tsx -t "toggling dark mode"` x5 -> each passed
+- pre-fix `persistence.test.tsx` against f1614f9 -> failed 3/3 (failure reproduces)
+- `SystemAlertBanner.test.tsx` -> 12 passed; nit-3 mutation (`setAlerts([])` removed) -> 1 failed; nit-5 with the
+  1391c78 banner -> 1 failed (suffix appended to another kind)
+- `npx vitest run tests/integration/system-alerts.test.ts` x3 -> 10 passed; `system-alerts-*` users on 5434 stay at
+  17 across runs (earlier runs' leftovers; new runs clean up)
+- `pnpm lint` -> exit 0; `pnpm typecheck` -> exit 0
+
+**Typing audit:** `any` found: none; no added `as`, `!.` or `!)`.
+
+**Secrets audit:** none. `new MailerService(` in source only at `mailer.ts:653`.
+
+**Diff audit:** `git diff --name-only 1391c78 f1614f9` lists 8 files; each is named in the newest change-log entry:
+yes. Dependency or lockfile changes: none.
+
+**Findings:**
+1. E10 `change-log.md` ("Cause of finding 1") and `persistence.test.tsx:182-187,218-223` - nit - the cause analysis
+   is wrong (see above) and the wait asserts a state the click handler does not read. Fix: wait on React-rendered
+   state (the toggle's sun icon) and correct the text.
+2. `apps/api/src/services/system-alerts.ts:76-82` - nit - the monitor does not deliver reports in sequence
+   (`email-health-monitor.ts:246-252`); a `down` raise and a `recovered` resolve can overlap, leaving the alert
+   active after recovery if the resolve runs first. Fix: reword; optionally serialise the channel's writes.
+3. `apps/web/src/admin/shell/SystemAlertBanner.tsx:42-46` - cosmetic - the constant sits between two imports.
+
 ## 2026-12-22 - E10 (baseline: 4ab5210, reviewed: c75a1e4)
 
 E10 - FAIL - the API side, the banner and the E09 nit fixes are correct and covered by tests, but composing the

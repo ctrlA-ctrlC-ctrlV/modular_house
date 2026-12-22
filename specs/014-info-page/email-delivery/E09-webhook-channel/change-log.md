@@ -1,5 +1,33 @@
 # Change log: E09 Webhook alert channel
 
+## [2026-12-22T15:10:00+00:00] - review nits, committed with E10 (`feat(api,web): persist the email outage alert and show it as an admin banner`)
+
+**Outcome sought:** address findings 1 to 4 of `review-log.md` (PASS-WITH-NITS).
+**Sources:** `E09-webhook-channel/review-log.md`.
+
+### Changes
+- Finding 1 (format selection untested): new test "gives the registered webhook channel the formatter of the
+  configured format" stubs the global `fetch` (`vi.stubGlobal`), sends through the channel that
+  `createConfiguredAlertChannels` registers for `ntfy`, and asserts the `text/plain` content type and the `Title`
+  header.
+- Finding 2 (`as` cast in the type guard): `isAlertWebhookFormat` now uses
+  `ALERT_WEBHOOK_FORMATS.some((format) => format === value)`.
+- Finding 3 (env validation untested): new `apps/api/src/config/__tests__/env-alerts.test.ts` (6 tests, using
+  `vi.stubEnv`, `vi.resetModules` and a dynamic import): an empty URL, an https URL, an `ftp:` URL, a non-URL and
+  an unknown format, with each rejection checked for not containing the value, and `' NTFY '` normalised to
+  `ntfy`.
+- Finding 4 (`env.ts` imported a service module): `AlertWebhookFormat`, `ALERT_WEBHOOK_FORMATS` and
+  `isAlertWebhookFormat` moved to the import-free `email-health/alert-webhook-format.ts`, whose header states that
+  it must stay import-free. `env.ts`, the formatters, `configured-channels.ts` and `index.ts` import it from there.
+
+### Checks
+- `npx vitest run src/config src/services/email-health tests/integration/system-alerts.test.ts` (apps/api) ->
+  `Tests 49 passed (49)`; lint, typecheck and the test typecheck exit 0; the full API suite passes (659).
+
+### Deviations
+- The fixes share E10's commit, because `configured-channels.ts`, `index.ts` and the webhook test change for both
+  tasks.
+
 ## [2026-12-22T13:20:00+00:00] - feat(api): post email health alerts to a webhook with an ntfy formatter
 
 **Outcome sought:** `webhook-alert-channel.ts` exports `WebhookAlertChannel`. It sends a JSON `POST` to

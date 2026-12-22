@@ -207,15 +207,33 @@ describe('WEBHOOK_PAYLOAD_FORMATTERS', () => {
 // ---------------------------------------------------------------------------
 
 describe('createConfiguredAlertChannels', () => {
-  it('registers only the log channel when no webhook URL is configured', () => {
+  it('registers only the always-on channels when no webhook URL is configured', () => {
     const channels = createConfiguredAlertChannels({ webhookUrl: undefined, webhookFormat: 'json' });
 
-    expect(channels.map((channel) => channel.name)).toEqual(['log']);
+    expect(channels.map((channel) => channel.name)).toEqual(['log', 'system-alert']);
   });
 
   it('registers the webhook channel when a URL is configured', () => {
     const channels = createConfiguredAlertChannels({ webhookUrl: WEBHOOK_URL, webhookFormat: 'ntfy' });
 
-    expect(channels.map((channel) => channel.name)).toEqual(['log', 'webhook']);
+    expect(channels.map((channel) => channel.name)).toEqual(['log', 'system-alert', 'webhook']);
+  });
+
+  it('gives the registered webhook channel the formatter of the configured format', async () => {
+    // The registered channel uses the global `fetch`, so the global is stubbed.
+    const { fetch, requests } = stubFetch();
+    vi.stubGlobal('fetch', fetch);
+    try {
+      const webhook = createConfiguredAlertChannels({ webhookUrl: WEBHOOK_URL, webhookFormat: 'ntfy' }).find(
+        (channel) => channel.name === 'webhook'
+      );
+      await webhook?.notify(DOWN_EVENT);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+
+    expect(requests).toHaveLength(1);
+    expect(headerOf(requests[0], 'content-type')).toBe('text/plain; charset=utf-8');
+    expect(headerOf(requests[0], 'title')).toBe('Modular House: email delivery down');
   });
 });

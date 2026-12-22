@@ -45,6 +45,7 @@ import { apiClient } from './admin/auth/apiClient'
 import { AuthProvider, useAuth } from './admin/auth/AuthProvider'
 import { AdminGuard } from './admin/auth/guard'
 import { AppShell } from './admin/shell/AppShell'
+import { SystemAlertBanner } from './admin/shell/SystemAlertBanner'
 import { AdminRouteFallback } from './admin/shell/AdminRouteFallback'
 import type { UserShellData } from './admin/shell/UserSection'
 import { Login, type LoginFormData } from './admin/pages/Login'
@@ -401,6 +402,10 @@ function AdminShell() {
         void auth.logout();
       }}
     >
+      {/* Email delivery outage banner (email-delivery E10). Rendered as the
+          first child of the shell's content region, so it heads every admin
+          page; it renders nothing while no system alert is active. */}
+      <SystemAlertBanner />
       <Outlet />
     </AppShell>
   );

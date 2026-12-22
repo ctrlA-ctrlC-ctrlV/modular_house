@@ -175,7 +175,7 @@ named beside the task.
   > production `.env` from GitHub secrets, so enabling the webhook needs `cd.yml` changes (owner). See
   > `E09-webhook-channel/change-log.md`.
 
-- [ ] **E10. Persisted system alert and admin banner.** Folder: `E10-system-alert-banner`.
+- [x] **E10. Persisted system alert and admin banner.** Folder: `E10-system-alert-banner`.
   Needs: owner input "Migration approval". If the owner declines, build `InMemoryAlertStateChannel`
   instead and skip the migration.
   Sources: plan section "4. Alerting"; `apps/web/src/admin/shell/AppShell.tsx` and `TopBar.tsx`.
@@ -192,6 +192,9 @@ named beside the task.
   auth); a web test (the banner renders when an alert is active and is absent when the list is empty;
   the fetch error state shows nothing and logs).
   Done when: the tests pass, and the migration applies cleanly to the local database on port 5434.
+  > note: adds a nullable `lastSuccessAt` column (the banner's time) and a `SystemAlertState` enum; the banner is
+  > composed by `AdminShell` in `App.tsx` (`AppShell` is frozen) and refreshes every minute. See
+  > `E10-system-alert-banner/change-log.md`.
 
 - [ ] **E11. GET /health/email.** Folder: `E11-email-health-endpoint`.
   Sources: plan section "4. Alerting"; `apps/api/src/routes/health.ts`; `apps/api/src/routes/health.test.ts`.

@@ -10,8 +10,9 @@
  * CONTENTS:
  * - Event model and channel contract (`email-health.types.ts`).
  * - Shared message formatting (`email-health-message.ts`).
- * - Channels: `LogAlertChannel` (always on) and `WebhookAlertChannel`
- *   (optional), with its provider-specific payload formatters.
+ * - Channels: `LogAlertChannel` and `SystemAlertChannel` (always on), and
+ *   `WebhookAlertChannel` (optional), with its provider-specific payload
+ *   formatters.
  * - `EmailHealthMonitor`, which raises events and dispatches them.
  * - `createConfiguredAlertChannels`, the channels enabled by configuration.
  *
@@ -51,13 +52,21 @@ export {
 } from './webhook-alert-channel.js';
 export {
   ALERT_WEBHOOK_FORMATS,
+  isAlertWebhookFormat,
+  type AlertWebhookFormat,
+} from './alert-webhook-format.js';
+export {
   JsonWebhookPayloadFormatter,
   NtfyWebhookPayloadFormatter,
   WEBHOOK_PAYLOAD_FORMATTERS,
-  isAlertWebhookFormat,
-  type AlertWebhookFormat,
   type JsonWebhookBody,
   type WebhookEventBody,
   type WebhookPayloadFormatter,
   type WebhookRequestPayload,
 } from './webhook-payload-formatters.js';
+export {
+  EMAIL_DELIVERY_ALERT_KIND,
+  EMAIL_DELIVERY_ALERT_MESSAGE,
+  SystemAlertChannel,
+  type SystemAlertStore,
+} from './system-alert-channel.js';

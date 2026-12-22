@@ -27,12 +27,14 @@
  *
  * EXTENSION POINTS:
  * - A new provider (for example Pushover or Microsoft Teams) is a new class
- *   implementing `WebhookPayloadFormatter`, added to `AlertWebhookFormat` and
- *   `WEBHOOK_PAYLOAD_FORMATTERS`. The channel does not change.
+ *   implementing `WebhookPayloadFormatter`, added to `AlertWebhookFormat`
+ *   (`./alert-webhook-format.ts`) and `WEBHOOK_PAYLOAD_FORMATTERS`. The
+ *   channel does not change.
  *
  * =============================================================================
  */
 
+import type { AlertWebhookFormat } from './alert-webhook-format.js';
 import { formatEmailHealthMessage } from './email-health-message.js';
 import type {
   EmailHealthErrorSummary,
@@ -61,12 +63,6 @@ export interface WebhookPayloadFormatter {
   /** Builds the payload for the event. Must not throw for a valid event. */
   format(event: EmailHealthEvent): WebhookRequestPayload;
 }
-
-/** Formats selectable through `ALERT_WEBHOOK_FORMAT`. */
-export type AlertWebhookFormat = 'json' | 'ntfy';
-
-/** Every selectable format, for validating configuration. */
-export const ALERT_WEBHOOK_FORMATS: readonly AlertWebhookFormat[] = ['json', 'ntfy'];
 
 // ---------------------------------------------------------------------------
 // JSON (Slack-compatible)
@@ -161,8 +157,3 @@ export const WEBHOOK_PAYLOAD_FORMATTERS: Readonly<Record<AlertWebhookFormat, Web
   json: new JsonWebhookPayloadFormatter(),
   ntfy: new NtfyWebhookPayloadFormatter(),
 };
-
-/** Type guard for a configured format name (an environment variable). */
-export function isAlertWebhookFormat(value: string): value is AlertWebhookFormat {
-  return (ALERT_WEBHOOK_FORMATS as readonly string[]).includes(value);
-}

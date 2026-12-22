@@ -1,0 +1,75 @@
+# Change log: E10 Persisted system alert and admin banner
+
+## [2026-12-22T15:10:00+00:00] - feat(api,web): persist the email outage alert and show it as an admin banner
+
+**Outcome sought:** a Prisma model `SystemAlert` (`id`, `kind`, `state`, `message`, `raisedAt`, `resolvedAt`) with a
+migration; `SystemAlertChannel`, which opens a row on `down` and resolves it on `recovered`;
+`GET /admin/system-alerts/active` behind `authenticateJWT`; a dismiss-free `SystemAlertBanner` in the admin shell
+that reads "Email delivery is failing. Quote notifications may not be reaching the team. Last successful send:
+<time>.", with `role="alert"`, the admin theme tokens and no technical error text.
+**Sources:** plan.md, section "4. Alerting" ("Channels", "Admin panel"); implementation-script.md, owner input
+"Migration approval" (yes, 2026-12-21) and "Decisions already made", items 1, 2 and 6;
+`apps/web/src/admin/shell/AppShell.tsx` and `TopBar.tsx`; `apps/web/src/App.tsx` (`AdminShell`).
+
+### Red
+- API test: `apps/api/tests/integration/system-alerts.test.ts` (new, 10 tests)
+  - Failure seen: `TypeError: Cannot read properties of undefined (reading 'deleteMany')` (10 failed; the Prisma
+    client had no `systemAlert` model)
+- Web test: `apps/web/src/admin/shell/SystemAlertBanner.test.tsx` (new, 10 tests)
+  - Failure seen: `Error: Failed to resolve import "./SystemAlertBanner.js" from
+    "src/admin/shell/SystemAlertBanner.test.tsx". Does the file exist?`
+
+### Green
+- Files changed:
+  - `apps/api/prisma/schema.prisma`: enum `SystemAlertState` (`active`, `resolved`) and model `SystemAlert`
+    (table `system_alerts`, index on `kind, state`)
+  - `apps/api/prisma/migrations/20261222120000_add_system_alerts/migration.sql` (new; additive only). Generated
+    with `prisma migrate diff --from-schema-datasource --to-schema-datamodel --script` against the local database,
+    because `prisma migrate dev` refuses to run in a non-interactive shell
+  - `apps/api/src/services/system-alerts.ts` (new: `SystemAlertsService` with `raise`, `resolve`, `listActive`;
+    at most one active row per kind)
+  - `apps/api/src/services/email-health/system-alert-channel.ts` (new: `SystemAlertChannel`, `SystemAlertStore`,
+    `EMAIL_DELIVERY_ALERT_KIND`, `EMAIL_DELIVERY_ALERT_MESSAGE`)
+  - `apps/api/src/services/email-health/configured-channels.ts` (registers `SystemAlertChannel`, always on) and
+    `index.ts` (exports)
+  - `apps/api/src/routes/admin/system-alerts.ts` (new: `GET /active` behind `authenticateJWT`) and
+    `apps/api/src/app.ts` (mounted at `/admin/system-alerts`)
+  - `apps/web/src/admin/shell/SystemAlertBanner.tsx` (new: banner and `loadActiveSystemAlerts`, which validates
+    the response with a type guard)
+  - `apps/web/src/App.tsx`: `AdminShell` renders `<SystemAlertBanner />` as the first child of `AppShell`
+  - `apps/api/src/services/email-health/__tests__/webhook-alert-channel.test.ts`: the registration tests now
+    expect the always-on `system-alert` channel
+  - the two test files above; `specs/014-info-page/email-delivery/tasks.md` (E10 ticked)
+- Passing runs:
+  - `npx vitest run tests/integration/system-alerts.test.ts src/services/email-health` (apps/api) ->
+    `Tests 42 passed (42)`
+  - `npx vitest run src/admin/shell/SystemAlertBanner.test.tsx` (apps/web) -> `Tests 10 passed (10)`
+
+### Checks
+- Migration: `DATABASE_URL=...localhost:5434/modular_house_dev npx prisma migrate deploy` -> "All migrations have
+  been successfully applied."; `prisma migrate status` -> "Database schema is up to date!"
+- `pnpm lint` -> exit 0 (api, web, ui); `pnpm typecheck` -> exit 0 (api, web, ui);
+  `npx tsc --noEmit -p tsconfig.test.json` (apps/api) -> no errors
+- `npx vitest run` (apps/api) -> `Test Files 72 passed (72)`, `Tests 659 passed (659)` (includes the E09 nit fixes)
+- `pnpm --filter @modular-house/web test:run` -> `Test Files 80 passed (80)`, `Tests 706 passed (706)`
+
+### Deviations
+- `SystemAlert` has an extra nullable column, `lastSuccessAt` (`last_success_at`). The banner must show the last
+  successful send, and that time is only in the event that raised the alert; it is not otherwise stored. `state` is
+  a Prisma enum rather than free text.
+- The banner is rendered by `AdminShell` in `App.tsx`, as the first child of the shell's content region, instead
+  of inside `AppShell.tsx` or `TopBar.tsx`. `AppShell` is documented as frozen (Phase 1), so the shell is extended
+  by composition, without changing it (Open-Closed).
+- The stored message is the first two sentences; the banner appends "Last successful send: <time>." from
+  `lastSuccessAt` (formatted `en-IE`, medium date and short time), or "not recorded" when it is null.
+- The banner refreshes every 60 seconds (`SYSTEM_ALERT_POLL_INTERVAL_MS`), so it appears and clears without a
+  reload. A failed load renders nothing and writes one `console.error` entry.
+- The endpoint needs a valid admin token only, not a specific permission, because every admin should see the
+  outage.
+- `degraded` writes no row; only a confirmed `down` reaches the admins.
+- The service keeps one active row per kind in application code (find, then create, in one transaction). Prisma
+  5 cannot express a partial unique index, and the monitor raises `down` at most once per cooldown.
+- The E09 review nits are fixed in this commit (see `E09-webhook-channel/change-log.md`).
+
+### Open for the owner
+- After deploy, the migration runs through CI (`pnpm db:migrate:deploy`); no manual step is needed.

@@ -2,10 +2,12 @@ import * as dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { existsSync } from 'fs';
+// Import-free module (see its header), so no cycle can form while the
+// configuration is being built.
 import {
   isAlertWebhookFormat,
   type AlertWebhookFormat,
-} from '../services/email-health/webhook-payload-formatters.js';
+} from '../services/email-health/alert-webhook-format.js';
 
 // Get current file directory for ESM modules
 const __filename = fileURLToPath(import.meta.url);

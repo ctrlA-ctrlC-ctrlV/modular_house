@@ -12,6 +12,8 @@
  *   configuration (plan.md, section 4, "Channels").
  * - Include each optional destination only when its configuration is
  *   present: the webhook channel when `ALERT_WEBHOOK_URL` is set.
+ * - Always include `SystemAlertChannel`, which shows the outage as a banner
+ *   in the admin shell; it needs only the application database.
  *
  * COLLABORATORS:
  * - `server.ts`: passes the result to `EmailHealthMonitor`.
@@ -28,8 +30,10 @@
 
 import { config } from '../../config/env.js';
 import { LogAlertChannel } from './log-alert-channel.js';
+import { SystemAlertChannel } from './system-alert-channel.js';
 import { WebhookAlertChannel } from './webhook-alert-channel.js';
-import { WEBHOOK_PAYLOAD_FORMATTERS, type AlertWebhookFormat } from './webhook-payload-formatters.js';
+import type { AlertWebhookFormat } from './alert-webhook-format.js';
+import { WEBHOOK_PAYLOAD_FORMATTERS } from './webhook-payload-formatters.js';
 import type { EmailHealthAlertChannel } from './email-health.types.js';
 
 /** Settings that decide which optional channels are registered. */
@@ -49,8 +53,9 @@ export interface AlertChannelSettings {
 export function createConfiguredAlertChannels(
   settings: AlertChannelSettings = config.alerts
 ): EmailHealthAlertChannel[] {
-  // The log channel needs no configuration and is always present.
-  const channels: EmailHealthAlertChannel[] = [new LogAlertChannel()];
+  // The log channel needs no configuration, and the system alert channel
+  // needs only the database the API already requires; both are always on.
+  const channels: EmailHealthAlertChannel[] = [new LogAlertChannel(), new SystemAlertChannel()];
 
   // HTTP webhook (Slack, ntfy and similar), when ALERT_WEBHOOK_URL is set.
   if (settings.webhookUrl !== undefined) {

@@ -25,6 +25,7 @@ import { redirectsRouter } from './routes/admin/redirects.js';
 import { uploadsRouter } from './routes/admin/uploads.js';
 import { settingsRouter } from './routes/admin/settings.js';
 import adminAnalyticsRouter from './routes/admin/analytics.js';
+import { systemAlertsRouter } from './routes/admin/system-alerts.js';
 
 const app: Application = express();
 
@@ -74,6 +75,8 @@ app.use('/admin/submissions', adminSubmissionsRouter);
 app.use('/admin/redirects', redirectsRouter);
 app.use('/admin/uploads', uploadsRouter);
 app.use('/admin/settings', settingsRouter);
+// Operational alerts (email delivery outage) shown as a banner in the admin shell.
+app.use('/admin/system-alerts', systemAlertsRouter);
 // Admin analytics dashboard — GET overview/realtime (plan §5.1, T-B5-T-B7).
 // Mounted after httpLogger (every request already carries a correlation id,
 // req.id) and behind the same authenticateJWT gate as the other admin

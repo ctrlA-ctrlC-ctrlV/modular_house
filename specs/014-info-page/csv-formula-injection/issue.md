@@ -27,9 +27,9 @@ OWASP "CSV Injection" guidance. Spreadsheets then show the value as text.
 
 Points to settle when the task is taken up:
 
-- **Phone numbers.** Irish numbers in international form start with `+` (`+353 ...`). With the prefix they
-  display as `'+353 ...` in some programs. Options: accept that, or exempt a field that matches a strict
-  phone pattern (digits, spaces, `+`, `-`, parentheses only), which cannot form a formula.
+- **Phone numbers (decided).** Irish numbers in international form start with `+` (`+353 ...`), and some
+  programs show them as `'+353 ...` once prefixed. The owner accepted this on 2026-12-22, so phone numbers
+  get no exemption and every column follows the same rule.
 - **Negative numbers.** No exported column is numeric, so a leading `-` is always text and the prefix is
   safe.
 - **Placement.** Do this in `escapeCsvField`, as an addition, so every column benefits and the route stays
@@ -44,7 +44,8 @@ the export):
 - each of `=`, `+`, `-`, `@`, `\t` and `\r` at the start of a field is exported with a leading `'`;
 - a field that is also quoted (it contains a comma) keeps both: `"'=A1,B1"`;
 - ordinary text, empty values and `null` are unchanged;
-- the phone-number decision above, whichever way it goes.
+- a phone number such as `+353 1 234 5678` is exported as `'+353 1 234 5678` (no exemption, per the decision
+  above).
 
 ## Done when
 

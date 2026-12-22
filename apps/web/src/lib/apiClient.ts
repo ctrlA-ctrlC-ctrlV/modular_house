@@ -402,10 +402,16 @@ class ApiClient {
   }
 
   /**
-   * Export submissions to CSV
+   * Export submissions to CSV.
+   *
+   * Targets `GET /admin/submissions/export.csv`, the route registered in
+   * `apps/api/src/routes/admin/submissions.ts`. The `.csv` suffix is part of
+   * the route path, not a content-negotiation hint: the API serves no route
+   * at `/admin/submissions/export`, so omitting it yields a 404. The response
+   * is read as plain text because the body is the CSV document itself.
    */
   async exportSubmissionsCsv(): Promise<string> {
-    const response = await this.client.get('/admin/submissions/export', {
+    const response = await this.client.get('/admin/submissions/export.csv', {
       responseType: 'text',
     });
     return response.data;

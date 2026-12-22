@@ -230,7 +230,7 @@ describe('ApiClient', () => {
       const result = await apiClient.exportSubmissionsCsv();
 
       expect(mockGet).toHaveBeenCalledWith(
-        '/admin/submissions/export',
+        '/admin/submissions/export.csv',
         { responseType: 'text' }
       );
       expect(result).toBe(mockCsv);

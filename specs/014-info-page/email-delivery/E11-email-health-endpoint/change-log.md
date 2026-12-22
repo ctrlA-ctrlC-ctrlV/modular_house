@@ -1,5 +1,29 @@
 # Change log: E11 GET /health/email
 
+## [2026-12-22T18:30:00+00:00] - fix(api): address the E11 review nits
+
+**Outcome sought:** the three nits in `review-log.md` (2026-12-22, PASS-WITH-NITS).
+**Sources:** `E11-email-health-endpoint/review-log.md`.
+
+### Changes
+- Finding 1 (docs): the route header, the `token` option's JSDoc and both `.env.example` files now say the endpoint
+  accepts an access token of any admin-panel role; no role check is added, as the body holds no sensitive data
+  (the same rule as `/admin/system-alerts`).
+- Finding 2 (change log): the earlier entry's passing run left out `src/config/__tests__/env-health.test.ts`; with it
+  the four files give 42 tests. The earlier entry also counted 14 tests in `health-email.test.ts`; the file had 13,
+  and has 14 with the test below.
+- Finding 3 (coverage): new real-app test "answers from the shared mailer's health, read per request" in
+  `apps/api/src/routes/health-email.test.ts`. It replaces `mailer.health.probe` and `snapshot` with spies (no SMTP)
+  and expects 200 `up` with an admin token, so the lazy adapter in `app.ts` is covered. The health-check token path
+  on the real app is not covered: `config.health.checkToken` is read once at start-up, and the test environment
+  sets no token; the router-level tests cover the token itself.
+
+### Checks
+- `npx vitest run src/routes/health-email.test.ts` -> `Tests 14 passed (14)`
+- `pnpm --filter @modular-house/api lint` -> exit 0; `typecheck` -> exit 0; `npx tsc --noEmit -p tsconfig.test.json`
+  -> no errors
+- `npx vitest run` (apps/api, with the E12 nit fixes) -> `Test Files 76 passed (76)`, `Tests 691 passed (691)`
+
 ## [2026-12-22T15:50:00+00:00] - feat(api): add a token-protected email health endpoint for uptime checks
 
 **Outcome sought:** `GET /health/email` needs a `HEALTH_CHECK_TOKEN` bearer token or an admin JWT; it returns

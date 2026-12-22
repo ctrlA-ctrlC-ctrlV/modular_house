@@ -9,7 +9,9 @@
  *
  * RESPONSIBILITIES:
  * - Require either the health-check token (`HEALTH_CHECK_TOKEN`, compared in
- *   constant time) or an admin access token; anything else is 401.
+ *   constant time) or an access token of any admin-panel role (the endpoint
+ *   exposes no sensitive data, as with `/admin/system-alerts`); anything
+ *   else is 401.
  * - Refresh the state through `probe()`, which verifies at most once per TTL,
  *   so that polling cannot flood the SMTP provider; the wait is bounded so a
  *   hung verification cannot hang the checker.
@@ -64,7 +66,7 @@ export interface EmailHealthSource {
 export interface EmailHealthRouterOptions {
   /** Source of the transport health. */
   health: EmailHealthSource;
-  /** Accepted health-check bearer token; undefined accepts admin tokens only. */
+  /** Accepted health-check bearer token; undefined accepts admin-panel tokens only. */
   token: string | undefined;
   /**
    * Upper bound of the wait for a verification, in milliseconds.

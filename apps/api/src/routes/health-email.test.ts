@@ -26,14 +26,14 @@
  * =============================================================================
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import express from 'express';
 import request from 'supertest';
 import jwt from 'jsonwebtoken';
 import app from '../app.js';
 import { config } from '../config/env.js';
 import { MailTransportHealth, type MailTransportState } from '../services/mail-transport-health.js';
-import type { MailClock } from '../services/mailer.js';
+import { mailer, type MailClock } from '../services/mailer.js';
 import { createEmailHealthRouter, type EmailHealthSource } from './health-email.js';
 
 // ---------------------------------------------------------------------------
@@ -228,7 +228,31 @@ describe('application wiring', () => {
     expect(Object.keys(res.body).sort()).toEqual(['environment', 'status', 'time', 'uptime']);
   });
 
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('mounts GET /health/email behind authentication', async () => {
     await request(app).get('/health/email').expect(401);
+  });
+
+  it("answers from the shared mailer's health, read per request", async () => {
+    // A separate tracker supplies an `up` snapshot; the shared tracker's
+    // methods are replaced, so no SMTP verification runs.
+    const upHealth = new MailTransportHealth({
+      verify: async () => undefined,
+      clock: new FakeClock(),
+      ttlMs: TTL_MS,
+      intervalMs: 300_000,
+    });
+    await upHealth.probe();
+    const probe = vi.spyOn(mailer.health, 'probe').mockResolvedValue('up');
+    vi.spyOn(mailer.health, 'snapshot').mockReturnValue(upHealth.snapshot());
+
+    const res = await request(app).get('/health/email').set('Authorization', `Bearer ${adminJwt()}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.state).toBe('up');
+    expect(probe).toHaveBeenCalledTimes(1);
   });
 });

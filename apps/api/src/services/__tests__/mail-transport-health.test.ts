@@ -40,6 +40,7 @@ vi.mock('nodemailer', () => ({
 
 import {
   MailTransportHealth,
+  type MailTransportOutcome,
   type MailTransportStateChange,
 } from '../mail-transport-health.js';
 import {
@@ -347,5 +348,83 @@ describe('MailTransportHealth', () => {
     clock.advance(300_000);
     await vi.advanceTimersByTimeAsync(300_000);
     expect(verify.calls).toBe(1);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// MailTransportHealth.observe (task E08)
+// ---------------------------------------------------------------------------
+
+describe('MailTransportHealth.observe', () => {
+  it('reports every verification and send outcome, not only changes of state', async () => {
+    const health = createHealth(new ScriptedVerify());
+    const outcomes: MailTransportOutcome[] = [];
+    health.observe((outcome) => outcomes.push(outcome));
+
+    await health.check();
+    health.recordSendResult({ success: false, error: 'a', code: 'ECONNRESET' });
+    health.recordSendResult({ success: false, error: 'b', code: 'ECONNRESET' });
+    health.recordSendResult({ success: true });
+
+    expect(
+      outcomes.map((outcome) => [
+        outcome.source,
+        outcome.periodic,
+        outcome.success,
+        outcome.snapshot.consecutiveFailures,
+      ])
+    ).toEqual([
+      ['check', false, true, 0],
+      ['send', false, false, 1],
+      ['send', false, false, 2],
+      ['send', false, true, 0],
+    ]);
+  });
+
+  it('does not report a send that failed only because the recipient was rejected', async () => {
+    const health = createHealth(new ScriptedVerify());
+    const outcomes: MailTransportOutcome[] = [];
+    health.observe((outcome) => outcomes.push(outcome));
+
+    health.recordSendResult({ success: false, error: 'rejected', recipientRejected: true });
+
+    expect(outcomes).toEqual([]);
+  });
+
+  it('marks the outcome of a verification started by the periodic timer', async () => {
+    vi.useFakeTimers();
+    const verify = new ScriptedVerify(['ok', smtpError('ECONNREFUSED')]);
+    const clock = new FakeClock();
+    const health = new MailTransportHealth({ verify: verify.run, clock, ttlMs: TTL_MS, intervalMs: 300_000 });
+    const outcomes: MailTransportOutcome[] = [];
+    health.observe((outcome) => outcomes.push(outcome));
+
+    // On demand first, then a stale `up` refreshed by the timer.
+    await health.check();
+    health.start();
+    clock.advance(300_000);
+    await vi.advanceTimersByTimeAsync(300_000);
+    health.stop();
+
+    expect(outcomes.map((outcome) => [outcome.periodic, outcome.success])).toEqual([
+      [false, true],
+      [true, false],
+    ]);
+  });
+
+  it('stops reporting after the observer is removed, and isolates an observer that throws', async () => {
+    const health = createHealth(new ScriptedVerify());
+    const received: boolean[] = [];
+    health.observe(() => {
+      throw new Error('observer failure');
+    });
+    const remove = health.observe((outcome) => received.push(outcome.success));
+
+    await expect(health.check()).resolves.toBe('up');
+    remove();
+    health.recordSendResult({ success: false, error: 'x' });
+
+    expect(received).toEqual([true]);
+    expect(health.snapshot().state).toBe('down');
   });
 });

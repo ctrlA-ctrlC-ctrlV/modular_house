@@ -24,6 +24,8 @@
  *   transport and is ignored.
  * - Redact email addresses from the recorded error message.
  * - Notify subscribers when, and only when, the state changes.
+ * - Report every recorded outcome, whether or not it changes the state, to
+ *   observers, marking the verifications started by the periodic timer.
  * - Run a periodic check on an `unref()`ed timer (`start()` / `stop()`).
  *
  * COLLABORATORS:
@@ -33,8 +35,9 @@
  * - `server.ts`: starts the periodic check and stops it on shutdown.
  *
  * EXTENSION POINTS:
- * - `subscribe()` is the hook for alerting (the email health monitor in
- *   plan.md, section 4). New consumers subscribe; this class does not change.
+ * - `subscribe()` reports changes of state; `observe()` reports every
+ *   outcome. They are the hooks for alerting (`EmailHealthMonitor`, task
+ *   E08). New consumers subscribe or observe; this class does not change.
  *
  * =============================================================================
  */
@@ -94,6 +97,29 @@ export interface MailTransportStateChange {
 
 /** Callback invoked on each change of state. */
 export type MailTransportStateListener = (change: MailTransportStateChange) => void;
+
+/**
+ * One recorded outcome, reported to observers whether or not it changed the
+ * state. A send that failed only because its recipient was rejected is not
+ * recorded and therefore not reported.
+ */
+export interface MailTransportOutcome {
+  /** Whether a verification or a send produced the outcome. */
+  source: MailTransportChangeSource;
+  /**
+   * True when the verification was started by the periodic timer, or when
+   * the timer joined a verification already in progress. Always false for a
+   * send.
+   */
+  periodic: boolean;
+  /** Whether the verification or send succeeded. */
+  success: boolean;
+  /** Health immediately after the outcome was recorded. */
+  snapshot: MailTransportHealthSnapshot;
+}
+
+/** Callback invoked on each recorded outcome. */
+export type MailTransportOutcomeListener = (outcome: MailTransportOutcome) => void;
 
 /**
  * Outcome of one send, as reported by `MailerService`. `EmailResult`
@@ -161,6 +187,7 @@ function toFailure(error: unknown): MailTransportFailure {
 export class MailTransportHealth {
   private readonly options: MailTransportHealthOptions;
   private readonly listeners = new Set<MailTransportStateListener>();
+  private readonly observers = new Set<MailTransportOutcomeListener>();
 
   private state: MailTransportState = 'unknown';
   private lastVerifiedAt: Date | null = null;
@@ -172,6 +199,8 @@ export class MailTransportHealth {
   private lastVerifySuccessMs: number | null = null;
   /** Verification in progress, shared by concurrent `check()` calls. */
   private inFlight: Promise<MailTransportState> | null = null;
+  /** Whether the periodic timer started or joined the verification in progress. */
+  private inFlightPeriodic = false;
   /** Handle of the periodic check, while it runs. */
   private timer: MailTransportHealthTimer | null = null;
 
@@ -198,14 +227,17 @@ export class MailTransportHealth {
    * Never rejects: a failed verification resolves to `down`.
    */
   async check(): Promise<MailTransportState> {
-    if (this.state === 'up') {
-      if (!this.isVerificationFresh()) {
-        // `startVerification()` never rejects, so the promise needs no handler.
-        void this.startVerification();
-      }
-      return 'up';
-    }
-    return this.startVerification();
+    return this.checkWith(false);
+  }
+
+  /**
+   * Runs the check that the periodic timer runs, with the same TTL rules as
+   * `check()`. The resulting verification, if any, is reported to observers
+   * with `periodic: true`, so that alerting can treat a failed background
+   * check as an outage. Never rejects.
+   */
+  async runPeriodicCheck(): Promise<MailTransportState> {
+    return this.checkWith(true);
   }
 
   /**
@@ -235,7 +267,7 @@ export class MailTransportHealth {
     if (outcome.responseCode !== undefined) {
       failure.responseCode = outcome.responseCode;
     }
-    this.recordFailure(failure, 'send');
+    this.recordFailure(failure, 'send', false);
   }
 
   /**
@@ -247,6 +279,20 @@ export class MailTransportHealth {
     this.listeners.add(listener);
     return () => {
       this.listeners.delete(listener);
+    };
+  }
+
+  /**
+   * Registers an observer of every recorded outcome. Unlike `subscribe()`,
+   * which reports changes of state only, an observer also hears repeated
+   * failures and successes, which the email health monitor counts.
+   *
+   * @returns A function that removes the observer.
+   */
+  observe(observer: MailTransportOutcomeListener): () => void {
+    this.observers.add(observer);
+    return () => {
+      this.observers.delete(observer);
     };
   }
 
@@ -271,8 +317,8 @@ export class MailTransportHealth {
   start(): MailTransportHealthTimer {
     if (this.timer === null) {
       this.timer = setInterval(() => {
-        // `check()` never rejects, so the promise needs no handler.
-        void this.check();
+        // `runPeriodicCheck()` never rejects, so the promise needs no handler.
+        void this.runPeriodicCheck();
       }, this.options.intervalMs);
       this.timer.unref();
     }
@@ -292,10 +338,31 @@ export class MailTransportHealth {
   // -------------------------------------------------------------------------
 
   /**
-   * Starts a verification, or joins the one already in progress, so that
-   * concurrent callers never trigger more than one.
+   * Shared body of `check()` and `runPeriodicCheck()`; see `check()` for the
+   * TTL rules.
+   *
+   * @param periodic - Whether the periodic timer requested the check.
    */
-  private startVerification(): Promise<MailTransportState> {
+  private async checkWith(periodic: boolean): Promise<MailTransportState> {
+    if (this.state === 'up') {
+      if (!this.isVerificationFresh()) {
+        // `startVerification()` never rejects, so the promise needs no handler.
+        void this.startVerification(periodic);
+      }
+      return 'up';
+    }
+    return this.startVerification(periodic);
+  }
+
+  /**
+   * Starts a verification, or joins the one already in progress, so that
+   * concurrent callers never trigger more than one. A periodic caller marks
+   * the shared verification as periodic, whichever caller started it.
+   */
+  private startVerification(periodic: boolean): Promise<MailTransportState> {
+    if (periodic) {
+      this.inFlightPeriodic = true;
+    }
     if (this.inFlight === null) {
       this.inFlight = this.verifyNow().finally(() => {
         this.inFlight = null;
@@ -314,33 +381,72 @@ export class MailTransportHealth {
 
   /** Runs one verification and records its outcome. */
   private async verifyNow(): Promise<MailTransportState> {
+    let error: unknown = null;
+    let succeeded = false;
     try {
       await this.options.verify();
-      const now = this.options.clock.now();
-      this.lastVerifiedAt = new Date(now);
+      succeeded = true;
+    } catch (caught) {
+      error = caught;
+    }
+
+    // Read and reset the periodic mark before recording, so that a check
+    // requested by a listener during notification starts unmarked.
+    const periodic = this.inFlightPeriodic;
+    this.inFlightPeriodic = false;
+
+    const now = this.options.clock.now();
+    this.lastVerifiedAt = new Date(now);
+    if (succeeded) {
       this.lastVerifySuccessMs = now;
-      this.recordSuccess('check');
-    } catch (error) {
-      this.lastVerifiedAt = new Date(this.options.clock.now());
+      this.recordSuccess('check', periodic);
+    } else {
       this.lastVerifySuccessMs = null;
-      this.recordFailure(toFailure(error), 'check');
+      this.recordFailure(toFailure(error), 'check', periodic);
     }
     return this.state;
   }
 
   /** Applies a success: clears the failure count and error, state `up`. */
-  private recordSuccess(source: MailTransportChangeSource): void {
+  private recordSuccess(source: MailTransportChangeSource, periodic = false): void {
     this.consecutiveFailures = 0;
     this.lastError = null;
     this.transitionTo('up', source);
+    this.reportOutcome({ source, periodic, success: true, snapshot: this.snapshot() });
   }
 
   /** Applies a failure: counts it, keeps its details, state `down`. */
-  private recordFailure(failure: MailTransportFailure, source: MailTransportChangeSource): void {
+  private recordFailure(
+    failure: MailTransportFailure,
+    source: MailTransportChangeSource,
+    periodic: boolean
+  ): void {
     this.consecutiveFailures += 1;
     this.lastError = failure;
     this.lastVerifySuccessMs = null;
     this.transitionTo('down', source);
+    this.reportOutcome({ source, periodic, success: false, snapshot: this.snapshot() });
+  }
+
+  /**
+   * Hands an outcome to every observer. Observers run after the state
+   * listeners, so both see the same, settled snapshot.
+   */
+  private reportOutcome(outcome: MailTransportOutcome): void {
+    for (const observer of this.observers) {
+      try {
+        observer(outcome);
+      } catch (error) {
+        // A faulty observer must not affect the others or the caller.
+        logger.error(
+          {
+            alert: 'email-health',
+            error: error instanceof Error ? error.message : 'Unknown error',
+          },
+          'Mail transport outcome observer failed'
+        );
+      }
+    }
   }
 
   /** Sets the state and notifies listeners when it actually changes. */

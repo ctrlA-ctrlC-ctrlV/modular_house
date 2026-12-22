@@ -37,7 +37,7 @@ import {
 /** One call recorded by `RecordingLogger`. */
 interface RecordedLogEntry {
   level: 'info' | 'error';
-  fields: Record<string, unknown>;
+  fields: object;
   message: string;
 }
 
@@ -45,11 +45,11 @@ interface RecordedLogEntry {
 class RecordingLogger implements EmailHealthLogger {
   readonly entries: RecordedLogEntry[] = [];
 
-  info(fields: Record<string, unknown>, message: string): void {
+  info(fields: object, message: string): void {
     this.entries.push({ level: 'info', fields, message });
   }
 
-  error(fields: Record<string, unknown>, message: string): void {
+  error(fields: object, message: string): void {
     this.entries.push({ level: 'error', fields, message });
   }
 }

@@ -132,7 +132,7 @@ named beside the task.
   > note: `lastError` carries codes only (no message text); adds `email-health-message.ts` for shared alert
   > text; the logger is injected. See `E07-alert-channel-contract/change-log.md`.
 
-- [ ] **E08. EmailHealthMonitor.** Folder: `E08-health-monitor`.
+- [x] **E08. EmailHealthMonitor.** Folder: `E08-health-monitor`.
   Sources: plan section "4. Alerting".
   Outcome: `email-health-monitor.ts` exports `EmailHealthMonitor`, which takes its channels, a
   threshold (`EMAIL_ALERT_FAILURE_THRESHOLD`, default 3) and a cooldown (`EMAIL_ALERT_COOLDOWN_MS`,
@@ -151,6 +151,10 @@ named beside the task.
   - one channel that throws while another still receives the event.
 
   Done when: the tests pass.
+  > note: follows the new `MailTransportHealth.observe()` (every outcome) and `runPeriodicCheck()` (marks
+  > periodic checks); the threshold counts failed verifications as well as sends; `config.alerts` is added here
+  > (E09 adds `webhookUrl`); channels are registered in `configured-channels.ts`. See
+  > `E08-health-monitor/change-log.md`.
 
 - [ ] **E09. Webhook alert channel.** Folder: `E09-webhook-channel`.
   Needs: owner input "Alert channel".

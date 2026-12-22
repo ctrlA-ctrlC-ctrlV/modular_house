@@ -32,6 +32,7 @@ import { logger } from '../../middleware/logger.js';
 import { formatEmailHealthMessage } from './email-health-message.js';
 import type {
   EmailHealthAlertChannel,
+  EmailHealthErrorSummary,
   EmailHealthEvent,
   EmailHealthEventType,
 } from './email-health.types.js';
@@ -41,13 +42,31 @@ export const EMAIL_HEALTH_ALERT_TAG = 'email-health';
 
 /**
  * Minimal structured logger used by the alert code. The application's Pino
- * logger satisfies it.
+ * logger satisfies it. The field parameter mirrors Pino's loose object
+ * signature, so that every alert module (the channel, the monitor) can log
+ * its own named field shape through the same sink.
  */
 export interface EmailHealthLogger {
   /** Writes an informational entry with structured fields. */
-  info(fields: Record<string, unknown>, message: string): void;
+  info(fields: object, message: string): void;
   /** Writes an error entry with structured fields. */
-  error(fields: Record<string, unknown>, message: string): void;
+  error(fields: object, message: string): void;
+}
+
+/** Structured fields of the entry written for one email health event. */
+export interface EmailHealthLogFields {
+  /** Constant tag that groups every email health alert in log search. */
+  alert: typeof EMAIL_HEALTH_ALERT_TAG;
+  /** Kind of event. */
+  event: EmailHealthEventType;
+  /** Time at which the event was raised, as an ISO 8601 string. */
+  occurredAt: string;
+  /** Failed verifications and sends since the last success. */
+  consecutiveFailures: number;
+  /** Time of the last successful send, as an ISO 8601 string, or null. */
+  lastSuccessAt: string | null;
+  /** Codes of the most recent failure, or null after a success. */
+  lastError: EmailHealthErrorSummary | null;
 }
 
 /** Log level used for each event kind. */
@@ -57,29 +76,47 @@ const LOG_LEVEL_BY_EVENT_TYPE: Readonly<Record<EmailHealthEventType, keyof Email
   recovered: 'info',
 };
 
+/**
+ * Alert channel that writes each email health event as one structured log
+ * entry. Always registered, because it needs no configuration and cannot be
+ * affected by the mail outage it reports.
+ */
 export class LogAlertChannel implements EmailHealthAlertChannel {
+  /** Identifier used when the monitor reports a failure of this channel. */
   readonly name = 'log';
 
   /**
    * @param log - Destination of the entries.
-   *   Defaults to the application logger.
+   *   @default logger (the application Pino logger)
    */
   constructor(private readonly log: EmailHealthLogger = logger) {}
 
-  /** Writes one structured entry describing the event. Never rejects. */
+  /**
+   * Writes one structured entry describing the event. Rejects only if the
+   * injected logger throws; the monitor isolates such a rejection (see
+   * `EmailHealthAlertChannel.notify`).
+   */
   async notify(event: EmailHealthEvent): Promise<void> {
-    const fields: Record<string, unknown> = {
+    const fields: EmailHealthLogFields = {
       alert: EMAIL_HEALTH_ALERT_TAG,
       event: event.type,
+      // Timestamps are serialised as ISO 8601 strings, which are stable
+      // across log processors and can be compared and searched as text.
       occurredAt: event.occurredAt.toISOString(),
       consecutiveFailures: event.consecutiveFailures,
       lastSuccessAt: event.lastSuccessAt === null ? null : event.lastSuccessAt.toISOString(),
-      // Copied field by field so that only the codes leave the event.
+      // Copied field by field so that only the codes leave the event, even
+      // if a runtime object carries extra properties.
       lastError:
         event.lastError === null
           ? null
           : { code: event.lastError.code, responseCode: event.lastError.responseCode },
     };
-    this.log[LOG_LEVEL_BY_EVENT_TYPE[event.type]](fields, formatEmailHealthMessage(event));
+
+    // The level follows from the event kind. `LOG_LEVEL_BY_EVENT_TYPE` is
+    // keyed by `EmailHealthEventType`, so a new kind fails to compile until
+    // it is given a level.
+    const level = LOG_LEVEL_BY_EVENT_TYPE[event.type];
+    this.log[level](fields, formatEmailHealthMessage(event));
   }
 }

@@ -48,6 +48,23 @@ interface MailConfig {
   verifyIntervalMs: number;
 }
 
+/**
+ * Email health alerting (plan.md, section 4). Every member has a default, so
+ * alerting needs no configuration beyond the always-on log channel.
+ */
+interface AlertsConfig {
+  /** Consecutive failures that raise a `down` alert (EMAIL_ALERT_FAILURE_THRESHOLD). */
+  failureThreshold: number;
+  /** Minimum time between two `down` alerts, in milliseconds (EMAIL_ALERT_COOLDOWN_MS). */
+  cooldownMs: number;
+  /**
+   * Period of the background transport check whose failure raises `down`.
+   * The same value as `mail.verifyIntervalMs` (MAIL_VERIFY_INTERVAL_MS),
+   * exposed here so that alerting settings read from one place.
+   */
+  verifyIntervalMs: number;
+}
+
 interface SecurityConfig {
   jwtSecret: string;
   jwtExpiresIn: string;
@@ -85,6 +102,7 @@ interface EnvConfig {
   app: AppConfig;
   database: DatabaseConfig;
   mail: MailConfig;
+  alerts: AlertsConfig;
   security: SecurityConfig;
   admin: AdminConfig;
 }
@@ -164,6 +182,14 @@ export const config: EnvConfig = {
     // Readiness is re-verified at most once per TTL on demand, and on this
     // interval in the background (task E04). Defaults: 1 minute and 5 minutes.
     verifyTtlMs: getPositiveNumericEnvVar('MAIL_VERIFY_TTL_MS', 60000),
+    verifyIntervalMs: getPositiveNumericEnvVar('MAIL_VERIFY_INTERVAL_MS', 300000),
+  },
+  alerts: {
+    // Defaults: alert after 3 failures in a row, repeat at most once an hour.
+    failureThreshold: getPositiveNumericEnvVar('EMAIL_ALERT_FAILURE_THRESHOLD', 3),
+    cooldownMs: getPositiveNumericEnvVar('EMAIL_ALERT_COOLDOWN_MS', 3600000),
+    // Read from the same variable as `mail.verifyIntervalMs`, so the two
+    // values can never disagree.
     verifyIntervalMs: getPositiveNumericEnvVar('MAIL_VERIFY_INTERVAL_MS', 300000),
   },
   security: {

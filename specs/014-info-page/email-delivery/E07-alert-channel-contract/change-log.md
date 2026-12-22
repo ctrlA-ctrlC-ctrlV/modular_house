@@ -1,5 +1,28 @@
 # Change log: E07 Alert event model and channel interface
 
+## [2026-12-22T12:45:00+00:00] - review nits, committed with E08 (`feat(api): raise email health alerts from the mail transport outcomes`)
+
+**Outcome sought:** address findings 1 to 4 of `review-log.md` (PASS-WITH-NITS).
+**Sources:** `E07-alert-channel-contract/review-log.md`; implementation-script.md, "Typing rules" and "Code and
+comment rules".
+
+### Changes
+- Finding 1: `log-alert-channel.ts` exports `EmailHealthLogFields` (each member documented) and types the entry
+  with it; `EmailHealthLogger` takes `object` fields, with a comment that it mirrors Pino's signature. The test
+  double follows the interface.
+- Finding 2: class-level JSDoc on `LogAlertChannel`, a comment on `name`, and `@default logger` on the
+  constructor parameter.
+- Finding 3: `notify()` now documents that it rejects only if the injected logger throws, and that the monitor
+  isolates the rejection.
+- Finding 4: inline comments on the ISO 8601 serialisation and the level lookup.
+
+### Checks
+- `npx vitest run src/services/email-health src/services/__tests__/mail-transport-health.test.ts` ->
+  `Tests 38 passed (38)`; lint, typecheck and the test typecheck exit 0.
+
+### Deviations
+- The fixes share E08's commit, because `index.ts` changes for both tasks.
+
 ## [2026-12-22T11:45:00+00:00] - feat(api): add the email health alert event model and log channel
 
 **Outcome sought:** `apps/api/src/services/email-health/` contains `email-health.types.ts`

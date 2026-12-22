@@ -11,6 +11,8 @@
  * - Event model and channel contract (`email-health.types.ts`).
  * - Shared message formatting (`email-health-message.ts`).
  * - Channels: `LogAlertChannel` (always on).
+ * - `EmailHealthMonitor`, which raises events and dispatches them.
+ * - `createConfiguredAlertChannels`, the channels enabled by configuration.
  *
  * =============================================================================
  */
@@ -25,5 +27,14 @@ export { formatEmailHealthMessage } from './email-health-message.js';
 export {
   EMAIL_HEALTH_ALERT_TAG,
   LogAlertChannel,
+  type EmailHealthLogFields,
   type EmailHealthLogger,
 } from './log-alert-channel.js';
+export {
+  EmailHealthMonitor,
+  type EmailHealthChannelFailureLogFields,
+  type EmailHealthMonitorClock,
+  type EmailHealthMonitorOptions,
+  type EmailHealthOutcomeSource,
+} from './email-health-monitor.js';
+export { createConfiguredAlertChannels } from './configured-channels.js';

@@ -102,8 +102,8 @@ jobs:
           - 5433:5432
       # SMTP sink for the auth flows: since E06 a failed login or reset code
       # email answers 503, so the suites need a server on the port that
-      # src/test/setup.ts sets (1025). MailHog accepts and discards every
-      # message; nothing leaves the runner.
+      # src/test/setup.ts sets (1025). MailHog keeps every message in
+      # memory and relays none; nothing leaves the runner.
       mailhog:
         image: mailhog/mailhog:v1.0.1
         ports:
@@ -240,6 +240,11 @@ jobs:
           --health-retries 5
         ports:
           - 5433:5432
+      # SMTP sink for the auth flows; see the same service in test-api.
+      mailhog:
+        image: mailhog/mailhog:v1.0.1
+        ports:
+          - 1025:1025
     steps:
       - name: Checkout code
         uses: actions/checkout@v4

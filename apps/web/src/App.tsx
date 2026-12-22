@@ -45,6 +45,7 @@ import { apiClient } from './admin/auth/apiClient'
 import { AuthProvider, useAuth } from './admin/auth/AuthProvider'
 import { AdminGuard } from './admin/auth/guard'
 import { AppShell } from './admin/shell/AppShell'
+import { SystemAlertBanner } from './admin/shell/SystemAlertBanner'
 import { AdminRouteFallback } from './admin/shell/AdminRouteFallback'
 import type { UserShellData } from './admin/shell/UserSection'
 import { Login, type LoginFormData } from './admin/pages/Login'
@@ -52,6 +53,9 @@ import { TwoFactor } from './admin/pages/TwoFactor'
 import { ForgotPassword, type ForgotPasswordFormData } from './admin/pages/ForgotPassword'
 import { ResetPassword } from './admin/pages/ResetPassword'
 import { Settings } from './admin/pages/Settings'
+// Static import: the page uses only the shared card and button primitives
+// already in the admin bundle, so lazy-loading it would save nothing.
+import { Submissions } from './admin/pages/Submissions'
 
 /**
  * Analytics dashboard, loaded lazily.
@@ -398,6 +402,10 @@ function AdminShell() {
         void auth.logout();
       }}
     >
+      {/* Email delivery outage banner (email-delivery E10). Rendered as the
+          first child of the shell's content region, so it heads every admin
+          page; it renders nothing while no system alert is active. */}
+      <SystemAlertBanner />
       <Outlet />
     </AppShell>
   );
@@ -473,6 +481,8 @@ function App() {
               dashboard, replacing the Phase 1 Settings landing view. */}
           <Route index element={<Navigate to="/admin/analytics" replace />} />
           <Route path="settings" element={<Settings />} />
+          {/* Submissions: website enquiries and the CSV export action. */}
+          <Route path="submissions" element={<Submissions />} />
           {/*
             `Analytics` alone is lazily loaded (T153, DoD-5/SC-003) — see the
             component definition above for why the other five admin pages

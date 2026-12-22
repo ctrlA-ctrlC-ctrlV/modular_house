@@ -17,6 +17,8 @@ export const AUDIT_ACTIONS = {
   PASSWORD_RESET_REQUESTED: 'PASSWORD_RESET_REQUESTED',
   PASSWORD_RESET_COMPLETED: 'PASSWORD_RESET_COMPLETED',
   PASSWORD_CHANGED: 'PASSWORD_CHANGED',
+  /** An admin re-sent the internal notification of a submission (email-delivery E12). */
+  SUBMISSION_EMAIL_RESENT: 'SUBMISSION_EMAIL_RESENT',
 } as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[keyof typeof AUDIT_ACTIONS];

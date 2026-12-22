@@ -94,6 +94,10 @@ function setupMocks(overrides: MockOverrides = {}) {
       const r = overrides.me ?? { status: 200, body: testMe };
       return jsonResponse(r.status, r.body);
     }
+    if (url.includes('/admin/system-alerts/active') && method === 'GET') {
+      // The shell's system-alert banner polls this endpoint; no active alert.
+      return jsonResponse(200, { alerts: [] });
+    }
     return jsonResponse(404, {});
   });
 }

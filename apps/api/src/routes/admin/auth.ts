@@ -9,7 +9,7 @@ import { AuthService } from '../../services/auth.js';
 import { LoginCodeService } from '../../services/loginCode.js';
 import { PasswordResetTokenService } from '../../services/passwordResetToken.js';
 import { validatePassword } from '../../services/passwordPolicy.js';
-import { MailerService } from '../../services/mailer.js';
+import { mailer } from '../../services/mailer.js';
 import { AuditLogService, AUDIT_ACTIONS, type AuditLogInput } from '../../services/auditLog.js';
 import { config } from '../../config/env.js';
 import {
@@ -309,10 +309,10 @@ router.post('/resend-code', validate({ body: resendCodeSchema }), async (req: Re
     }
 
     // E-MAILFAIL: if the mailer throws, roll back the new code row and
-    // surface a clear non-technical 503 error so the user can retry.
+    // surface a clear non-technical 503 error so the user can retry. The
+    // shared mailer's `sendEmailOrThrow` throws when delivery fails.
     try {
-      const mailer = new MailerService();
-      await mailer.sendEmail({
+      await mailer.sendEmailOrThrow({
         to: user.email,
         subject: 'Your login verification code',
         text: `Your verification code is: ${resendResult.code}\n\nThis code expires in 10 minutes.`,
@@ -395,9 +395,9 @@ router.post('/forgot-password', validate({ body: forgotPasswordSchema }), async 
         // and still return the neutral 200 below (C4 — a 500 would leak
         // that the account exists, since unknown email returns 200).
         let emailSent = false;
+        // The shared mailer's `sendEmailOrThrow` throws when delivery fails.
         try {
-          const mailer = new MailerService();
-          await mailer.sendEmail({
+          await mailer.sendEmailOrThrow({
             to: user.email,
             subject: 'Password reset request',
             text: `A password reset was requested for your account.\n\nReset link: ${resetUrl}\n\nThis link expires in 60 minutes and can only be used once.`,

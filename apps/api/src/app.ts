@@ -14,6 +14,8 @@ import { errorHandler, notFoundHandler } from './middleware/error.js';
 
 // Import routes
 import healthRouter from './routes/health.js';
+import { createEmailHealthRouter } from './routes/health-email.js';
+import { mailer } from './services/mailer.js';
 import submissionsRouter from './routes/submissions.js';
 import analyticsRouter from './routes/analytics.js';
 import { authRouter } from './routes/admin/auth.js';
@@ -25,6 +27,8 @@ import { redirectsRouter } from './routes/admin/redirects.js';
 import { uploadsRouter } from './routes/admin/uploads.js';
 import { settingsRouter } from './routes/admin/settings.js';
 import adminAnalyticsRouter from './routes/admin/analytics.js';
+import { systemAlertsRouter } from './routes/admin/system-alerts.js';
+import { submissionEmailResendRouter } from './routes/admin/submission-email-resend.js';
 
 const app: Application = express();
 
@@ -59,6 +63,20 @@ app.use(httpLogger);
 app.use('/uploads', express.static(path.join(process.cwd(), 'public', 'uploads')));
 
 // Routes
+// Email transport health for uptime checkers (email-delivery E11). Mounted
+// before `/health`, whose router answers only `GET /health` itself.
+// The shared mailer's tracker is read per request rather than at import, so
+// test suites that replace the mailer module keep working unchanged.
+app.use(
+  '/health/email',
+  createEmailHealthRouter({
+    health: {
+      probe: () => mailer.health.probe(),
+      snapshot: () => mailer.health.snapshot(),
+    },
+    token: config.health.checkToken,
+  })
+);
 app.use('/health', healthRouter);
 app.use('/submissions', submissionsRouter);
 // Public analytics ingest — POST /api/analytics/events (plan §2.3 M1).
@@ -71,9 +89,15 @@ app.use('/admin/pages', pagesRouter);
 app.use('/admin/gallery', galleryRouter);
 app.use('/admin/faqs', faqsRouter);
 app.use('/admin/submissions', adminSubmissionsRouter);
+// Resend of a submission's internal notification (email-delivery E12). A
+// separate router on the same prefix, so the submissions router is unchanged;
+// requests it does not match fall through to this one.
+app.use('/admin/submissions', submissionEmailResendRouter);
 app.use('/admin/redirects', redirectsRouter);
 app.use('/admin/uploads', uploadsRouter);
 app.use('/admin/settings', settingsRouter);
+// Operational alerts (email delivery outage) shown as a banner in the admin shell.
+app.use('/admin/system-alerts', systemAlertsRouter);
 // Admin analytics dashboard — GET overview/realtime (plan §5.1, T-B5-T-B7).
 // Mounted after httpLogger (every request already carries a correlation id,
 // req.id) and behind the same authenticateJWT gate as the other admin

@@ -155,6 +155,12 @@ describe('Admin shell (AppShell)', () => {
       expect(link).toHaveAttribute('href', '/admin/analytics');
     });
 
+    it('renders a "Submissions" navigation link to the submissions page', () => {
+      renderShell();
+      const link = screen.getByRole('link', { name: /submissions/i });
+      expect(link).toHaveAttribute('href', '/admin/submissions');
+    });
+
     it('no longer renders the Phase 1 "Coming Soon" placeholder', () => {
       renderShell();
       expect(screen.queryByText('Coming Soon')).toBeNull();
@@ -277,6 +283,10 @@ describe('Admin shell (AppShell)', () => {
     const meFetch = vi.fn((url: string, _init?: Parameters<typeof fetch>[1]) => {
       if (String(url).includes('/admin/auth/me')) {
         return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(authedUser) });
+      }
+      if (String(url).includes('/admin/system-alerts/active')) {
+        // The shell's system-alert banner polls this endpoint; no active alert.
+        return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ alerts: [] }) });
       }
       return Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve({}) });
     });

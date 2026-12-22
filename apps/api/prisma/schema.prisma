@@ -409,3 +409,31 @@ model AnalyticsVisitor {
 
   @@map("analytics_visitors")
 }
+
+/// Lifecycle of a system alert: raised while the condition lasts, then resolved.
+enum SystemAlertState {
+  active
+  resolved
+}
+
+/// Operational condition shown to every admin as a banner in the admin shell
+/// (email-delivery task E10). Opened by `SystemAlertChannel` when email delivery
+/// goes down and resolved when it recovers; at most one active row per kind is
+/// maintained by the service. Holds plain-language text only, never technical
+/// error details, credentials or customer data.
+model SystemAlert {
+  id            String           @id @default(uuid()) @db.Uuid
+  /// Condition the alert reports, for example "email-delivery".
+  kind          String           @db.VarChar(50)
+  /// Whether the condition is ongoing (active) or over (resolved).
+  state         SystemAlertState @default(active)
+  /// Plain-language summary shown to admins.
+  message       String           @db.VarChar(500)
+  /// Last successful email send known when the alert was raised; null when unknown.
+  lastSuccessAt DateTime?        @map("last_success_at") @db.Timestamptz(6)
+  raisedAt      DateTime         @default(now()) @map("raised_at") @db.Timestamptz(6)
+  resolvedAt    DateTime?        @map("resolved_at") @db.Timestamptz(6)
+
+  @@index([kind, state])
+  @@map("system_alerts")
+}

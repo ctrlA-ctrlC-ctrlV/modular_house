@@ -1,5 +1,38 @@
 # Change log: E13 Follow-up list for the outage window
 
+## [2026-12-22T10:00:00+00:00] - docs(email-delivery): clarify how the e13 export token is obtained
+
+**Outcome sought:** the owner could not find the `Authorization` header in Chrome's Network tab. The steps
+must say where the token appears and when.
+**Sources:** owner report, 2026-12-22 (401 on `/api/admin/auth/me` and `/api/admin/auth/refresh`, 429 on
+`/api/admin/auth/resend-code`); `apps/web/src/admin/auth/apiClient.ts` (in-memory token, attached only after
+sign-in; refresh cookie rotated on each use); `apps/web/src/admin/analytics/useAnalytics.ts` (requests to
+`/admin/analytics/overview` and `/admin/analytics/realtime`).
+
+### Red
+- Not applicable (records only). The related code fix is a separate commit, `0c1b777`
+  (`fix(web): call the submissions csv export at its served path`), test-first in
+  `apps/web/src/lib/apiClient.test.ts` ("should export submissions to CSV": failed on the old
+  `/admin/submissions/export` path, passes on `/export.csv`).
+
+### Green
+- Files changed: `follow-up.md` (step 1 states that the token exists only after the verification code is
+  accepted, that the 401 responses before sign-in are expected, and which analytics request carries the
+  header; step 2 uses the production URL `https://modularhouse.ie/api/...` and records the client path fix),
+  this change log.
+
+### Checks
+- `pnpm --filter @modular-house/web exec vitest run src/lib/apiClient.test.ts` -> 32 passed.
+- `pnpm --filter @modular-house/web lint` and `typecheck` -> clean.
+
+### Deviations
+- The web client path fix (`0c1b777`) is outside `tasks.md`; the owner asked for it on 2026-12-22. No admin
+  page calls the method, so the follow-up still uses the endpoint directly.
+
+### Open for the owner
+- The 429 on `resend-code` is the login-code throttle (60 seconds between codes, at most 5 codes per 15
+  minutes). Wait for it to clear, then sign in again and check the inbox and spam folder for the code.
+
 ## [2026-12-21T18:00:00+00:00] - docs(email-delivery): fix the e13 follow-up retrieval route after review
 
 **Outcome sought:** review finding 1 (blocking) in `review-log.md`: replace the admin-panel steps with a
@@ -35,7 +68,7 @@ to 496: login, two-factor, password reset, settings and analytics only); `apps/a
 
 ### Open for the owner
 - Fixing the web client's export path, or adding an admin Submissions page, would need a task outside
-  `tasks.md`.
+  `tasks.md`. (Path fixed on 2026-12-22 at the owner's request, commit `0c1b777`.)
 - Delete the exported CSV after the follow-up.
 
 ## [2026-12-21T17:00:00+00:00] - docs(email-delivery): record the e13 outage follow-up approach

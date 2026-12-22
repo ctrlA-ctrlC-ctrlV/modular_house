@@ -58,21 +58,28 @@ outage.
 
 ## Steps for the team
 
-1. Sign in to the admin web app with an account whose role has the `submissions:export` permission. Copy the
-   bearer token from the `Authorization` header of any `/admin/...` request (browser developer tools,
-   Network tab).
+1. Sign in to the admin web app (`https://modularhouse.ie/admin`) with an account whose role has the
+   `submissions:export` permission, and complete the emailed verification code. The token exists only after
+   both steps: before then, `GET /api/admin/auth/me` and `POST /api/admin/auth/refresh` return 401, which is
+   expected and carries no header to copy. Once the Analytics page has loaded, open the browser developer
+   tools, select the Network tab and reload the page. Click a request whose name starts with `overview` or
+   `realtime` (path `/api/admin/analytics/...`), open its Headers panel, and under "Request Headers" copy
+   the value of `authorization` after `Bearer `. The token is short-lived, so use it straight away. Do not
+   call `/api/admin/auth/refresh` by hand: the server rotates the refresh cookie on each use.
 2. Download the export from the production API (`GET /admin/submissions/export.csv`, defined in
    `apps/api/src/routes/admin/submissions.ts`):
 
    ```
-   curl -fsS -H "Authorization: Bearer <token>" -o "$HOME/submissions.csv" <API base URL>/admin/submissions/export.csv
+   curl -fsS -H "Authorization: Bearer <token>" -o "$HOME/submissions.csv" https://modularhouse.ie/api/admin/submissions/export.csv
    ```
 
    The output path is outside the repository on purpose, so the file can never land in the working tree.
 
    The file holds every submission, with the columns `ID`, `Created At`, `First Name`, `Last Name`, `Email`,
-   `Phone`, `Product` and `Message`, among others. The admin web client calls
-   `/admin/submissions/export` without `.csv`, which the API does not serve, so call the endpoint directly.
+   `Phone`, `Product` and `Message`, among others. No admin page offers this
+   download, so call the endpoint directly. The legacy web client method that targets it
+   (`exportSubmissionsCsv`) called `/admin/submissions/export`, without `.csv`; commit `0c1b777` corrects the
+   path, but no page uses that method.
 3. Match the `ID` column to the 9 failed ids in the owner's local report output (the `failed` array in the
    JSON summary). Keep only those 9 rows.
 4. Contact each customer through the details in the enquiry. Apologise for the delay and answer the request.
